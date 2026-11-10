@@ -8,6 +8,14 @@ Notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- The `notice` verb (`uncad notice <before> <after> --balloons <json|@file.json> -o <out.svg>`, and the `notice`
+  MCP tool): the difference between two drawings and numbered balloons on one picture, over the first drawing --
+  the changes as `redline` draws them and the balloons as `balloon` draws them, in two colors. The balloons point
+  at entities of the second drawing and stand by the place the change layer draws them. The answer is the
+  renderer's own: `marked` and `not_marked` for the changes, `placed` and `not_placed` for the balloons, the colors
+  of both layers with the original's colors too close to each, and the view. It writes an SVG (never over an
+  existing file); `--proposal-color`, `--color`, `--size`, `--frame`, `--paper`, `--stroke` and the comparison
+  options of `diff` apply. The same drawings and balloons give the same bytes.
 - The `crop` verb (`uncad crop`, and the `crop` MCP tool): one rectangle of a drawing as a picture and as the
   entities in it, in one answer. The picture (a PNG, or an SVG; never over an existing file) is the drawing as it
   renders alone, framed on exactly the `window` given, with no margin. The answer says the picture's pixels

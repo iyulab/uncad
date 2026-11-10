@@ -567,6 +567,7 @@ fn every_advertised_protocol_version_lists_and_answers_alike() {
                 "set",
                 "redline",
                 "balloon",
+                "notice",
                 "crop"
             ],
             "{version}"
@@ -622,12 +623,13 @@ fn mcp_lists_the_verbs_and_only_the_file_writers_write() {
             "set",
             "redline",
             "balloon",
+            "notice",
             "crop"
         ]
     );
     for tool in tools {
-        let writes =
-            ["set", "redline", "balloon", "crop"].contains(&tool["name"].as_str().unwrap());
+        let writes = ["set", "redline", "balloon", "notice", "crop"]
+            .contains(&tool["name"].as_str().unwrap());
         let description = tool["description"].as_str().unwrap();
         assert!(
             !description.contains('\\'),
@@ -659,6 +661,7 @@ fn mcp_lists_the_verbs_and_only_the_file_writers_write() {
         "set",
         "redline",
         "balloon",
+        "notice",
         "crop",
         "export",
     ]
@@ -2970,4 +2973,92 @@ fn crop_refuses_what_it_would_have_to_change_quietly() {
     // An output that is neither a PNG nor an SVG.
     let r = run(&["crop", CORPUS_DXF, "--window", &win, "-o", &fresh("jpg")]);
     assert!(!r.status.success());
+}
+
+/// The `<g id="changes">` layer of a picture: from its opening tag to the line that closes it.
+fn changes_layer(svg: &str) -> &str {
+    let from = svg.find("<g id=\"changes\">").expect("a change layer");
+    let rest = &svg[from..];
+    &rest[..rest.find("\n</g>").expect("the layer closes")]
+}
+
+/// The verb is `redline`'s change layer and `balloon`'s answer on one picture: what it marks is what `redline` marks for the same
+/// drawings, every balloon is drawn or named with its reason, and the two layers are in different colors.
+#[test]
+fn notice_draws_the_changes_of_redline_and_the_balloons_of_balloon_on_one_picture() {
+    let dir = scratch("notice");
+    let id = circle_id(&dir);
+    let (_, _, r) = circle();
+    let edited = dir.join("edited.json");
+    answer(&[
+        "set",
+        CORPUS_DWG,
+        "--id",
+        &id,
+        "--path",
+        "radius",
+        "--value",
+        &(r / 2.0).to_string(),
+        "-o",
+        arg(&edited),
+    ]);
+    let balloons = json!([
+        {"label": "1", "target": {"entity": id}},
+        {"label": "9", "target": {"entity": "4000000000"}},
+    ]);
+    let picture = dir.join("notice.svg");
+    let (_, report) = answer(&[
+        "notice",
+        CORPUS_DWG,
+        arg(&edited),
+        "--balloons",
+        &balloons.to_string(),
+        "-o",
+        arg(&picture),
+    ]);
+
+    let redline = dir.join("redline.svg");
+    let (_, changes) = answer(&["redline", CORPUS_DWG, arg(&edited), "-o", arg(&redline)]);
+    assert_eq!(report["marked"], changes["marked"], "{report}");
+    assert_eq!(report["not_marked"], changes["not_marked"], "{report}");
+    let notice_svg = std::fs::read_to_string(&picture).unwrap();
+    let redline_svg = std::fs::read_to_string(&redline).unwrap();
+    assert_eq!(changes_layer(&notice_svg), changes_layer(&redline_svg));
+    assert!(
+        notice_svg.contains("<g id=\"balloons\">"),
+        "a balloon layer"
+    );
+
+    // Every balloon is told: one drawn, one named with its reason.
+    assert_eq!(report["placed"].as_array().unwrap().len(), 1, "{report}");
+    let not_placed = report["not_placed"].as_array().unwrap();
+    assert_eq!(not_placed.len(), 1, "{report}");
+    assert_eq!(not_placed[0]["index"], 1, "{report}");
+    assert_eq!(not_placed[0]["label"], "9", "{report}");
+    assert_ne!(
+        report["proposal_color"], report["balloon_color"],
+        "{report}"
+    );
+
+    // Never over an existing file, and SVG only.
+    let again = run(&[
+        "notice",
+        CORPUS_DWG,
+        arg(&edited),
+        "--balloons",
+        &balloons.to_string(),
+        "-o",
+        arg(&picture),
+    ]);
+    assert!(!again.status.success());
+    let png = run(&[
+        "notice",
+        CORPUS_DWG,
+        arg(&edited),
+        "--balloons",
+        &balloons.to_string(),
+        "-o",
+        arg(&dir.join("notice.png")),
+    ]);
+    assert!(!png.status.success());
 }

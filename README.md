@@ -140,6 +140,19 @@ uncad balloon part.dwg --balloons @balloons.json -o numbered.svg --color '#0057b
 uncad balloon part.dwg --balloons @balloons.json -o numbered.svg --size 12 --space paper  # 12 units across, in paper space
 ```
 
+`notice` draws both on one picture: the drawing as it renders alone, over it
+-- in one color -- what `after` changes (what each changed entity became, what
+was removed, a revision cloud around every change: `redline`), and over that, in a
+color of their own, the balloons you give (`balloon`). The balloons point at
+entities of `after` and stand by the place the change layer draws them. The answer
+is both answers in one: `marked` and `not_marked` for the changes, `placed` and
+`not_placed` for the balloons, and the two colors.
+
+```bash
+uncad notice rev_a.dwg rev_b.dwg --balloons @balloons.json -o notice.svg
+uncad notice rev_a.dwg rev_b.dwg --balloons @balloons.json -o notice.svg --stroke 2 --color '#0057b8'
+```
+
 `crop` shows one rectangle of a drawing: the drawing exactly as it renders alone,
 framed on exactly the `--window` you give (drawing units, y up), as a PNG or an
 SVG -- never over an existing file -- and the entities that cross that window,
@@ -158,7 +171,7 @@ uncad crop plan.dwg --window 120,40,220,100 -o detail.png --fit 2000 --paper dar
 uncad crop plan.dwg --window 120,40,220,100 -o detail.svg  # an SVG has no pixels
 ```
 
-`uncad mcp` serves `summarize`, `hit-test`, `relate`, `coincident-ends`, `diff`, `set`, `redline`, `balloon` and `crop` as [Model Context
+`uncad mcp` serves `summarize`, `hit-test`, `relate`, `coincident-ends`, `diff`, `set`, `redline`, `balloon`, `notice` and `crop` as [Model Context
 Protocol](https://modelcontextprotocol.io) tools over stdio, for an agent to
 call. A tool's answer is byte for byte what the command prints; a warning the
 command writes to stderr is a further content block. Each call reads its files

@@ -78,6 +78,17 @@ Usage:
                                       entity or point it numbers (never over
                                       an existing file); answer with what
                                       was drawn and what could not be
+  uncad notice <before> <after> --balloons <json|@file.json> -o <out.svg>
+               [--proposal-color <#rrggbb>] [--color <#rrggbb>] [--size <n>]
+               [--frame <drawing|changes>] [--paper <light|dark>] [--stroke <px>]
+                                    what `redline` draws and what `balloon`
+                                      draws on one picture: the changes of
+                                      <after> over <before>, and numbered
+                                      balloons on the entities of <after>,
+                                      in a color of their own (never over
+                                      an existing file); answer with what
+                                      was marked, what was drawn and what
+                                      could not be
   uncad crop <input> --window <x0,y0,x1,y1> -o <out.png|out.svg>
              [--fit <px>] [--space <model|paper|all>] [--paper <light|dark>]
              [--limit <n>]
@@ -89,7 +100,7 @@ Usage:
                                       those entities
   uncad mcp                         serve summarize, hit-test, relate,
                                       coincident-ends, diff, set, redline,
-                                      balloon and crop as MCP tools
+                                      balloon, notice and crop as MCP tools
                                       over stdio
 
   Every command but export reads model JSON (.json) as a drawing too --

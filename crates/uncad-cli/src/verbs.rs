@@ -616,6 +616,125 @@ pub const VERBS: &[Verb] = &[
         run: balloon,
     },
     Verb {
+        name: "notice",
+        description: "Draws the difference between two drawing states and numbered balloons on \
+            one picture, over the first state: the first drawing exactly as it renders alone, \
+            over it, in one color, what each changed entity became, what was removed (dashed) \
+            and a revision cloud around every change -- as `redline` draws them -- and over \
+            that, in another color, a circle holding each label you give, joined by a leader \
+            to the entity or point it numbers -- as `balloon` draws them. The balloons point \
+            at entities of `after` (the state the changes lead to; their reference IDs are \
+            the ones `summarize` gives for it) and stand by the place the change layer draws \
+            them. The labels are yours, written as given. Writes an SVG file -- never over an \
+            existing one -- and answers with what it marked (`marked`) and could not \
+            (`not_marked`), as `redline` does, and with every balloon drawn (`placed`) and \
+            every one that could not be (`not_placed`, with the `reason`), as `balloon` does; \
+            the world rectangle shown and the point its coordinates are relative to \
+            (`view_box`, `origin`) and the stroke width in drawing units (`stroke_width`); the \
+            colors of the changes (`proposal_color`) and of the balloons (`balloon_color`) \
+            and original colors too close to each; and entities the picture left out as \
+            outliers (`left_out`). The same drawings and balloons give the same bytes.",
+        params: &[
+            Param {
+                name: "before",
+                kind: Kind::Path,
+                required: true,
+                positional: true,
+                description: "The drawing as it is (.dwg, .dxf, or model JSON .json): drawn \
+                    unchanged.",
+            },
+            Param {
+                name: "after",
+                kind: Kind::Path,
+                required: true,
+                positional: true,
+                description: "The drawing the changes lead to (.dwg, .dxf, or model JSON \
+                    .json): the balloons' targets are its entities.",
+            },
+            Param {
+                name: "balloons",
+                kind: Kind::Json,
+                required: true,
+                positional: false,
+                description: "The balloons to draw: an array of at most 1000 objects \
+                    `{\"label\": \"5.1\", \"target\": {\"entity\": 289}, \"state\": \"active\"}`. \
+                    `label` is 1 to 64 characters. `target` is `{\"entity\": <reference ID in \
+                    `after`>}` or `{\"point\": [x, y]}` in drawing units, for where no entity \
+                    is left to point at. `state` is `active` (default; solid) or `dropped` \
+                    (dashed). On the command line, JSON text, or `@file.json` to read it from \
+                    a file.",
+            },
+            Param {
+                name: "output",
+                kind: Kind::Path,
+                required: true,
+                positional: false,
+                description: "Where to write the picture: a .svg path that does not exist yet.",
+            },
+            Param {
+                name: "stroke",
+                kind: Kind::Positive,
+                required: false,
+                positional: false,
+                description: "Draw every line this many pixels on the screen whatever the zoom (a style rule with vector-effect: non-scaling-stroke). Without it the lines are about 1/6000 of the picture's diagonal, under a pixel at most sizes.",
+            },
+            Param {
+                name: "paper",
+                kind: Kind::Choice(&["light", "dark"]),
+                required: false,
+                positional: false,
+                description: "The page: light (default; pure white drawn black) or dark (a black \
+                    page; pure white kept white, pure black drawn white). Every other color, \
+                    the changes' and the balloons' included, is drawn as it is.",
+            },
+            Param {
+                name: "frame",
+                kind: Kind::Choice(&["drawing", "changes"]),
+                required: false,
+                positional: false,
+                description: "What the picture shows: the whole drawing (default), or the \
+                    changes with some of the drawing around them.",
+            },
+            Param {
+                name: "proposal_color",
+                kind: Kind::Color,
+                required: false,
+                positional: false,
+                description: "The color the changes are drawn in. Without it, the first of red \
+                    #e4002b, purple #c000ff, blue #0060ff, green #00a040 and orange #ff8000 \
+                    that no color of the drawing comes close to. Given, the changes are drawn \
+                    in it whatever the drawing uses.",
+            },
+            Param {
+                name: "color",
+                kind: Kind::Color,
+                required: false,
+                positional: false,
+                description: "The color of the balloons. Without it, the first of the same \
+                    five that neither the drawing nor the changes use (or, when every one \
+                    does, the one used least). Given, the balloons are drawn in it, even in \
+                    the changes' color.",
+            },
+            Param {
+                name: "size",
+                kind: Kind::Positive,
+                required: false,
+                positional: false,
+                description: "The circles' diameter in drawing units. Without it, one sixtieth \
+                    of the picture's diagonal.",
+            },
+            MATCHING,
+            LENGTH_TOLERANCE,
+            ANGLE_TOLERANCE,
+            MIN_SIMILARITY,
+            MIN_MARGIN,
+            MAX_PAIRS,
+            OMIT,
+        ],
+        writes: true,
+        run: notice,
+    },
+    Verb {
         name: "crop",
         description: "One rectangle of a drawing, as a picture and as the entities in it, in one \
             answer: the drawing exactly as it renders alone, framed on exactly the `window` you \
@@ -1747,6 +1866,95 @@ fn balloon(args: &Map<String, Value>) -> Result<Answer, String> {
              ({}): a balloon may not stand out from the lines around it -- {advice}",
             drawn.color,
             colors.join(", ")
+        ));
+    }
+    create_new(&output, drawn.svg.as_bytes())?;
+    answer(&drawn, warnings)
+}
+
+fn notice(args: &Map<String, Value>) -> Result<Answer, String> {
+    let output = path(args, "output");
+    let is_svg = std::path::Path::new(&output)
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("svg"));
+    if !is_svg {
+        return Err(format!(
+            "notice writes SVG only: '{output}' does not end in .svg"
+        ));
+    }
+    // Checked before anything is read, so a refused call costs nothing; the
+    // write below refuses an existing file again, atomically.
+    if std::path::Path::new(&output).exists() {
+        return Err(format!(
+            "'{output}' already exists -- notice never writes over a file; give a new path"
+        ));
+    }
+    let balloons = balloon_list(&args["balloons"])?;
+    let mut options = iron_render_cad::NoticeOptions::default();
+    if args.get("frame").and_then(Value::as_str) == Some("changes") {
+        options.overlay.frame = iron_render_cad::OverlayFrame::Changes;
+    }
+    if let Some(given) = args.get("proposal_color").and_then(Value::as_str) {
+        options.overlay.proposal_color =
+            iron_render_cad::ProposalColor::Given(color(given).expect("checked by Verb::call"));
+    }
+    if let Some(given) = args.get("color").and_then(Value::as_str) {
+        options.balloon_color =
+            iron_render_cad::ProposalColor::Given(color(given).expect("checked by Verb::call"));
+    }
+    if let Some(diameter) = number(args, "size") {
+        options.size = iron_render_cad::BalloonSize::Units(diameter);
+    }
+    if args.get("paper").and_then(Value::as_str) == Some("dark") {
+        options.overlay.svg.paper = iron_render_cad::Paper::Dark;
+    }
+    // An SVG has no pixels of its own: its stroke is pixels on the screen,
+    // whatever the zoom -- a style rule a viewer applies.
+    options.overlay.svg.screen_stroke = args.get("stroke").and_then(Value::as_f64);
+    let mut warnings = Vec::new();
+    let before = read(&path(args, "before"), &mut warnings)?;
+    let after = read(&path(args, "after"), &mut warnings)?;
+    let changes = compare(&before, &after, args);
+    let drawn = iron_render_cad::notice_to_svg(&before, &after, &changes, &balloons, options);
+    for (conflicts, what, color, flag) in [
+        (
+            &drawn.proposal_color_conflicts,
+            "changes",
+            &drawn.proposal_color,
+            "--proposal-color",
+        ),
+        (
+            &drawn.balloon_color_conflicts,
+            "balloons",
+            &drawn.balloon_color,
+            "--color",
+        ),
+    ] {
+        if conflicts.is_empty() {
+            continue;
+        }
+        let colors: Vec<String> = conflicts
+            .iter()
+            .map(|c| format!("{} ({} uses)", c.color, c.uses))
+            .collect();
+        warnings.push(format!(
+            "the original is drawn in colors close to {color}, the color the {what} are drawn in \
+             ({}): they may not stand out from the lines around them -- draw them in another \
+             color with {flag} <#rrggbb>",
+            colors.join(", ")
+        ));
+    }
+    if !drawn.left_out.is_empty() {
+        let names: Vec<String> = drawn
+            .left_out
+            .iter()
+            .map(|l| format!("{} {}", l.type_name, l.id.value()))
+            .collect();
+        warnings.push(format!(
+            "the original is drawn without the entities far larger or farther than the rest \
+             of the drawing (listed in left_out): {}",
+            names.join(", ")
         ));
     }
     create_new(&output, drawn.svg.as_bytes())?;

@@ -31,7 +31,8 @@ const INSTRUCTIONS: &str =
     drawing, so edits chain; its answer is the difference it made. `redline` draws that \
     difference on top of the original as an SVG or PNG file (a new one), for a person to see. \
     `balloon` draws labels you give, each pointing at an entity or a point, on top of a drawing \
-    as an SVG file (a new one).";
+    as an SVG file (a new one). `notice` draws the difference between two drawings and such labels \
+    on one picture.";
 
 struct Server;
 
