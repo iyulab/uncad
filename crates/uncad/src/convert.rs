@@ -1562,6 +1562,7 @@ unsafe fn entity_insert(
         attribs,
         extrusion: extrusion(entity_ptr, "INSERT"),
         array: None,
+        clip: None,
     }))
 }
 
