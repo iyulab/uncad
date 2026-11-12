@@ -22,9 +22,9 @@ use uncad_model::model::{
     AcadTableEntity, ArcEntity, AttdefEntity, AttribEntity, CircleEntity, Confidence,
     DimensionEntity, DimensionKind, DimensionPoints, Dogleg, EllipseEntity, Entity, EntityCommon,
     EntityId, Face3DEntity, HatchBoundaryPath, HatchEdge, HatchEntity, HatchGradient,
-    HatchPatternLine, ImageEntity, InsertEntity, LeaderAnnotation, LeaderEntity, LeaderLineType,
-    LeaderPath, LeaderRoot, LightEntity, LightType, LineEntity, LwPolylineEntity, MLineEntity,
-    MLineVertex, MTextAttachment, MTextEntity, MultiLeaderBlock, MultiLeaderContent,
+    HatchPatternLine, ImageEntity, InsertClip, InsertEntity, LeaderAnnotation, LeaderEntity,
+    LeaderLineType, LeaderPath, LeaderRoot, LightEntity, LightType, LineEntity, LwPolylineEntity,
+    MLineEntity, MLineVertex, MTextAttachment, MTextEntity, MultiLeaderBlock, MultiLeaderContent,
     MultiLeaderEntity, MultiLeaderText, OrdinateAxis, Origin, PointEntity, PolylineEntity,
     RayEntity, Ref, Solid3DEntity, SolidEntity, SplineEntity, TableCell, TableCellKind, TableGrid,
     TableRow, TextEntity, TextOverride, ToleranceEntity, ViewportEntity, ViewportView,
@@ -1562,8 +1562,81 @@ unsafe fn entity_insert(
         attribs,
         extrusion: extrusion(entity_ptr, "INSERT"),
         array: None,
-        clip: None,
+        clip: unsafe { insert_clip(dwg, entity_ptr) },
     }))
+}
+
+/// The clip the INSERT carries, or `None` for an unclipped one: the INSERT's extension dictionary
+/// holds `ACAD_FILTER`, a dictionary whose entry `SPATIAL` is the `SPATIAL_FILTER` object. A filter
+/// whose fields cannot be read leaves the reference unclipped here, as in the other readers.
+///
+/// The twelve numbers of each matrix are kept in the order the file writes them (a row of four, the
+/// translation last), the order a DXF file writes them in.
+///
+/// # Safety
+/// `dwg` is the live `Dwg_Data` the INSERT was obtained from and `entity_ptr` the INSERT's non-null
+/// entity record.
+unsafe fn insert_clip(
+    dwg: *mut libredwg_sys::Dwg_Data,
+    entity_ptr: *mut std::ffi::c_void,
+) -> Option<InsertClip> {
+    let xdictionary =
+        get_common_field::<*mut libredwg_sys::Dwg_Object_Ref>(entity_ptr, "xdicobjhandle")?;
+    if xdictionary.is_null() {
+        return None;
+    }
+    let named = |dictionary: *mut libredwg_sys::Dwg_Object_Ref, name: &std::ffi::CStr| {
+        // SAFETY: `dwg` is live and `dictionary` a non-null reference it owns (caller contract).
+        let found = unsafe { libredwg_sys::dwg_find_dicthandle(dwg, dictionary, name.as_ptr()) };
+        (!found.is_null()).then_some(found)
+    };
+    let filters = named(xdictionary, c"ACAD_FILTER")?;
+    let spatial = named(filters, c"SPATIAL")?;
+    // SAFETY: `spatial` is non-null; its `absolute_ref` is the handle the dictionary entry names.
+    let object = unsafe { libredwg_sys::dwg_resolve_handle(dwg, (*spatial).absolute_ref) };
+    if object.is_null() {
+        return None;
+    }
+    // SAFETY: `object` is a live object of `dwg`.
+    let filter = unsafe { libredwg_sys::uncad_object_object_ptr(object) };
+    if filter.is_null() {
+        return None;
+    }
+    let boundary =
+        get_point2d_array::<u16>(filter, "SPATIAL_FILTER", "num_clip_verts", "clip_verts");
+    if boundary.len() < 2 {
+        return None;
+    }
+    let matrix = |field: &str| -> Option<[f64; 12]> {
+        let ptr = get_field::<*const f64>(filter, "SPATIAL_FILTER", field)?;
+        if ptr.is_null() {
+            return None;
+        }
+        let mut m = [0.0; 12];
+        // SAFETY: the library reads twelve numbers into each of the two matrices (the specification's
+        // two 12BD fields) and owns the memory until `dwg_free`; they are copied out here.
+        m.copy_from_slice(unsafe { std::slice::from_raw_parts(ptr, 12) });
+        Some(m)
+    };
+    let distance = |on: &str, z: &str| -> Option<f64> {
+        (get_field::<u16>(filter, "SPATIAL_FILTER", on)? == 1)
+            .then(|| get_field::<f64>(filter, "SPATIAL_FILTER", z))
+            .flatten()
+    };
+    Some(InsertClip {
+        boundary,
+        extrusion: extrusion(filter, "SPATIAL_FILTER"),
+        origin: get_point3d(filter, "SPATIAL_FILTER", "origin").unwrap_or(Point3D {
+            x: 0.0,
+            y: 0.0,
+            z: 0.0,
+        }),
+        enabled: get_field::<u16>(filter, "SPATIAL_FILTER", "display_boundary_on")? != 0,
+        front_distance: distance("front_clip_on", "front_clip_z"),
+        back_distance: distance("back_clip_on", "back_clip_z"),
+        inverse_insert_matrix: matrix("inverse_transform")?,
+        clip_matrix: matrix("transform")?,
+    })
 }
 
 /// Converts the ATTDEF entity `obj` stands for ([`convert_entity`] has chosen the arm).

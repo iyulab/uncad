@@ -8,6 +8,13 @@ Notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- A block reference's clip (AutoCAD's XCLIP) is read into `InsertEntity::clip` on the library path, for DWG and
+  DXF alike: the boundary, the boundary plane, whether the clip is applied, the front and back plane distances and
+  the filter's two matrices, found through the reference's extension dictionary (`ACAD_FILTER`, then `SPATIAL`).  The
+  `undwg-reader` path reads the same clip; on the one drawing of the vendored test data that holds one the two
+  readers give identical values. A clip whose fields cannot be read leaves the reference unclipped. Needs the
+  `uncad-model` release that adds `InsertEntity::clip`.
+
 - The `notice` verb (`uncad notice <before> <after> --balloons <json|@file.json> -o <out.svg>`, and the `notice`
   MCP tool): the difference between two drawings and numbered balloons on one picture, over the first drawing --
   the changes as `redline` draws them and the balloons as `balloon` draws them, in two colors. The balloons point

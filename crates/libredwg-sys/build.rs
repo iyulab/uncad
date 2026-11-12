@@ -308,6 +308,9 @@ fn main() {
         // but no object pointer.
         .allowlist_function("dwg_next_entity")
         .allowlist_function("dwg_resolve_handle")
+        // A named entry of a dictionary: the clip of a block reference is found
+        // through its extension dictionary (see uncad's `insert_clip`).
+        .allowlist_function("dwg_find_dicthandle")
         // Before R13 a POLYLINE's vertices follow it in the object stream up
         // to its SEQEND; the consumer walks them with this.
         .allowlist_function("dwg_next_object")
