@@ -1636,6 +1636,8 @@ unsafe fn insert_clip(
         back_distance: distance("back_clip_on", "back_clip_z"),
         inverse_insert_matrix: matrix("inverse_transform")?,
         clip_matrix: matrix("transform")?,
+        // This path does not read the filter's roundtrip record, so it cannot say.
+        inverted: None,
     })
 }
 

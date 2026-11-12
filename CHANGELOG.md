@@ -14,6 +14,8 @@ Notable changes to this project are recorded here. The format follows
   `undwg-reader` path reads the same clip; on the one drawing of the vendored test data that holds one the two
   readers give identical values. A clip whose fields cannot be read leaves the reference unclipped. Needs the
   `uncad-model` release that adds `InsertEntity::clip`.
+- `InsertClip::inverted` is filled by the `undwg-reader` path (a yes or a no: the filter's roundtrip record is read); the library path leaves
+  it `None` (not known) -- it does not read that record. Needs the `uncad-model` release that adds the field.
 
 - The `notice` verb (`uncad notice <before> <after> --balloons <json|@file.json> -o <out.svg>`, and the `notice`
   MCP tool): the difference between two drawings and numbered balloons on one picture, over the first drawing --
