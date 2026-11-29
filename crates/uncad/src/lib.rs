@@ -87,6 +87,8 @@ pub enum ParseError {
     Io(std::io::Error),
     /// The DXF reader could not read the file: where, and why.
     Dxf(undxf::ReadError),
+    /// The PDF reader could not read the file: why.
+    Pdf(unpdf_cad::ReadError),
     /// `undwg` could not read the file (the `undwg-reader` feature).
     #[cfg(feature = "undwg-reader")]
     Undwg(undwg::DatabaseError),
@@ -102,6 +104,7 @@ impl std::fmt::Display for ParseError {
             ParseError::Critical(code) => write!(f, "LibreDWG critical read error (code {code})"),
             ParseError::Io(e) => write!(f, "cannot read the file: {e}"),
             ParseError::Dxf(e) => write!(f, "DXF could not be read: {e}"),
+            ParseError::Pdf(e) => write!(f, "PDF could not be read: {e}"),
             #[cfg(feature = "undwg-reader")]
             ParseError::Undwg(e) => write!(f, "undwg could not read the DWG: {e}"),
             #[cfg(feature = "undwg-reader")]
@@ -117,6 +120,7 @@ impl std::error::Error for ParseError {
         match self {
             ParseError::Io(e) => Some(e),
             ParseError::Dxf(e) => Some(e),
+            ParseError::Pdf(e) => Some(e),
             #[cfg(feature = "undwg-reader")]
             ParseError::Undwg(e) => Some(e),
             ParseError::Critical(_) => None,
@@ -135,21 +139,19 @@ impl std::error::Error for ParseError {
 pub enum Format {
     Dwg,
     Dxf,
+    /// A PDF: one page of it is read as paths and text (see [`parse_pdf_page`]).
+    Pdf,
 }
 
 impl Format {
-    /// `.dxf` (any case) is [`Format::Dxf`]; anything else is read as DWG,
-    /// which is what [`parse`] has always done.
+    /// `.dxf` (any case) is [`Format::Dxf`], `.pdf` is [`Format::Pdf`]; anything
+    /// else is read as DWG, which is what [`parse`] has always done.
     pub fn from_path(path: impl AsRef<Path>) -> Format {
-        let is_dxf = path
-            .as_ref()
-            .extension()
-            .and_then(|e| e.to_str())
-            .is_some_and(|e| e.eq_ignore_ascii_case("dxf"));
-        if is_dxf {
-            Format::Dxf
-        } else {
-            Format::Dwg
+        let extension = path.as_ref().extension().and_then(|e| e.to_str());
+        match extension {
+            Some(e) if e.eq_ignore_ascii_case("dxf") => Format::Dxf,
+            Some(e) if e.eq_ignore_ascii_case("pdf") => Format::Pdf,
+            _ => Format::Dwg,
         }
     }
 }
@@ -243,7 +245,23 @@ pub fn parse_bytes_with_header(
     match format {
         Format::Dwg => parse_dwg(bytes),
         Format::Dxf => parse_dxf(bytes),
+        Format::Pdf => parse_pdf(bytes, 1),
     }
+}
+
+/// Parses page `page` (1-based) of a PDF held in memory: its paths as `LINE`
+/// and `SPLINE` entities and its text as `TEXT` entities, with the facts of
+/// every page -- what kind of page it is, how much text is unknown -- in the
+/// drawing's diagnostics as `PDF_PAGE` lines (see `unpdf-cad`). The command line
+/// names a page as `file.pdf#page=N`.
+pub fn parse_pdf_page(bytes: &[u8], page: usize) -> Result<CadDatabase, ParseError> {
+    parse_pdf(bytes, page).map(|(db, _)| db)
+}
+
+/// A PDF page, through `unpdf-cad`: no C code, so no lock.
+fn parse_pdf(bytes: &[u8], page: usize) -> Result<(CadDatabase, Header), ParseError> {
+    let reading = unpdf_cad::read(bytes, page).map_err(ParseError::Pdf)?;
+    Ok((reading.drawing, header::from_pdf()))
 }
 
 /// A DXF, through `undxf`: no C code, so no lock -- DXF reads run in

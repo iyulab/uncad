@@ -8,6 +8,12 @@ Notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- A PDF page is read as a drawing, through `unpdf-cad`: its paths become `LINE` and `SPLINE` entities and its text
+  `TEXT` entities, in points with y up. `Format::Pdf` (`.pdf`), `parse_pdf_page(bytes, page)`, and on the command line
+  `file.pdf` (page 1) or `file.pdf#page=N` (the fragment RFC 8118 defines) for every verb. The facts of every page --
+  what kind of page it is (vector, image with a text layer, image, empty), how many glyphs are visible, hidden or whose
+  character the font does not name -- ride in the drawing's diagnostics as `PDF_PAGES` / `PDF_PAGE` lines, so the
+  `summarize` answer carries them in `warnings`. The minimum supported Rust version is 1.92, the PDF interpreter's.
 - A block reference's clip (AutoCAD's XCLIP) is read into `InsertEntity::clip` on the library path, for DWG and
   DXF alike: the boundary, the boundary plane, whether the clip is applied, the front and back plane distances and
   the filter's two matrices, found through the reference's extension dictionary (`ACAD_FILTER`, then `SPATIAL`).  The

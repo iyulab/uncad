@@ -1288,6 +1288,8 @@ pub fn is_model_json(path: &str) -> bool {
 enum Reading {
     ModelJson,
     Drawing(uncad::Format),
+    /// A page (1-based) of a PDF: the same bytes read as another page are another model.
+    PdfPage(usize),
 }
 
 /// Models already read, kept for a server that answers many calls about the
@@ -1343,8 +1345,12 @@ pub fn hold_reads(drawings: usize) {
 /// non-fatal problems as warnings. Model JSON carries the problems of the
 /// read that produced it, and they are reported the same way.
 pub fn read(input: &str, warnings: &mut Vec<String>) -> Result<Arc<CadDatabase>, String> {
+    // A PDF page is named the way a PDF's own fragment names it: `file.pdf#page=N` (RFC 8118).
+    let (input, page) = split_pdf_page(input);
     let reading = if is_model_json(input) {
         Reading::ModelJson
+    } else if let Some(page) = page {
+        Reading::PdfPage(page)
     } else {
         Reading::Drawing(uncad::Format::from_path(input))
     };
@@ -1394,8 +1400,34 @@ fn decode(input: &str, reading: Reading, bytes: &[u8]) -> Result<CadDatabase, St
                 )
             })
         }
-        Reading::Drawing(format) => uncad::parse_bytes(bytes, format)
-            .map_err(|e| format!("could not parse '{input}' ({e}) -- is it a valid DWG/DXF file?")),
+        Reading::Drawing(format) => uncad::parse_bytes(bytes, format).map_err(|e| {
+            let what = if format == uncad::Format::Pdf {
+                "PDF"
+            } else {
+                "DWG/DXF"
+            };
+            format!("could not parse '{input}' ({e}) -- is it a valid {what} file?")
+        }),
+        Reading::PdfPage(page) => uncad::parse_pdf_page(bytes, page).map_err(|e| {
+            format!("could not parse '{input}' page {page} ({e}) -- is it a valid PDF file?")
+        }),
+    }
+}
+
+/// `file.pdf#page=N` -> (`file.pdf`, `Some(N)`); anything else is returned as it is with `None`. Only a
+/// path that names a PDF and a fragment that is `page=` and a positive number are taken: a file whose
+/// name happens to contain `#` is still a file name.
+fn split_pdf_page(input: &str) -> (&str, Option<usize>) {
+    let Some((path, fragment)) = input.rsplit_once('#') else {
+        return (input, None);
+    };
+    let is_pdf = std::path::Path::new(path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+    match fragment.strip_prefix("page=").map(str::parse::<usize>) {
+        Some(Ok(page)) if is_pdf && page >= 1 => (path, Some(page)),
+        _ => (input, None),
     }
 }
 

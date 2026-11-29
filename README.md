@@ -3,7 +3,7 @@
 [![CI](https://github.com/iyulab/uncad/actions/workflows/ci.yml/badge.svg)](https://github.com/iyulab/uncad/actions/workflows/ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-An open-source Rust library that parses CAD files (DWG/DXF) into a model and
+An open-source Rust library that parses CAD files (DWG/DXF) and PDF pages into a model and
 exports that model as JSON, SVG or PNG. Read-only: it does not write DWG or DXF,
 and does not convert between them.
 
@@ -190,7 +190,14 @@ again -- the server keeps no state -- and calls run one at a time.
    (`parse`) or by the caller (`parse_bytes`). A drawing's DXF and DWG read to
    the same model except where the two formats state different things
    ([`docs/CAVEATS.md`](./docs/CAVEATS.md), "DXF").
-3. **Output** — the parsed model as JSON (`CadDatabase::to_json`, from
+3. **PDF** — a page of a PDF, read by the pure-Rust `unpdf-cad` crate (MIT): its
+   paths as `LINE` and `SPLINE` entities and its text as `TEXT` entities, chosen
+   by the `.pdf` extension; `parse_pdf_page` takes the page, and on the command line
+   `file.pdf#page=N` names it. The facts of every page (what kind of page it is, how
+   many glyphs are unknown) are in the drawing's diagnostics. No recognition is
+   done: the text of a page covered by a picture is entered as low-confidence
+   raster-origin text.
+4. **Output** — the parsed model as JSON (`CadDatabase::to_json`, from
    `uncad-model`). SVG and PNG come from the
    [`iron-render-cad`](https://github.com/iyulab/iron-render-cad) crate (MIT), which
    `uncad-cli` uses. Writing DWG/DXF is not offered; the write API that existed in

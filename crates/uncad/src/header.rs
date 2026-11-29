@@ -417,6 +417,52 @@ pub(crate) fn from_dxf(stated: &undxf::Header, tables: &uncad_model::Tables) -> 
     }
 }
 
+/// The header of a PDF page: a PDF states none of the variables this type
+/// names, so only the format is known. Points are its unit; the drawing says no
+/// unit of its own, so [`Header::units`] is `None`.
+pub(crate) fn from_pdf() -> Header {
+    Header {
+        format: Format::Pdf,
+        acadver: None,
+        version: None,
+        codepage: crate::text::CP_UTF16,
+        codepage_name: codepage_name(crate::text::CP_UTF16),
+        insunits: None,
+        measurement: None,
+        lunits: None,
+        luprec: None,
+        aunits: None,
+        auprec: None,
+        extmin: None,
+        extmax: None,
+        limmin: None,
+        limmax: None,
+        pextmin: None,
+        pextmax: None,
+        plimmin: None,
+        plimmax: None,
+        dimscale: None,
+        dimlfac: None,
+        dimdec: None,
+        dimlunit: None,
+        dimpost: None,
+        dimrnd: None,
+        dimzin: None,
+        dimfrac: None,
+        dimaunit: None,
+        dimadec: None,
+        dimtxt: None,
+        dimasz: None,
+        ltscale: None,
+        textsize: None,
+        pdmode: None,
+        pdsize: None,
+        clayer: Ref::Absent,
+        fingerprintguid: None,
+        versionguid: None,
+    }
+}
+
 /// LibreDWG's version for a `$ACADVER` code (`AC1015` -> R_2000), from the
 /// same version table a DWG's version is named by; `R_INVALID` for a code
 /// it does not know.
