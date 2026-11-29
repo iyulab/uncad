@@ -120,3 +120,35 @@ fn a_pdf_is_read_as_its_first_page_and_a_page_fragment_names_another() {
     );
     let _ = std::fs::remove_file(path);
 }
+
+#[test]
+fn the_facts_of_the_pages_are_not_reported_as_problems_but_a_caution_is() {
+    let path = std::env::temp_dir().join(format!("uncad-cli-pdf-facts-{}.pdf", std::process::id()));
+    std::fs::write(&path, two_pages()).unwrap();
+    let out = run(&["summarize", path.to_str().unwrap()]);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success());
+    assert!(
+        !stderr.contains("non-fatal"),
+        "the page facts are not problems: {stderr}"
+    );
+    // The facts are still in the answer.
+    assert!(String::from_utf8_lossy(&out.stdout).contains("PDF_PAGE 1: kind=vector"));
+    let _ = std::fs::remove_file(path);
+
+    // A file with optional content is a caution, and it is said as one.
+    let mut with_layers = two_pages();
+    let text = String::from_utf8_lossy(&with_layers).replace(
+        "/Type /Catalog /Pages 2 0 R",
+        "/Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [] >>",
+    );
+    with_layers = text.into_bytes();
+    let path =
+        std::env::temp_dir().join(format!("uncad-cli-pdf-layers-{}.pdf", std::process::id()));
+    std::fs::write(&path, with_layers).unwrap();
+    let out = run(&["summarize", path.to_str().unwrap()]);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{stderr}");
+    assert!(stderr.contains("PDF_OPTIONAL_CONTENT"), "{stderr}");
+    let _ = std::fs::remove_file(path);
+}

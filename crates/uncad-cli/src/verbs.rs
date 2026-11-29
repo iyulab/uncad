@@ -1373,16 +1373,16 @@ pub fn read(input: &str, warnings: &mut Vec<String>) -> Result<Arc<CadDatabase>,
             db
         }
     };
-    if !db.read_diagnostics.is_clean() {
-        warnings.push(if is_model_json(input) {
-            format!(
+    if is_model_json(input) {
+        if !db.read_diagnostics.is_clean() {
+            warnings.push(format!(
                 "'{input}' records non-fatal problems ({}) from the read of the drawing it was \
                  written from; objects that read could not decode are missing from it",
                 db.read_diagnostics.warnings.join(", ")
-            )
-        } else {
-            crate::read_warning(input, &db)
-        });
+            ));
+        }
+    } else if let Some(warning) = crate::read_warning(input, &db) {
+        warnings.push(warning);
     }
     Ok(db)
 }

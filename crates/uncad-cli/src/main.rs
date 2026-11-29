@@ -477,13 +477,30 @@ fn set_aside(left_out: &[LeftOut]) -> Vec<String> {
 }
 
 /// The reader's non-fatal problems with `input`, worded once for every
-/// command and either reader (LibreDWG for a DWG, the DXF reader for a DXF).
-fn read_warning(input: &str, db: &CadDatabase) -> String {
-    format!(
+/// command and every reader. The facts a PDF reader states about its pages
+/// (`PDF_PAGES`, `PDF_PAGE n`) are in the drawing's diagnostics for the answer
+/// to carry, but they are not problems: `None` when nothing else was reported.
+fn read_warning(input: &str, db: &CadDatabase) -> Option<String> {
+    let problems: Vec<&str> = db
+        .read_diagnostics
+        .warnings
+        .iter()
+        .map(String::as_str)
+        .filter(|w| !is_pdf_fact(w))
+        .collect();
+    if problems.is_empty() {
+        return None;
+    }
+    Some(format!(
         "'{input}' was read with non-fatal problems ({}); what the reader could not decode \
          is missing from the result or marked in it",
-        db.read_diagnostics.warnings.join(", ")
-    )
+        problems.join(", ")
+    ))
+}
+
+/// A diagnostic that states a fact about a PDF's pages rather than a problem.
+fn is_pdf_fact(warning: &str) -> bool {
+    warning.starts_with("PDF_PAGES: ") || warning.starts_with("PDF_PAGE ")
 }
 
 /// One line of JSON laid out as `serde_json`'s pretty printer lays it out
@@ -886,8 +903,8 @@ fn run_export(argv: &[String]) -> Result<(), String> {
     let input = input.ok_or("uncad export needs an input drawing")?;
     let output = output.ok_or("uncad export needs -o <dir>")?;
     let (db, header) = parse_input(input)?;
-    if !db.read_diagnostics.is_clean() {
-        eprintln!("warning: {}", read_warning(input, &db));
+    if let Some(warning) = read_warning(input, &db) {
+        eprintln!("warning: {warning}");
     }
     let input = Path::new(input);
     let header = pack_header(&header)?;
