@@ -6,6 +6,8 @@ Notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-13
+
 ### Added
 
 - A PDF page is read as a drawing, through `unpdf-cad`: its paths become `LINE` and `SPLINE` entities and its text
@@ -43,8 +45,20 @@ Notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- **Output change:** the SVG and PNG pictures the verbs write are drawn by `iron-render-cad` 0.17.0, so they change
+  with its output: a block reference clipped to a boundary is cut to it where the renderer applies the clip, a
+  multiple insert whose reader carries its grid draws its block in every cell, and on the light paper a pen color
+  with less than 3:1 contrast against white is drawn darker, its hue kept. The library path converts an `INSERT` as
+  one placement (`InsertEntity::array` is `None`).
 - Needs the `uncad-model`, `undxf`, `iron-scout-cad`, `iron-render-cad` and `iron-pack-cad` releases that read and draw
   the grid of a multiple insert.
+
+- Built on `iron-diff-cad` 0.15.0, `iron-hand-cad` 0.13.0, `iron-pack-cad` 0.16.0, `iron-render-cad` 0.17.0, `iron-scout-cad` 0.17.0, `uncad-model` 0.13.0, `undwg` 0.3.0, `undxf` 0.12.0 and `unpdf-cad` 0.1.0.
+
+### Security
+
+- Requires `serde_json` 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659), `serde` 1.0.230
+  (1.0.229 is yanked) and `rmcp` 3.9.0 (RUSTSEC-2026-0462).
 
 ## [0.18.0] - 2026-11-06
 

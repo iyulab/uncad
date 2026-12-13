@@ -693,60 +693,60 @@ dependencies = [
 
 [[package]]
 name = "iron-diff-cad"
-version = "0.14.0"
+version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "932663fbe2c0b0680b896b76a69f6e3b4ee7681d6f1f16908c90629ebb49dab4"
+checksum = "19c5abc1ebc708cb7d8c8dc2f050f79dc3b58dfa4b9a9b4631f811dcf2c15119"
 dependencies = [
  "serde",
  "serde_json",
- "uncad-model 0.12.0",
+ "uncad-model",
 ]
 
 [[package]]
 name = "iron-hand-cad"
-version = "0.12.0"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1f4cc9954763858092c1bfc35faa46e477350d947637a9482e10825f636601b4"
+checksum = "051fd52893f4a3f6c45cfd07caa0a9d4da7fa747f5724195f32c3accf34598f1"
 dependencies = [
  "serde",
  "serde_json",
- "uncad-model 0.12.0",
+ "uncad-model",
 ]
 
 [[package]]
 name = "iron-pack-cad"
-version = "0.15.0"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9d653dd1a45c10a22617b971ee3c6b887c05e03d361bc6e80d749ed27f012641"
+checksum = "e9767636689067ac467edb3ffa5e6c18eefaa5ae13446ee2334a97873fb5419e"
 dependencies = [
  "iron-render-cad",
  "png",
  "serde",
  "serde_json",
- "uncad-model 0.12.0",
+ "uncad-model",
  "unicode-normalization",
 ]
 
 [[package]]
 name = "iron-render-cad"
-version = "0.16.0"
+version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "60427a4a1889b48a80ac48104302b010c86cda8e04f6908a5f79fb21bcf5a8a2"
+checksum = "0ad596f4cb31b39cadb8f40a30a6ed2a7d91ea73cbe3a9ceeaa45f82c27687b7"
 dependencies = [
  "iron-diff-cad",
  "resvg",
  "serde",
- "uncad-model 0.12.0",
+ "uncad-model",
 ]
 
 [[package]]
 name = "iron-scout-cad"
-version = "0.16.0"
+version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f357881fff305c3b9eb161975c0bd4c032ed041760d2f98be49d61866c6424a8"
+checksum = "a16b16ac05d5daf4609af541ef5b594d05c528c0fa2ab278e65b08ae1276d27b"
 dependencies = [
  "serde",
- "uncad-model 0.12.0",
+ "uncad-model",
 ]
 
 [[package]]
@@ -831,7 +831,7 @@ dependencies = [
 
 [[package]]
 name = "libredwg-sys"
-version = "0.18.0"
+version = "0.19.0"
 dependencies = [
  "bindgen",
  "cc",
@@ -1694,7 +1694,7 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
 name = "uncad"
-version = "0.18.0"
+version = "0.19.0"
 dependencies = [
  "acadrust",
  "iron-render-cad",
@@ -1702,7 +1702,7 @@ dependencies = [
  "libredwg-sys",
  "serde",
  "serde_json",
- "uncad-model 0.12.0",
+ "uncad-model",
  "undwg",
  "undxf",
  "unpdf-cad",
@@ -1710,7 +1710,7 @@ dependencies = [
 
 [[package]]
 name = "uncad-cli"
-version = "0.18.0"
+version = "0.19.0"
 dependencies = [
  "iron-diff-cad",
  "iron-hand-cad",
@@ -1726,16 +1726,6 @@ dependencies = [
 
 [[package]]
 name = "uncad-model"
-version = "0.12.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a200d1dd3c19b70e4576add486f318b301997696603550118ab80b6e13fe123a"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "uncad-model"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fac8bc9e8489068d701a3b1d1e31d4a1d679acce59598ec2535ea8e8eb897180"
@@ -1746,23 +1736,23 @@ dependencies = [
 
 [[package]]
 name = "undwg"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4658d820330b8124d27d4fb2aa23084da5f01e94f776c43678addc41971cec98"
+checksum = "f55a4c6bc5021aaabfef32a342a17a2d5e0b11827ba5828818cbe25d6d14d14b"
 dependencies = [
  "encoding_rs",
- "uncad-model 0.12.0",
+ "uncad-model",
 ]
 
 [[package]]
 name = "undxf"
-version = "0.11.0"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f4a9917529b8d35629ae9b95f08cc0e59ea6e99b7600ed50f34674e5f1304b04"
+checksum = "a4308749dd510c16987c1383bd83f3e8f464ab89bdf16733546e2e2e2abe3b52"
 dependencies = [
  "encoding_rs",
  "serde",
- "uncad-model 0.12.0",
+ "uncad-model",
 ]
 
 [[package]]
@@ -1812,7 +1802,7 @@ checksum = "8166e087f5521208fb98b13d132c7a352c4f411a1cb9c9b48913e31f3fc7a016"
 dependencies = [
  "hayro-interpret",
  "hayro-syntax",
- "uncad-model 0.13.0",
+ "uncad-model",
 ]
 
 [[package]]
