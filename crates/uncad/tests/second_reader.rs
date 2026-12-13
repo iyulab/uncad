@@ -1640,6 +1640,14 @@ fn the_two_readers_agree_on_every_solid_and_trace_field() {
     );
 }
 
+/// `ours` is `theirs` with a line suffix `_001`, `_002`, ...: the tag a
+/// release before R2018 gives each line of a multi-line attribute.
+fn is_line_tag_of(ours: &str, theirs: &str) -> bool {
+    ours.strip_prefix(theirs)
+        .and_then(|rest| rest.strip_prefix('_'))
+        .is_some_and(|n| n.len() == 3 && n.bytes().all(|b| b.is_ascii_digit()))
+}
+
 /// The same attribute values and definitions, field by field: where each is,
 /// what it says, and how it is aligned.
 ///
@@ -1651,6 +1659,7 @@ fn the_two_readers_agree_on_every_attribute_field() {
     use std::collections::{BTreeMap, BTreeSet};
 
     let mut disagreements: Vec<String> = Vec::new();
+    let mut line_tags: Vec<String> = Vec::new();
     let mut compared: BTreeMap<&str, usize> = BTreeMap::new();
     let mut aligned = 0usize;
     for version in VERSIONS {
@@ -1784,16 +1793,30 @@ fn the_two_readers_agree_on_every_attribute_field() {
                     aligned += 1;
                 }
                 for (field, o, t) in fields {
-                    if o != t {
-                        disagreements.push(format!(
-                            "{version}/{name} {:X} {kind} {field}: ours {o}, theirs {t}",
-                            id.value()
-                        ));
+                    if o == t {
+                        continue;
+                    }
+                    let line = format!(
+                        "{version}/{name} {:X} {kind} {field}: ours {o}, theirs {t}",
+                        id.value()
+                    );
+                    if field == "tag" && is_line_tag_of(&o, &t) {
+                        line_tags.push(line);
+                    } else {
+                        disagreements.push(line);
                     }
                 }
             }
         }
     }
+    // Not a disagreement on what the file holds but on which release reads
+    // it: a multi-line attribute saved to a release before R2018 is stored
+    // as one single-line attribute per line, tagged `<TAG>_001`, `_002`, ...,
+    // with the multi-line original in an `ACAD_MLATT` record beside it. This
+    // crate reads the records the drawing's own release shows; the second
+    // reader upgrades the first line to the original's tag. One such
+    // attribute in the corpus (`2013/mlatt.dwg`).
+    assert_eq!(line_tags.len(), 1, "{line_tags:?}");
     // A requirement, not a measurement: every attribute both readers hold
     // agrees on these fields, exactly -- aligned ones included.
     assert!(!compared.is_empty(), "no attribute was read by both");
