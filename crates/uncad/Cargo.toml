@@ -34,8 +34,8 @@ unpdf-cad = "0.1.0"
 # `undwg-reader` feature. A version dependency, never a path.
 undwg = { version = "0.2.0", optional = true }
 libc = "0.2"
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.151"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 
 [dev-dependencies]
 # The tests that check what a parsed drawing *draws* (an empty block reported,
