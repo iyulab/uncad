@@ -93,6 +93,12 @@
 #undef HAVE_ICONV_H
 #undef HAVE_LIBPS_PSLIB_H
 #undef HAVE_MIMALLOC_OVERRIDE_H
+/* Every POSIX system has unistd.h, and the library's own file helpers
+   (programs/my_stat.h, compiled into dwg.c: close, access, unlink) and
+   bits.c (ftruncate, fileno) declare their calls through it. */
+#if !defined(_WIN32)
+#  define HAVE_UNISTD_H 1
+#endif
 #undef HAVE_PCRE2_H
 
 /* --- functions -------------------------------------------------------- */
