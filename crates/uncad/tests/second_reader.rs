@@ -1677,6 +1677,17 @@ fn the_two_readers_agree_on_every_attribute_field() {
                 .entities()
                 .map(|e| (e.common().handle.value(), e))
                 .collect();
+            // The second reader holds a block reference's attribute values inside the reference, not as
+            // entities of their own -- gather them by handle too, or no value is ever compared.
+            let their_values: BTreeMap<u64, &acadrust::entities::AttributeEntity> = document
+                .entities()
+                .flat_map(|e| match e {
+                    acadrust::EntityType::Insert(i) => i.attributes.iter().collect::<Vec<_>>(),
+                    acadrust::EntityType::AttributeEntity(a) => vec![a],
+                    _ => Vec::new(),
+                })
+                .map(|a| (a.common.handle.value(), a))
+                .collect();
             let name = path.file_name().unwrap().to_string_lossy().to_string();
             let mut seen = BTreeSet::new();
             let attribs = ours.all_entities().flat_map(|e| match e {
@@ -1696,7 +1707,8 @@ fn the_two_readers_agree_on_every_attribute_field() {
                 use acadrust::EntityType as E;
                 let (kind, fields): (&str, Vec<(&str, String, String)>) =
                     match (&entity, theirs.get(&id.value())) {
-                        (uncad::Entity::Attrib(o), Some(E::AttributeEntity(t))) => {
+                        (uncad::Entity::Attrib(o), _) if their_values.contains_key(&id.value()) => {
+                            let t = their_values[&id.value()];
                             let t_aligned =
                                 format!("{:?} {:?}", t.horizontal_alignment, t.vertical_alignment)
                                     != "Left Baseline";
@@ -1814,9 +1826,10 @@ fn the_two_readers_agree_on_every_attribute_field() {
     // as one single-line attribute per line, tagged `<TAG>_001`, `_002`, ...,
     // with the multi-line original in an `ACAD_MLATT` record beside it. This
     // crate reads the records the drawing's own release shows; the second
-    // reader upgrades the first line to the original's tag. One such
-    // attribute in the corpus (`2013/mlatt.dwg`).
-    assert_eq!(line_tags.len(), 1, "{line_tags:?}");
+    // reader gives the first line the original's tag (its text stays the
+    // first line's). Two such first lines in the corpus, a definition and a
+    // value (`2013/mlatt.dwg`).
+    assert_eq!(line_tags.len(), 2, "{line_tags:?}");
     // A requirement, not a measurement: every attribute both readers hold
     // agrees on these fields, exactly -- aligned ones included.
     assert!(!compared.is_empty(), "no attribute was read by both");
