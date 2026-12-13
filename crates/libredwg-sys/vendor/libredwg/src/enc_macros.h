@@ -118,31 +118,21 @@
     IF_ENCODE_FROM_EARLIER                                                    \
     {                                                                         \
       if (!_obj->nam)                                                         \
-        _obj->nam = strdup ("");                                              \
+        _obj->nam = bit_new_T (0, dat->codepage);                             \
     }                                                                         \
+    /* converted to the codepage if needed */                                 \
     bit_write_TV (dat, _obj->nam);                                            \
-    LOG_TRACE (#nam ": \"%s\" [TV %d]", _obj->nam, dxf);                      \
-    LOG_POS                                                                   \
+    LOG_TRACE_T_AS (#nam, _obj->nam, TV, dxf);                                \
   }
-// may need to convert from/to TV<=>TU
+// converted from/to TV<=>TU if needed
 #define FIELD_T(nam, dxf)                                                     \
   {                                                                           \
     if (dat->version < R_2007) {                                              \
       bit_write_T (dat, _obj->nam);                                           \
-      if (IS_FROM_TU (dat)) {                                                 \
-        LOG_TRACE_TU_AS (#nam, _obj->nam, TV, dxf);                           \
-      } else {                                                                \
-        LOG_TRACE (#nam ": \"%s\" [TV %d]", _obj->nam ? _obj->nam : "", dxf); \
-        LOG_POS                                                               \
-      }                                                                       \
+      LOG_TRACE_T_AS (#nam, _obj->nam, TV, dxf);                              \
     } else {                                                                  \
       bit_write_T (str_dat, _obj->nam);                                       \
-      if (IS_FROM_TU (dat)) {                                                 \
-        LOG_TRACE_TU (#nam, _obj->nam, dxf);                                  \
-      } else {                                                                \
-        LOG_TRACE (#nam ": \"%s\" [TU %d]", _obj->nam ? _obj->nam : "", dxf); \
-        LOG_POS                                                               \
-      }                                                                       \
+      LOG_TRACE_T_AS (#nam, _obj->nam, TU, dxf);                              \
     }                                                                         \
   }
 #define FIELD_TF(nam, len, dxf)                                               \
@@ -175,10 +165,11 @@
           }                                                                   \
         else                                                                  \
           {                                                                   \
-            bit_write_TFv (dat, (BITCODE_TF)_obj->nam, len);                  \
+            bit_write_T_TFv (dat, _obj->nam, len);                            \
           }                                                                   \
       }                                                                       \
-    LOG_TRACE (#nam ": \"%s\" [TFv %d %d]", _obj->nam, (int)len, dxf);        \
+    LOG_TRACE (#nam ": \"%s\" [TFv %d %d]", T_STR (_obj->nam), (int)len,      \
+               dxf);                                                          \
     LOG_POS                                                                   \
     /*LOG_TRACE_TFv (FIELD_VALUE (nam), (int)len);*/                          \
   }
@@ -188,9 +179,17 @@
     if (len > 0)                                                              \
       {                                                                       \
         if (!_obj->nam)                                                       \
-          { /* empty field, write zeros */                                    \
-            for (int _i = 0; _i < (int)(len); _i++)                           \
-              bit_write_RC (dat, 0);                                          \
+          { /* empty fixed field, write zeros. With a size of an importer */  \
+            /* without its data only an error. */                             \
+            if ((size_t)(len) > 512)                                          \
+              {                                                               \
+                LOG_ERROR ("%s." #nam " with size %ld without data",          \
+                           obj ? obj->name : "", (long)(len));                \
+                error |= DWG_ERR_VALUEOUTOFBOUNDS;                            \
+              }                                                               \
+            else                                                              \
+              for (int _i = 0; _i < (int)(len); _i++)                         \
+                bit_write_RC (dat, 0);                                        \
           }                                                                   \
          /* The source might not be long enough. or it is, just with a zero */\
          /* Luckily TFF's are only preR13 */                                  \
@@ -207,45 +206,30 @@
 #define FIELD_TU(nam, dxf)                                                    \
   {                                                                           \
     if (_obj->nam)                                                            \
-      bit_write_TU (str_dat, (BITCODE_TU)_obj->nam);                          \
-    LOG_TRACE_TU (#nam, (BITCODE_TU)_obj->nam, dxf);                          \
+      bit_write_T_TU (str_dat, _obj->nam);                                    \
+    LOG_TRACE_T_AS (#nam, _obj->nam, TU, dxf);                                \
   }
 #define FIELD_TU16(nam, dxf)                                                  \
   {                                                                           \
     if (_obj->nam)                                                            \
-      bit_write_TU16 (str_dat, _obj->nam);                                    \
-    LOG_TRACE_TU (#nam, (BITCODE_TU)_obj->nam, dxf);                          \
+      bit_write_T_TU16 (str_dat, _obj->nam);                                  \
+    LOG_TRACE_T_AS (#nam, _obj->nam, TU16, dxf);                              \
   }
 #define FIELD_T16(nam, dxf)                                                   \
   {                                                                           \
-    if (!IS_FROM_TU (dat))                                                    \
-      {                                                                       \
-        bit_write_T16 (str_dat, _obj->nam);                                   \
-        LOG_TRACE (#nam ": \"%s\" [T16 %d]\n", _obj->nam, dxf);               \
-      }                                                                       \
-    else                                                                      \
-      {                                                                       \
-        bit_write_TU16 (str_dat, (BITCODE_TU)_obj->nam);                      \
-        LOG_TRACE_TU (#nam, _obj->nam, dxf);                                  \
-      }                                                                       \
+    bit_write_T16 (str_dat, _obj->nam);                                       \
+    LOG_TRACE_T_AS (#nam, _obj->nam, T16, dxf);                               \
   }
 #define FIELD_T32(nam, dxf)                                                   \
   {                                                                           \
-    if (_obj->nam)                                                            \
-      bit_write_T32 (str_dat, _obj->nam);                                     \
-    if (!IS_FROM_TU (dat))                                                    \
-      LOG_TRACE (#nam ": \"%s\" [T32 %d]\n", _obj->nam, dxf);                 \
-    else                                                                      \
-      LOG_TRACE_TU (#nam, (BITCODE_TU)_obj->nam, dxf);                        \
+    bit_write_T32 (str_dat, _obj->nam);                                       \
+    LOG_TRACE_T_AS (#nam, _obj->nam, T32, dxf);                               \
   }
 #define FIELD_TU32(nam, dxf)                                                  \
   {                                                                           \
     if (_obj->nam)                                                            \
       bit_write_TU32 (str_dat, _obj->nam);                                    \
-    if (!IS_FROM_TU (dat))                                                    \
-      LOG_TRACE (#nam ": \"%s\" [TU32 %d]\n", _obj->nam, dxf);                \
-    else                                                                      \
-      LOG_TRACE_TU (#nam, (BITCODE_TU)_obj->nam, dxf);                        \
+    LOG_TRACE_T_AS (#nam, _obj->nam, TU32, dxf);                              \
   }
 #define FIELD_BT(nam, dxf) FIELDG (nam, BT, dxf);
 
@@ -351,10 +335,15 @@
         LOG_TRACE (#color ".flag: 0x%x [CMC.RC]\n",                           \
                    (unsigned)_obj->color.flag);                               \
         if (_obj->color.flag & 1)                                             \
-          LOG_TRACE (#color ".name: %s [CMC.T]\n", _obj->color.name);         \
+          {                                                                   \
+            LOG_TRACE_T_AS (#color ".name", _obj->color.name, CMC.T,          \
+                            dxf + 430 - 62);                                  \
+          }                                                                   \
         if (_obj->color.flag & 2)                                             \
-          LOG_TRACE (#color ".bookname: %s [CMC.T]\n",                        \
-                     _obj->color.book_name);                                  \
+          {                                                                   \
+            LOG_TRACE_T_AS (#color ".bookname", _obj->color.book_name, CMC.T, \
+                            dxf + 430 - 62);                                  \
+          }                                                                   \
         LOG_INSANE (" @%" PRIuSIZE ".%u\n",                                   \
                     obj ? dat->byte - obj->address : dat->byte, dat->bit);    \
       }                                                                       \
@@ -372,10 +361,15 @@
         LOG_TRACE (#color ".flag: 0x%x [CMC.RC]\n",                           \
                    (unsigned)_obj->o.color.flag);                             \
         if (_obj->o.color.flag & 1)                                           \
-          LOG_TRACE (#color ".name: %s [CMC.T]\n", _obj->o.color.name);       \
+          {                                                                   \
+            LOG_TRACE_T_AS (#color ".name", _obj->o.color.name, CMC.T,        \
+                            dxf + 430 - 62);                                  \
+          }                                                                   \
         if (_obj->o.color.flag & 2)                                           \
-          LOG_TRACE (#color ".bookname: %s [CMC.T]\n",                        \
-                     _obj->o.color.book_name);                                \
+          {                                                                   \
+            LOG_TRACE_T_AS (#color ".bookname", _obj->o.color.book_name,      \
+                            CMC.T, dxf + 430 - 62);                           \
+          }                                                                   \
         LOG_INSANE (" @%" PRIuSIZE ".%u\n",                                   \
                     obj ? dat->byte - obj->address : dat->byte, dat->bit);    \
       }                                                                       \
@@ -499,7 +493,7 @@
 
 #define XDICOBJHANDLE(code)                                                   \
   RESET_VER                                                                   \
-  SINCE (R_2004a)                                                             \
+  SINCE (R_2004)                                                             \
   {                                                                           \
     if (!obj->tio.object->is_xdic_missing)                                    \
       {                                                                       \
@@ -519,7 +513,7 @@
 
 #define ENT_XDICOBJHANDLE(code)                                               \
   RESET_VER                                                                   \
-  SINCE (R_2004a)                                                             \
+  SINCE (R_2004)                                                             \
   {                                                                           \
     if (!obj->tio.entity->is_xdic_missing)                                    \
       {                                                                       \
@@ -549,6 +543,9 @@
           LOG_POS                                                             \
         }                                                                     \
     }
+#ifndef FIELD_VECTOR_TS
+#  define FIELD_VECTOR_TS(nam, type, size, dxf) FIELD_VECTOR_T (nam, type, size, dxf)
+#endif
 #define FIELD_VECTOR_T(nam, type, size, dxf)                                  \
   if (_obj->size > 0 && _obj->nam)                                            \
     {                                                                         \
@@ -560,52 +557,10 @@
             {                                                                 \
               FIELD_##type (nam[vcount], dxf)                                 \
             }                                                                 \
-          else if (!IS_FROM_TU (dat))                                         \
-            {                                                                 \
-              bit_write_TV (dat, (BITCODE_TV)_obj->nam[vcount]);              \
-              LOG_TRACE (#nam "[%d]: \"%s\" [TV %d]", (int)vcount,            \
-                         _obj->nam[vcount], dxf);                             \
-              LOG_POS                                                         \
-            }                                                                 \
           else                                                                \
             {                                                                 \
-              bit_write_##type (dat, _obj->nam[vcount]);                      \
-              if (IS_FROM_TU (dat)) {                                         \
-                LOG_TRACE_TU (#nam, _obj->nam[vcount], dxf);                  \
-              } else {                                                        \
-                LOG_TRACE (#nam "[%d]: \"%s\" [TU %d]", (int)vcount,          \
-                           _obj->nam[vcount] ? _obj->nam[vcount] : "", dxf);  \
-                LOG_POS                                                       \
-              }                                                               \
-            }                                                                 \
-        }                                                                     \
-      RESET_VER                                                               \
-    }
-#define FIELD_VECTOR_T1(nam, type, size, dxf)                                 \
-  if (_obj->size > 0 && _obj->nam)                                            \
-    {                                                                         \
-      OVERFLOW_CHECK_LV (nam, _obj->size)                                     \
-      for (vcount = 0; vcount < (BITCODE_BL)_obj->size; vcount++)             \
-        {                                                                     \
-          if (!IS_FROM_TU (dat))                                              \
-            {                                                                 \
-              size_t _len = strlen (_obj->nam[vcount]);                       \
-              bit_write_BS (dat, _len & 0xFFFFFFFF);                          \
-              bit_write_TF (dat, (BITCODE_TF)_obj->nam[vcount], _len);        \
-              LOG_TRACE (#nam "[%d]: \"%s\" [TV1 %d]", (int)vcount,           \
-                         _obj->nam[vcount], dxf);                             \
-              LOG_POS                                                         \
-            }                                                                 \
-          else                                                                \
-            {                                                                 \
-              bit_write_##type (dat, _obj->nam[vcount]);                      \
-              if (IS_FROM_TU (dat)) {                                         \
-                LOG_TRACE_TU (#nam, _obj->nam[vcount], dxf);                  \
-              } else {                                                        \
-                LOG_TRACE (#nam "[%d]: \"%s\" [TU %d]", (int)vcount,          \
-                           _obj->nam[vcount] ? _obj->nam[vcount] : "", dxf);  \
-                LOG_POS                                                       \
-              }                                                               \
+              bit_write_TV (dat, _obj->nam[vcount]);                          \
+              LOG_TRACE_T_AS (#nam, _obj->nam[vcount], TV, dxf);              \
             }                                                                 \
         }                                                                     \
       RESET_VER                                                               \
@@ -832,13 +787,13 @@
     LOG_INSANE ("-str_dat: %" PRIuSIZE " bits, chain %p, dat chain %p\n",     \
                 _str_bits, (void*)str_dat->chain, (void*)dat->chain);         \
     if (_str_bits) {                                                          \
-      BITCODE_RS _data_size = (BITCODE_RS)_str_bits;                          \
+      size_t _data_size = _str_bits;                                          \
       bit_copy_chain (dat, str_dat);                                          \
-      if (_data_size & 0x8000) {                                              \
-        bit_write_RS (dat, (_data_size >> 15) & 0x7FFF);                      \
-        bit_write_RS (dat, (_data_size & 0x7FFF) | 0x8000);                   \
+      if (_data_size >= 0x8000) {                                             \
+        bit_write_RS (dat, (BITCODE_RS)((_data_size >> 15) & 0xFFFF));       \
+        bit_write_RS (dat, (BITCODE_RS)((_data_size & 0x7FFF) | 0x8000));     \
       } else                                                                  \
-        bit_write_RS (dat, _data_size);                                       \
+        bit_write_RS (dat, (BITCODE_RS)_data_size);                           \
       bit_write_B (dat, 1);                                                   \
       obj->has_strings = 1;                                                   \
       LOG_TRACE ("-obj string footer: data_size %u, has_strings 1\n",         \

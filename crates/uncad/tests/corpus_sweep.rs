@@ -203,19 +203,24 @@ fn the_corpus_distribution_is_what_it_was_when_last_measured() {
     }
 
     // --- how the files read ---
-    // Every DWG reads; of the 114 DXFs, 113 read and one is refused by the DXF
+    // Every DWG reads; of the 167 DXFs, 166 read and one is refused by the DXF
     // reader -- `r1.4/entities.dxf`, a pre-R10 file not in group-code form.
-    assert_eq!((s.files, s.dwg_parsed), (255, 141));
-    assert_eq!((s.dxf_parsed, s.dxf_refused, s.critical), (113, 1, 0));
+    assert_eq!((s.files, s.dwg_parsed), (311, 144));
+    assert_eq!((s.dxf_parsed, s.dxf_refused, s.critical), (166, 1, 0));
 
     // --- LibreDWG's non-fatal error bits, over the DWGs ---
-    assert_eq!(s.clean_dwg, 103);
-    assert_eq!(s.diagnostics.get("UNHANDLEDCLASS"), Some(&17));
+    assert_eq!(s.clean_dwg, 135);
+    assert_eq!(s.diagnostics.get("UNHANDLEDCLASS"), Some(&3));
     // 31 until an R2010+ ATTRIB stopped reading a byte its record does not
     // have: in two drawings that byte was the only value out of bounds; 29
     // until the vendored decoder's later fixes removed six of those errors;
-    // 23 until the decoder's R2018 attribute and text fixes removed two more.
-    assert_eq!(s.diagnostics.get("VALUEOUTOFBOUNDS"), Some(&21));
+    // 23 until the decoder's R2018 attribute and text fixes removed two more;
+    // 21 until the library's 2026-12 rework (one string type for every text,
+    // the vertical classes compiled in) removed 18 more.
+    // On the drawings of before that rework the same decoder counts 132 clean
+    // and 3 UNHANDLEDCLASS (17 before): the rework, not the three DWGs it
+    // added, is the difference.
+    assert_eq!(s.diagnostics.get("VALUEOUTOFBOUNDS"), Some(&3));
     // The two pre-R11 drawings (r9, r10) whose object stream ends at a JUMP
     // right after a closed polyline, before that polyline's vertices.
     let short_polylines: usize = s
@@ -229,10 +234,17 @@ fn the_corpus_distribution_is_what_it_was_when_last_measured() {
     // --- references: no bare zero handle; the only unresolved ones are the
     // 20 layers of the R1.4 drawing, whose LAYER table LibreDWG does not read
     // (22 while the LINE that drawing has erased was read, in the entity list
-    // and in the model-space record); a null block handle from R13 on is
-    // absent, not unresolved ---
-    assert_eq!(s.unresolved.len(), 20, "{:?}", s.unresolved);
+    // and in the model-space record), and the one entity of
+    // `2000/PlotViewports.dxf` on a layer `VIEWPORTS` its LAYER table does not
+    // define (the file's own fact, counted in both places); a null block
+    // handle from R13 on is absent, not unresolved ---
+    assert_eq!(s.unresolved.len(), 22, "{:?}", s.unresolved);
     for (file, payload, layer_table) in &s.unresolved {
+        if file.contains("PlotViewports") {
+            assert_eq!(payload, "VIEWPORTS", "{file}");
+            assert_eq!(*layer_table, 7, "{file}");
+            continue;
+        }
         assert!(file.contains("r1.4"), "{file}");
         assert_eq!(payload, "idx:1", "{file}");
         assert_eq!(
@@ -262,8 +274,10 @@ fn the_corpus_distribution_is_what_it_was_when_last_measured() {
     // sit on their layers as in its DWG twin; a pre-R13 DWG's anonymous
     // blocks are each their own record; a pre-R13 DWG holds what its DXF twin
     // holds -- the entities the file has erased, and the ATTRIBs that follow an
-    // INSERT, are not its own (116,528 while they were).
-    assert_eq!(layers, 116_522);
+    // INSERT, are not its own (116,528 while they were). 116,522 until the
+    // library read `r11/ACEB10.dwg`, of which it had read no entity at all
+    // (2,007 now, in 35 block records), and the corpus gained 56 files (266).
+    assert_eq!(layers, 118_795);
 
     // --- reference IDs: the handle-derived scheme yields no duplicate in any
     // file, and the index fallback is measured, not assumed ---

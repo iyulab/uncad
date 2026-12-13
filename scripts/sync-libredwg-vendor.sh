@@ -44,11 +44,12 @@ if [ ! -d "$SUBMODULE_SRC" ]; then
     exit 1
 fi
 
-# Same 24 .c files as LIBREDWG_SOURCES in crates/libredwg-sys/build.rs.
+# Same 30 .c files as LIBREDWG_SOURCES in crates/libredwg-sys/build.rs.
 COMPILED_SOURCES=(
-    bits.c classes.c codepages.c common.c decode.c decode2.c decode_r11.c
-    decode_r2007.c dwg.c dwg_api.c dxfclasses.c dynapi.c encode.c encode2.c
-    free.c geom.c hash.c in_dxf.c logging.c objects.c out_dxf.c out_dxfb.c
+    acds.c bits.c classes.c codepages.c common.c decode.c decode2.c
+    decode_r11.c decode_r2007.c downconvert.c dwg.c dwg_api.c dxfclasses.c
+    dynapi.c encode.c encode2.c encode_acds.c encode_r2007.c free.c geom.c
+    hash.c in_dxf.c logging.c mman.c objects.c out_dxf.c out_dxfb.c plugin.c
     print.c reedsolomon.c
 )
 
@@ -81,7 +82,7 @@ while [ ${#QUEUE[@]} -gt 0 ]; do
         continue
     fi
     VISITED[$cur]=1
-    incs=$(grep -oE '#include[[:space:]]*"[^"]+"' "$cur" | sed -E 's/#include[[:space:]]*"([^"]+)"/\1/' || true)
+    incs=$(grep -oE '#[[:space:]]*include[[:space:]]*"[^"]+"' "$cur" | sed -E 's/#[[:space:]]*include[[:space:]]*"([^"]+)"/\1/' || true)
     while IFS= read -r inc; do
         [ -z "$inc" ] && continue
         resolved=$(resolve "$inc" || true)

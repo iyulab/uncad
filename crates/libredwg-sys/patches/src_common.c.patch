@@ -1,6 +1,6 @@
 --- a/src/common.c
 +++ b/src/common.c
-@@ -530,6 +530,38 @@
+@@ -614,6 +614,38 @@
    return -1; // not found
  }
  
@@ -39,7 +39,7 @@
  /* from my dwg11.c, 1995 - rurban */
  struct tm *
  cvt_TIMEBLL (struct tm *tm, BITCODE_TIMEBLL date)
-@@ -539,6 +571,7 @@
+@@ -623,6 +655,7 @@
  
  #define TRUNC(n) (long)floor (n)
  
@@ -47,7 +47,7 @@
    t = date.ms / 1000.0; // ms within the day, in seconds
    if (date.days > 2299161)
      {
-@@ -583,6 +616,16 @@
+@@ -667,6 +700,16 @@
    ss = t - (tm->tm_min * 60.0);
    tm->tm_sec = (int)ss;
    // sprintf (s, "%02d.%02d.%4d  %02d:%02d:%05.2f", d, m, y, hh, mm, ss);

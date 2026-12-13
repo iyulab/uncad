@@ -44,7 +44,7 @@ pub(crate) unsafe fn convert_tables(
     // from R2007 on.
     #[allow(clippy::unnecessary_cast)] // the enum's width differs by target
     let has_arc_symbol = (unsafe { libredwg_sys::uncad_dwg_from_version(dwg) })
-        >= libredwg_sys::DWG_VERSION_TYPE_R_2007a as i32;
+        >= libredwg_sys::DWG_VERSION_TYPE_R_2007 as i32;
     let mut layers = BTreeMap::new();
     let mut block_records = BTreeMap::new();
     let mut mlinestyles = BTreeMap::new();

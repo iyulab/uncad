@@ -50,7 +50,7 @@
 
 /* the current version per spec block */
 static int cur_ver = 0;
-static BITCODE_BL rcount1 = 0, rcount2 = 0;
+static BITCODE_BL rcount1 = 0, rcount2 = 0, rcount3 = 0, rcount4 = 0;
 
 #ifdef DWG_ABORT
 static unsigned int errors = 0;
@@ -112,6 +112,7 @@ decode_preR13_header_variables (Bit_Chain *dat, Dwg_Data *restrict dwg)
   Dwg_Object *obj = NULL;
   Bit_Chain *hdl_dat = dat;
   int error = 0;
+  BITCODE_BL vcount = 0;
 
   // clang-format off
   #include "header_variables_r11.spec"
@@ -307,7 +308,8 @@ decode_preR13_section (Dwg_Section_Type_r11 id, Bit_Chain *restrict dat,
   if (tbl->address)
     dat->byte = tbl->address;
   dat->bit = 0;
-  if ((size_t)(tbl->number * tbl->size) > dat->size - dat->byte)
+  if (tbl->number < 0
+      || (size_t)(tbl->number * tbl->size) > dat->size - dat->byte)
     {
       LOG_ERROR ("Overlarge table num_entries %ld or size %ld for %-8s [%2d]",
                  (long)tbl->number, (long)tbl->size, tbl->name, id);
@@ -315,17 +317,25 @@ decode_preR13_section (Dwg_Section_Type_r11 id, Bit_Chain *restrict dat,
       return DWG_ERR_INVALIDDWG;
     }
   tbl->objid_r11 = num;
-  if (dwg->num_alloced_objects < dwg->num_objects + tbl->number)
+  if (dwg->num_alloced_objects
+      < (uint64_t)dwg->num_objects + (uint64_t)tbl->number)
     {
-      dwg->num_alloced_objects = dwg->num_objects + tbl->number;
-      if (dwg->num_alloced_objects > dwg->num_objects + MAX_NUM)
+      // set the new capacity only after a successful realloc
+      const BITCODE_BL n = dwg->num_objects + (BITCODE_BL)tbl->number;
+      Dwg_Object *objs;
+      if (tbl->number > MAX_NUM)
         {
-          LOG_ERROR ("Invalid num_alloced_objects " FORMAT_BL,
-                     dwg->num_alloced_objects);
+          LOG_ERROR ("Invalid num_alloced_objects " FORMAT_BL, n);
           return DWG_ERR_INVALIDDWG;
         }
-      dwg->object = (Dwg_Object *)realloc (
-          dwg->object, dwg->num_alloced_objects * sizeof (Dwg_Object));
+      objs = (Dwg_Object *)realloc (dwg->object, n * sizeof (Dwg_Object));
+      if (!objs)
+        {
+          LOG_ERROR ("Out of memory");
+          return DWG_ERR_OUTOFMEM;
+        }
+      dwg->object = objs;
+      dwg->num_alloced_objects = n;
       dwg->dirty_refs = 1;
     }
 
@@ -598,6 +608,7 @@ EXPORT int
 decode_entity_preR13 (Bit_Chain *restrict dat, Dwg_Object *restrict obj,
                       Dwg_Object_Entity *_ent)
 {
+  BITCODE_BL vcount = 0;
   Dwg_Object_Entity *_obj = _ent;
   const bool is_block = obj->address >= 0x40000000;
   Bit_Chain *hdl_dat = NULL, *str_dat = NULL;
@@ -621,6 +632,8 @@ decode_entity_preR13 (Bit_Chain *restrict dat, Dwg_Object *restrict obj,
       LOG_TRACE ("=> handle: (0.%d." FORMAT_HV ")\n", obj->handle.size,
                  obj->handle.value);
     }
+  else
+    dwg_add_handle (&obj->handle, 0, obj->handle.value, obj);
   obj->common_size = bit_position (dat) - obj->bitsize_pos;
   return error;
 }
@@ -664,8 +677,8 @@ number_anonymous_blocks (Dwg_Data *restrict dwg)
         continue;
       _hdr = o->tio.object->tio.BLOCK_HEADER;
       _blk = anon_block_entity (_hdr);
-      names[0] = _hdr->name;
-      names[1] = _blk ? _blk->name : NULL;
+      names[0] = T_STR (_hdr->name);
+      names[1] = _blk ? T_STR (_blk->name) : NULL;
       for (int k = 0; k < 2; k++)
         if (is_anon_numbered (names[k]))
           {
@@ -680,28 +693,31 @@ number_anonymous_blocks (Dwg_Data *restrict dwg)
       Dwg_Object_BLOCK_HEADER *_hdr;
       Dwg_Entity_BLOCK *_blk;
       char newname[16];
+      const char *hname, *bname;
+      BITCODE_RS codepage;
       if (o->fixedtype != DWG_TYPE_BLOCK_HEADER || !o->tio.object
           || !o->tio.object->tio.BLOCK_HEADER)
         continue;
       _hdr = o->tio.object->tio.BLOCK_HEADER;
-      if (!(_hdr->name && _hdr->name[0] == '*' && _hdr->name[1] >= 'A'
-            && _hdr->name[1] <= 'Z' && !_hdr->name[2]))
+      hname = T_STR (_hdr->name);
+      if (!(hname && hname[0] == '*' && hname[1] >= 'A' && hname[1] <= 'Z'
+            && !hname[2]))
         continue;
+      codepage = _hdr->name->codepage;
       _blk = anon_block_entity (_hdr);
-      if (_blk && is_anon_numbered (_blk->name)
-          && _blk->name[1] == _hdr->name[1])
-        snprintf (newname, sizeof (newname), "%s", _blk->name);
+      bname = _blk ? T_STR (_blk->name) : NULL;
+      if (is_anon_numbered (bname) && bname[1] == hname[1])
+        snprintf (newname, sizeof (newname), "%s", bname);
       else
-        snprintf (newname, sizeof (newname), "*%c%u", _hdr->name[1],
-                  (unsigned)++max[_hdr->name[1] - 'A']);
-      LOG_TRACE ("BLOCK_HEADER.name: \"%s\" => \"%s\"\n", _hdr->name,
-                 newname);
+        snprintf (newname, sizeof (newname), "*%c%u", hname[1],
+                  (unsigned)++max[hname[1] - 'A']);
+      LOG_TRACE ("BLOCK_HEADER.name: \"%s\" => \"%s\"\n", hname, newname);
       free (_hdr->name);
-      _hdr->name = strdup (newname);
+      _hdr->name = bit_TV_to_T (newname, codepage);
       if (_blk)
         {
           free (_blk->name);
-          _blk->name = strdup (newname);
+          _blk->name = bit_TV_to_T (newname, codepage);
         }
     }
 }
@@ -723,14 +739,14 @@ decode_preR13 (Bit_Chain *restrict dat, Dwg_Data *restrict dwg)
     int i;
     Dwg_Header *_obj = (Dwg_Header *)&dwg->header;
     // Bit_Chain *hdl_dat = dat;
-    BITCODE_BL vcount;
+    BITCODE_BL vcount = 0;
 
     // clang-format off
     #include "header.spec"
     // clang-format on
   }
   LOG_TRACE ("@0x%zx\n", dat->byte); // 0x14
-  SINCE (R_2_0b)
+  SINCE (R_2_20b)
   {
     // Block entities
     blocks_start = dwg->header.blocks_start;
@@ -757,7 +773,7 @@ decode_preR13 (Bit_Chain *restrict dat, Dwg_Data *restrict dwg)
   if (error >= DWG_ERR_CRITICAL)
     return error;
 
-  SINCE (R_2_0b)
+  SINCE (R_2_20b)
   {
     dwg->header.section[0].number = 0;
     dwg->header.section[0].type = (Dwg_Section_Type)SECTION_HEADER_R11;
@@ -821,7 +837,7 @@ decode_preR13 (Bit_Chain *restrict dat, Dwg_Data *restrict dwg)
   {
     num_entities = 0;
   }
-  PRE (R_2_0b)
+  PRE (R_2_20b)
   {
     dwg->header.entities_start = dat->byte & 0xFFFFFFFF;
     dwg->header.entities_end = dwg->header_vars.dwg_size;
@@ -835,7 +851,7 @@ decode_preR13 (Bit_Chain *restrict dat, Dwg_Data *restrict dwg)
   if (error >= DWG_ERR_CRITICAL)
     return error;
 
-  PRE (R_2_0b)
+  PRE (R_2_20b)
   {
     // this has usually some slack at the end.
     return error;

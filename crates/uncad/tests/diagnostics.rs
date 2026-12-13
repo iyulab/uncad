@@ -17,10 +17,10 @@ const CORPUS: &str = concat!(
 #[test]
 fn libredwg_non_fatal_bits_are_reported_and_named() {
     // Measured: LibreDWG returns UNHANDLEDCLASS (0x04) for this file and still
-    // reads it (it also returned VALUEOUTOFBOUNDS until the decoder's R2018
-    // attribute fixes). Before, the bits were thrown away.
+    // reads it. Before, the bits were thrown away. (`example_2018.dwg` was the
+    // drawing here until the library came to read it without any.)
     let db =
-        uncad::parse(format!("{CORPUS}/example_2018.dwg")).expect("the corpus DWG should parse");
+        uncad::parse(format!("{CORPUS}/2013/gh109_1.dwg")).expect("the corpus DWG should parse");
     assert_eq!(
         db.read_diagnostics.warnings,
         vec!["UNHANDLEDCLASS".to_string()]
@@ -59,7 +59,11 @@ fn bit_names_follow_dwg_h_and_unknown_bits_are_not_dropped() {
 #[test]
 fn diagnostics_survive_the_json_round_trip_and_default_when_absent() {
     let db =
-        uncad::parse(format!("{CORPUS}/example_2018.dwg")).expect("the corpus DWG should parse");
+        uncad::parse(format!("{CORPUS}/2013/gh109_1.dwg")).expect("the corpus DWG should parse");
+    assert!(
+        !db.read_diagnostics.is_clean(),
+        "a read with something to carry"
+    );
     let json = db
         .to_json(uncad::ToJsonOptions::default())
         .expect("serialize");

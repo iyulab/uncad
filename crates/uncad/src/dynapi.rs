@@ -215,6 +215,19 @@ fn field_write_size_matches<T>(
     ok
 }
 
+/// A field this crate names that the library's tables do not have. Every
+/// type and field name a caller passes is a constant of this crate, so this
+/// is never the drawing's doing: the library renamed or dropped the field,
+/// and reading on would turn the value into "absent" in silence. Panics in
+/// debug builds (the tests and the corpus tools then name it), and leaves
+/// the release build to read the field as absent.
+fn unknown_field(dxfname: &str, field: &str) {
+    debug_assert!(
+        false,
+        "dynapi has no field {dxfname}.{field} -- renamed or dropped by the library"
+    );
+}
+
 /// Reads a plain-old-data field off a DWG entity via `dwg_dynapi_entity_value`.
 ///
 /// `entity` must be the type-specific entity struct pointer (e.g. what
@@ -248,6 +261,7 @@ pub fn get_field<T: DwgRaw>(entity: *mut c_void, dxfname: &str, field: &str) -> 
     let field_desc =
         unsafe { libredwg_sys::dwg_dynapi_entity_field(c_dxfname.as_ptr(), c_field.as_ptr()) };
     if field_desc.is_null() {
+        unknown_field(dxfname, field);
         return None;
     }
     if !field_write_size_matches::<T>(unsafe { &*field_desc }, dxfname, field) {
@@ -336,32 +350,17 @@ pub fn get_common_field<T: DwgRaw>(entity: *mut c_void, field: &str) -> Option<T
     Some(unsafe { out.assume_init() })
 }
 
-/// A string as LibreDWG hands it out, before [`crate::text::TextDecoder`]
+/// A string as LibreDWG stores it, before [`crate::text::TextDecoder`]
 /// turns it into a `String`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum RawText {
-    /// The library converted the string itself, from the UTF-16 it stores
-    /// for an R2007+ DWG: UTF-8 bytes.
+    /// UTF-8 bytes: a string an importer stored as UTF-8 (codepage 0), or a
+    /// name that is a literal of this crate's shim.
     Converted(Vec<u8>),
-    /// The string as stored, read as 8-bit bytes up to their NUL.
-    Bytes(Vec<u8>),
-    /// The string as stored, read as UTF-16 code units up to their 16-bit
-    /// NUL.
+    /// 8-bit bytes in the codepage beside them (a `Dwg_Codepage` number).
+    Bytes(Vec<u8>, u16),
+    /// UTF-16 code units (an R2007+ string).
     Wide(Vec<u16>),
-}
-
-/// How a string the library hands out *unconverted* -- a pointer straight
-/// into the parsed `Dwg_Data` -- is laid out in memory. The library cannot
-/// be asked: the text accessors hand out such a pointer both for a pre-R2007
-/// drawing's 8-bit strings and, in an R2007+ drawing, for a UTF-16 string
-/// they could not place (a field of a struct embedded in another object), so
-/// the caller ([`crate::text::TextDecoder`]) says which it is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StoredWidth {
-    /// 8-bit bytes, NUL-terminated.
-    Bytes,
-    /// UTF-16 code units, terminated by a 16-bit NUL.
-    Wide,
 }
 
 /// Copies `len` UTF-16 units starting at `ptr`. Strings inside packed
@@ -378,81 +377,52 @@ pub unsafe fn read_wide_units(ptr: *const u16, len: usize) -> Vec<u16> {
         .collect()
 }
 
-/// Copies an unconverted string out of the parsed `Dwg_Data`, in the width
-/// the caller says it is stored in.
+/// Copies a `Dwg_String` -- every text field (`BITCODE_T`) is one: its
+/// characters inline, with their count, width and codepage -- out of the
+/// parsed `Dwg_Data`. `None` for a null string.
 ///
 /// # Safety
-/// `ptr` must be non-null and point at a NUL-terminated string of that
-/// width which stays alive for the duration of the call. Reading an 8-bit
-/// string as [`StoredWidth::Wide`] would look for a 16-bit NUL past its
-/// allocation, which is why the width is never guessed here.
-pub unsafe fn read_stored(ptr: *const std::os::raw::c_char, width: StoredWidth) -> RawText {
-    match width {
-        // SAFETY: a NUL-terminated 8-bit string (caller contract).
-        StoredWidth::Bytes => RawText::Bytes(unsafe { CStr::from_ptr(ptr) }.to_bytes().to_vec()),
-        StoredWidth::Wide => {
-            let units = ptr.cast::<u16>();
-            let mut out = Vec::new();
-            loop {
-                // SAFETY: a string of 16-bit units ending in a 16-bit NUL
-                // (caller contract); every unit read is at or before it.
-                // Unaligned reads, because nothing in the contract promises
-                // the pointer's alignment.
-                let unit = unsafe { units.add(out.len()).read_unaligned() };
-                if unit == 0 {
-                    break;
-                }
-                out.push(unit);
-            }
-            RawText::Wide(out)
-        }
+/// `s` must be null or point at a live `Dwg_String` whose `len` characters
+/// of `width` bytes follow its header, as the library allocates them.
+pub unsafe fn read_dwg_string(s: *const libredwg_sys::Dwg_String) -> Option<RawText> {
+    if s.is_null() {
+        return None;
     }
-}
-
-/// Takes what a LibreDWG text accessor handed out: a buffer it converted and
-/// allocated (`is_new`, freed here once copied), or a pointer into the
-/// `Dwg_Data`, read in `stored` width.
-///
-/// # Safety
-/// `ptr` must be non-null and valid per the accessor's contract.
-unsafe fn take_text(ptr: *mut std::os::raw::c_char, is_new: bool, stored: StoredWidth) -> RawText {
-    if is_new {
-        // SAFETY: a NUL-terminated UTF-8 buffer the accessor malloc'd for
-        // its caller (documented in dwg_api.h); ours to free once copied,
-        // and nothing else holds a reference to it.
-        let owned = unsafe { CStr::from_ptr(ptr) }.to_bytes().to_vec();
-        unsafe { libc::free(ptr.cast()) };
-        RawText::Converted(owned)
+    // SAFETY: a live Dwg_String (caller contract); the header fields are
+    // plain integers read by value.
+    let (len, codepage, width) = unsafe { ((*s).len as usize, (*s).codepage, (*s).width) };
+    // SAFETY: the inline text starts at `str_`, just past the header.
+    let text = unsafe { std::ptr::addr_of!((*s).str_) }.cast::<u8>();
+    Some(if width == 2 {
+        // SAFETY: `len` 16-bit units follow (caller contract); read
+        // unaligned, as the header leaves `str` at an odd offset.
+        RawText::Wide(unsafe { read_wide_units(text.cast(), len) })
     } else {
-        // SAFETY: a stored string of the width the caller named.
-        unsafe { read_stored(ptr, stored) }
-    }
+        // SAFETY: `len` bytes follow (caller contract).
+        let bytes = unsafe { std::slice::from_raw_parts(text, len) }.to_vec();
+        if codepage == crate::text::CP_UTF8 {
+            RawText::Converted(bytes)
+        } else {
+            RawText::Bytes(bytes, codepage)
+        }
+    })
 }
 
 /// Resolves a `BITCODE_H` handle reference (e.g. an entity's `layer`
-/// field) to the name of the object it points at, as the library hands it
-/// out (see [`RawText`]), via `dwg_dynapi_handle_name`. `stored` is the
-/// width of that name when the library does not convert it. Returns `None`
-/// for a null handle or an object with no name field (not every handle
-/// target has one).
+/// field) to the name of the object it points at, as stored (see
+/// [`RawText`]). Returns `None` for a null handle or an object with no name
+/// field (not every handle target has one).
 pub fn handle_name(
     dwg: *mut libredwg_sys::Dwg_Data,
     handle: *mut libredwg_sys::Dwg_Object_Ref,
-    stored: StoredWidth,
 ) -> Option<RawText> {
-    if handle.is_null() {
+    if dwg.is_null() || handle.is_null() {
         return None;
     }
-    let mut alloced: std::os::raw::c_int = 0;
     // SAFETY: dwg is a live Dwg_Data (caller contract, same as the rest of
-    // this crate's conversion pass); handle is checked non-null above.
-    let name_ptr = unsafe { libredwg_sys::dwg_dynapi_handle_name(dwg, handle, &mut alloced) };
-    if name_ptr.is_null() {
-        return None;
-    }
-    // SAFETY: alloced != 0 means dwg_dynapi_handle_name malloc'd a
-    // converted copy; otherwise name_ptr is the record's own stored name.
-    Some(unsafe { take_text(name_ptr, alloced != 0, stored) })
+    // this crate's conversion pass); handle is checked non-null above. The
+    // string the shim returns lives in that Dwg_Data.
+    unsafe { read_dwg_string(libredwg_sys::uncad_handle_name(dwg, handle)) }
 }
 
 /// `true` when the drawing is older than R13 (DWG R1.4 .. R12). Such a drawing points at its tables by index rather
@@ -506,79 +476,49 @@ pub fn is_r2013_or_later(dwg: *mut libredwg_sys::Dwg_Data) -> bool {
 }
 
 /// Resolves a table reference to the name of the entry it points at in
-/// `table` (`LAYER`, `BLOCK`, `LTYPE`, ...) via `dwg_handle_name`. For a
-/// pre-R13 drawing the library matches the reference's `r11_idx` against the
-/// table's entry order, since such references carry no handle; from R13 on it
-/// matches the handle. Returns `None` when there is no such table or entry.
-/// The library always hands back a copy, freed here once it has been read:
-/// UTF-8 it converted for an R2007+ drawing, the stored 8-bit bytes before
-/// R2007.
-pub fn table_entry_name_bytes(
+/// `table` (`LAYER`, `BLOCK`, `LTYPE`, ...), the way the library's
+/// `dwg_handle_name` does: for a pre-R13 drawing by matching the reference's
+/// `r11_idx` against the table's entry order, since such references carry no
+/// handle; from R13 on by handle. Returns `None` when there is no such table
+/// or entry.
+pub fn table_entry_name(
     dwg: *mut libredwg_sys::Dwg_Data,
     handle: *mut libredwg_sys::Dwg_Object_Ref,
     table: &CStr,
-) -> Option<Vec<u8>> {
+) -> Option<RawText> {
     if dwg.is_null() || handle.is_null() {
         return None;
     }
+    let mut name: *const libredwg_sys::Dwg_String = std::ptr::null();
+    let mut literal: *const std::os::raw::c_char = std::ptr::null();
     // SAFETY: dwg is a live Dwg_Data and handle a non-null Dwg_Object_Ref it
-    // owns (caller contract); table is a NUL-terminated C string.
-    let name_ptr = unsafe { libredwg_sys::dwg_handle_name(dwg, table.as_ptr(), handle) };
-    if name_ptr.is_null() {
+    // owns (caller contract); table is a NUL-terminated C string; the two
+    // out-params are valid for the call.
+    let found = unsafe {
+        libredwg_sys::uncad_table_entry_name(dwg, table.as_ptr(), handle, &mut name, &mut literal)
+    };
+    if found == 0 {
         return None;
     }
-    // SAFETY: name_ptr is a NUL-terminated string dwg_handle_name allocated
-    // for its caller (every non-NULL return is a strdup or a fresh utf8text
-    // conversion); ours to free once copied.
-    let owned = unsafe { CStr::from_ptr(name_ptr) }.to_bytes().to_vec();
-    unsafe { libc::free(name_ptr.cast()) };
-    Some(owned)
+    if !literal.is_null() {
+        // SAFETY: one of the shim's static ASCII literals.
+        return Some(RawText::Converted(
+            unsafe { CStr::from_ptr(literal) }.to_bytes().to_vec(),
+        ));
+    }
+    // SAFETY: the entry's stored name, in the live Dwg_Data.
+    unsafe { read_dwg_string(name) }
 }
 
-/// Reads a text field (`BITCODE_T`/`TV`/`TU`) as LibreDWG hands it out, via
-/// `dwg_dynapi_entity_utf8text`. [`crate::text::TextDecoder`] is what turns
-/// it into a `String`; nothing else reads text fields. Returns `None` if the
-/// field doesn't exist or is a null string.
-///
-/// For an R2007+ drawing the C function converts the stored UTF-16 into a
-/// freshly `malloc`'d UTF-8 buffer (`isnew`, freed here once copied so no
-/// string leaks per field read). Otherwise it returns a pointer straight
-/// into the parsed `Dwg_Data` -- despite its name, the file's own 8-bit
-/// bytes before R2007, or the stored UTF-16 of an R2007+ string it could
-/// not place. `stored` says which width that pointer is read in.
-pub fn get_text(
-    entity: *mut c_void,
-    dxfname: &str,
-    field: &str,
-    stored: StoredWidth,
-) -> Option<RawText> {
-    if entity.is_null() {
-        return None;
-    }
-    let c_dxfname = CString::new(dxfname).expect("dxfname has no interior NUL");
-    let c_field = CString::new(field).expect("field name has no interior NUL");
-    let mut text_ptr: *mut std::os::raw::c_char = std::ptr::null_mut();
-    let mut is_new: std::os::raw::c_int = 0;
-
-    // SAFETY: entity is valid per this function's contract (same as
-    // get_field); text_ptr/is_new are valid out-params for the duration of
-    // the call.
-    let ok = unsafe {
-        libredwg_sys::dwg_dynapi_entity_utf8text(
-            entity,
-            c_dxfname.as_ptr(),
-            c_field.as_ptr(),
-            &mut text_ptr,
-            &mut is_new,
-            std::ptr::null_mut(),
-        )
-    };
-    if !ok || text_ptr.is_null() {
-        return None;
-    }
-    // SAFETY: text_ptr is non-null and, per dynapi's contract, either a
-    // converted copy (is_new) or the field's stored string.
-    Some(unsafe { take_text(text_ptr, is_new != 0, stored) })
+/// Reads a text field (`BITCODE_T`) of an entity or object as stored -- a
+/// `Dwg_String`, read through `dwg_dynapi_entity_value` like any other
+/// field. [`crate::text::TextDecoder`] is what turns it into a `String`;
+/// nothing else reads text fields. Returns `None` if the field doesn't exist
+/// or is a null string.
+pub fn get_text(entity: *mut c_void, dxfname: &str, field: &str) -> Option<RawText> {
+    let s = get_field::<*const libredwg_sys::Dwg_String>(entity, dxfname, field)?;
+    // SAFETY: the value of a text field of the live entity just read.
+    unsafe { read_dwg_string(s) }
 }
 
 /// Reads a plain-old-data header variable (`INSUNITS`, `EXTMIN`,
@@ -595,6 +535,7 @@ pub fn get_header_field<T: DwgRaw>(dwg: *const libredwg_sys::Dwg_Data, name: &st
     // SAFETY: pure name -> descriptor lookup, no write through any pointer.
     let field_desc = unsafe { libredwg_sys::dwg_dynapi_header_field(c_name.as_ptr()) };
     if field_desc.is_null() {
+        unknown_field("<header>", name);
         return None;
     }
     if !field_write_size_matches::<T>(unsafe { &*field_desc }, "<header>", name) {
@@ -619,37 +560,13 @@ pub fn get_header_field<T: DwgRaw>(dwg: *const libredwg_sys::Dwg_Data, name: &st
     Some(unsafe { out.assume_init() })
 }
 
-/// Reads a text header variable (`DIMPOST`, ...) as LibreDWG hands it out,
-/// via `dwg_dynapi_header_utf8text` -- the same contract as [`get_text`],
-/// with `stored` the width of an unconverted string. Returns `None` for an
-/// unknown name or a null string.
-pub fn get_header_text(
-    dwg: *const libredwg_sys::Dwg_Data,
-    name: &str,
-    stored: StoredWidth,
-) -> Option<RawText> {
-    if dwg.is_null() {
-        return None;
-    }
-    let c_name = CString::new(name).expect("variable name has no interior NUL");
-    let mut text_ptr: *mut std::os::raw::c_char = std::ptr::null_mut();
-    let mut is_new: std::os::raw::c_int = 0;
-    // SAFETY: dwg is live (caller contract); text_ptr/is_new are valid
-    // out-params for the duration of the call.
-    let ok = unsafe {
-        libredwg_sys::dwg_dynapi_header_utf8text(
-            dwg,
-            c_name.as_ptr(),
-            &mut text_ptr,
-            &mut is_new,
-            std::ptr::null_mut(),
-        )
-    };
-    if !ok || text_ptr.is_null() {
-        return None;
-    }
-    // SAFETY: as in get_text.
-    Some(unsafe { take_text(text_ptr, is_new != 0, stored) })
+/// Reads a text header variable (`DIMPOST`, ...) as stored -- the same
+/// contract as [`get_text`]. Returns `None` for an unknown name or a null
+/// string.
+pub fn get_header_text(dwg: *const libredwg_sys::Dwg_Data, name: &str) -> Option<RawText> {
+    let s = get_header_field::<*const libredwg_sys::Dwg_String>(dwg, name)?;
+    // SAFETY: the value of a text header variable of the live Dwg_Data.
+    unsafe { read_dwg_string(s) }
 }
 
 /// Reads a field of a struct embedded in an object -- LAYOUT's
@@ -678,6 +595,7 @@ pub fn get_sub_field<T: DwgRaw>(
     let sub_desc =
         unsafe { libredwg_sys::dwg_dynapi_entity_field(c_dxfname.as_ptr(), c_sub_field.as_ptr()) };
     if sub_desc.is_null() {
+        unknown_field(dxfname, sub_field);
         return None;
     }
     let offset = unsafe { (*sub_desc).offset } as usize;
@@ -686,6 +604,7 @@ pub fn get_sub_field<T: DwgRaw>(
     let field_desc =
         unsafe { libredwg_sys::dwg_dynapi_entity_field(c_sub_dxfname.as_ptr(), c_field.as_ptr()) };
     if field_desc.is_null() {
+        unknown_field(sub_dxfname, field);
         return None;
     }
     if !field_write_size_matches::<T>(unsafe { &*field_desc }, sub_dxfname, field) {

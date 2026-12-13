@@ -90,7 +90,10 @@
   END_REPEAT (segidx) // still needed, free later
 #endif
 
-  _REPEAT_NF (_obj->num_segidx, segments, Dwg_AcDs_Segment, 1)
+  // without the segidx array (a truncated segidx segment) no segment
+  // can be located
+  _REPEAT_NF ((_obj->segidx ? _obj->num_segidx : 0), segments,
+              Dwg_AcDs_Segment, 1)
   REPEAT_BLOCK
       if (_obj->segidx[rcount1].offset)
         {
@@ -265,7 +268,10 @@
                       SUB_FIELD_RL (prop,type_size, 0)
                     }
                   else
-                    _obj->prop.type_size = _AcDs_Schema_Prop_types[_obj->prop.type];
+                    _obj->prop.type_size
+                        = _obj->prop.type < sizeof (_AcDs_Schema_Prop_types)
+                              ? _AcDs_Schema_Prop_types[_obj->prop.type]
+                              : 0;
                 }
                 if (_obj->prop.flags == 1)
                   {
@@ -296,9 +302,17 @@
         REPEAT_BLOCK
           SUB_FIELD_RL (search.search[rcount2],schema_namidx, 0);
           SUB_FIELD_RL (search.search[rcount2],num_sortedidx, 0);
+          DECODER {
+            // The on-disk count is UInt64, but the in-memory count is RL.
+            if (bit_read_RL (dat))
+              return DWG_ERR_VALUEOUTOFBOUNDS;
+          }
           SUB_FIELD_VECTOR (search.search[rcount2],sortedidx, RLLd, num_sortedidx, 0);
           SUB_FIELD_RL (search.search[rcount2],num_ididxs, 0);
-          SUB_FIELD_RL (search.search[rcount2],unknown, 0);
+          if (FIELD_VALUE (search.search[rcount2].num_ididxs))
+            {
+              SUB_FIELD_RL (search.search[rcount2],unknown, 0);
+            }
           REPEAT3 (search.search[rcount2].num_ididxs, search.search[rcount2].ididxs, Dwg_AcDs_Search_IdIdxs)
           REPEAT_BLOCK
             SUB_FIELD_RL (search.search[rcount2].ididxs[rcount3],num_ididx, 0);
@@ -306,6 +320,10 @@
             REPEAT_BLOCK
               SUB_FIELD_RLL (search.search[rcount2].ididxs[rcount3].ididx[rcount4],handle, 0);
               SUB_FIELD_RL (search.search[rcount2].ididxs[rcount3].ididx[rcount4],num_ididx, 0);
+              DECODER {
+                if (bit_read_RL (dat))
+                  return DWG_ERR_VALUEOUTOFBOUNDS;
+              }
               SUB_FIELD_VECTOR (search.search[rcount2].ididxs[rcount3].ididx[rcount4],ididx, RLL, num_ididx, 0);
             END_REPEAT_BLOCK
             END_REPEAT (search.search[rcount2].ididxs[rcount3].ididx)
@@ -337,87 +355,25 @@
   END_REPEAT (segidx)
 #endif
 
-#ifdef IS_DECODER
-  DECODER {
-    /* --- uncad local patch (see docs/CAVEATS.md, "Local patches to the
-       vendored LibreDWG"): each ACIS body goes to the entity whose handle
-       its _data_ record names. Upstream searched the section for the
-       "ACIS BinaryFile" signature and handed the bodies it found to the
-       drawing's solids in the order they came, which is not the order the
-       records are written in -- bodies landed on the wrong solids -- and it
-       missed the "ASM BinaryFile4" bodies R2018 writes altogether.
-       A _data_ segment is a 0x30-byte segment header, then an array of
-       20-byte record headers (RL 0x14, RL 1, RLL handle, RL offset), then
-       the records: at the array's end plus a header's offset, an RL size and
-       that many bytes. --- end uncad local patch --- */
-#define UNCAD_LE32(q)                                                         \
-  ((BITCODE_RL)(q)[0] | ((BITCODE_RL)(q)[1] << 8)                             \
-   | ((BITCODE_RL)(q)[2] << 16) | ((BITCODE_RL)(q)[3] << 24))
-    const BITCODE_B acis_empty = 0;
-    const BITCODE_BS version = 2;
-    const size_t seg_hdr_size = 0x30;
-    const size_t rec_hdr_size = 20;
-    size_t i = 0;
-    while (i + 8 <= dat->size)
-      {
-        unsigned char *seg = (unsigned char *)memmem (
-            &dat->chain[i], dat->size - i, "\254\325_data_", 8);
-        size_t start, hdrs, base, n, k;
-        if (!seg)
-          break;
-        start = (size_t)(seg - dat->chain);
-        i = start + 8;
-        hdrs = start + seg_hdr_size;
-        n = 0;
-        while (hdrs + (n + 1) * rec_hdr_size <= dat->size
-               && UNCAD_LE32 (&dat->chain[hdrs + n * rec_hdr_size])
-                      == rec_hdr_size)
-          n++;
-        base = hdrs + n * rec_hdr_size;
-        for (k = 0; k < n; k++)
-          {
-            const unsigned char *h = &dat->chain[hdrs + k * rec_hdr_size];
-            BITCODE_RLL handle = (BITCODE_RLL)UNCAD_LE32 (h + 8)
-                                 | ((BITCODE_RLL)UNCAD_LE32 (h + 12) << 32);
-            size_t rec = base + UNCAD_LE32 (h + 16);
-            size_t size;
-            Dwg_Object *o;
-            Dwg_Entity_3DSOLID *sol;
-            char *acis_sab_data;
-            if (rec < base || rec + 4 > dat->size)
-              continue;
-            size = UNCAD_LE32 (&dat->chain[rec]);
-            if (size < 15 || size > dat->size - rec - 4)
-              continue;
-            if (memcmp (&dat->chain[rec + 4], "ACIS BinaryFile", 15)
-                && memcmp (&dat->chain[rec + 4], "ASM BinaryFile4", 15))
-              continue;
-            o = dwg_resolve_handle (dwg, handle);
-            if (!o || o->supertype != DWG_SUPERTYPE_ENTITY
-                || !dwg_obj_is_3dsolid (o))
-              {
-                LOG_WARN ("AcDs SAB data for " FORMAT_RLLx
-                          " which is not a 3DSOLID", handle);
-                continue;
-              }
-            sol = o->tio.entity->tio._3DSOLID;
-            acis_sab_data = (char *)malloc (size);
-            if (!acis_sab_data)
-              continue;
-            memcpy (acis_sab_data, &dat->chain[rec + 4], size);
-            dwg_dynapi_entity_set_value (sol, o->name, "acis_data",
-                                         &acis_sab_data, 0);
-            dwg_dynapi_entity_set_value (sol, o->name, "sab_size", &size, 0);
-            dwg_dynapi_entity_set_value (sol, o->name, "version", &version, 0);
-            dwg_dynapi_entity_set_value (sol, o->name, "acis_empty",
-                                         &acis_empty, 0);
-            LOG_TRACE ("%s.acis_data = %" PRIuSIZE " from AcDs record " FORMAT_RLLx
-                       "\n", o->name, size, handle);
-          }
-      }
-#undef UNCAD_LE32
-    /* The handles queued for the search this replaces. */
-    while (dwg->num_acis_sab_hdl > 0)
-      free (SHIFT_HV (dwg, num_acis_sab_hdl, acis_sab_hdl));
-  }
+#ifdef IS_JSON
+  // The data records which do not belong to an ACIS entity, i.e. the
+  // thumbnail. They are not in the segment structure above, which is only
+  // the layout, and written from them and from the entities.
+  if (_obj->num_records)
+    {
+      REPEAT (num_records, records, Dwg_AcDs_Record)
+      REPEAT_BLOCK
+          SUB_FIELD_RLL (records[rcount1], handle, 0);
+          SUB_FIELD_RL (records[rcount1], schidx, 0);
+          SUB_FIELD_RL (records[rcount1], size, 0);
+          KEY (data);
+          fprintf (dat->fh, "\"");
+          for (vcount = 0; _obj->records[rcount1].data
+                           && vcount < _obj->records[rcount1].size;
+               vcount++)
+            fprintf (dat->fh, "%02X", _obj->records[rcount1].data[vcount]);
+          fprintf (dat->fh, "\"");
+      END_REPEAT_BLOCK
+      END_REPEAT (records)
+    }
 #endif

@@ -192,7 +192,7 @@ fn a_pre_r13_dwg_states_what_its_header_count_covers() {
     );
 
     let r1_4 = header_of(&format!("{TEST_DATA}r1.4/entities.dwg"));
-    assert_eq!(r1_4.version.as_deref(), Some("r1.4"));
+    assert_eq!(r1_4.version.as_deref(), Some("r1.40"));
     assert!(r1_4.lunits.is_some() && r1_4.limmax.is_some());
     assert_eq!(
         (r1_4.aunits, r1_4.dimscale, r1_4.ltscale),

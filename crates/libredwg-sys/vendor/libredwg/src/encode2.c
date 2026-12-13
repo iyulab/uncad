@@ -45,8 +45,6 @@
 #  include <wctype.h>
 #endif
 
-#define DWG_MAX_OBJSIZE 0xf00000
-
 #include "common.h"
 #include "bits.h"
 #include "dwg.h"
@@ -84,6 +82,10 @@ GCC46_DIAG_IGNORE (-Wredundant-decls)
                           Dwg_Object *restrict obj);
 #define DWG_OBJECT_END
 #include "objects.inc"
+#include "aec.inc"
+#include "aecc.inc"
+#include "am.inc"
+#include "acid.inc"
 GCC46_DIAG_RESTORE
 #undef DWG_ENTITY
 #undef DWG_ENTITY_END
@@ -225,6 +227,10 @@ GCC46_DIAG_RESTORE
   }
 
 #define HANDLE_STREAM_ERROR_CLEANUP
-#include "dwg2.spec"
+#ifdef DWG_PLUGIN_SPEC
+#  include DWG_PLUGIN_SPEC
+#else
+#  include "dwg2.spec"
+#endif
 #undef HANDLE_STREAM_ERROR_CLEANUP
 // clang-format on

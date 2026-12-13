@@ -46,6 +46,7 @@
 #include "classes.h"
 #include "decode.h"
 #include "encode.h"
+#include "geom.h"
 #include "hash.h"
 
 #undef NEED_VPORT_FOR_MODEL_LAYOUT
@@ -67,6 +68,7 @@ BITCODE_H dwg_find_tablehandle_silent (Dwg_Data *restrict dwg,
 /* Initialization hack only */
 void dwg_set_next_hdl (Dwg_Data *dwg, BITCODE_RLL value);
 void dwg_set_next_objhandle (Dwg_Object *obj);
+void ordered_ref_sort (Dwg_Data *dwg);
 /* from dxfclasses */
 int dwg_dxfclass_require (Dwg_Data *restrict dwg,
                           const char *restrict dxfname);
@@ -92,12 +94,9 @@ dwg_add_VERTEX_PFACE_FACE (Dwg_Entity_POLYLINE_PFACE *restrict pline,
 
 // #endif
 
-/* Generic version api */
-EXPORT const char *
-dwg_api_version_string (void)
-{
-  return PACKAGE_VERSION;
-}
+/* Generic version api. dwg_api_version_string and dwg_api_package_string are
+   in the generated version.c, so that the other objects do not depend on the
+   version */
 EXPORT int
 dwg_api_version (void)
 {
@@ -117,7 +116,7 @@ EXPORT bool
 dwg_api_version_is_release (void)
 {
 #ifdef IS_RELEASE
-  const char *s = PACKAGE_VERSION;
+  const char *s = dwg_api_version_string ();
   int count_dots = 0; // 0.13.3 vs 0.13.3.7539.2_0c711
   if (!s)
     return false;
@@ -159,7 +158,7 @@ dwg_api_so_version (void)
     {                                                                         \
       if (name && fieldname && value)                                         \
         return dwg_dynapi_entity_set_value ((void *)name, #OBJECT, fieldname, \
-                                            value, 1);                        \
+                                            value, 0);                        \
       else                                                                    \
         return false;                                                         \
     }
@@ -254,6 +253,7 @@ dwg_get_OBJECT (ent_viewport, VIEWPORT)
 /* Start auto-generated content. Do not touch. */
 // clang-format: off
 /* untyped > 500 */
+dwg_get_OBJECT (ent_acidblockreference, ACIDBLOCKREFERENCE)
 dwg_get_OBJECT (ent_arc_dimension, ARC_DIMENSION)
 dwg_get_OBJECT (ent_camera, CAMERA)
 dwg_get_OBJECT (ent_dgnunderlay, DGNUNDERLAY)
@@ -270,36 +270,303 @@ dwg_get_OBJECT (ent_ole2frame, OLE2FRAME)
 dwg_get_OBJECT (ent_pdfunderlay, PDFUNDERLAY)
 dwg_get_OBJECT (ent_repeat, REPEAT)
 dwg_get_OBJECT (ent_sectionobject, SECTIONOBJECT)
+dwg_get_OBJECT (ent_table, TABLE)
 dwg_get_OBJECT (ent_wipeout, WIPEOUT)
 /* unstable */
+dwg_get_OBJECT (ent_acidcomplexentity, ACIDCOMPLEXENTITY)
+dwg_get_OBJECT (ent_acidviewarc, ACIDVIEWARC)
+dwg_get_OBJECT (ent_acidviewcircle, ACIDVIEWCIRCLE)
+dwg_get_OBJECT (ent_acidviewellipse, ACIDVIEWELLIPSE)
+dwg_get_OBJECT (ent_acidviewline, ACIDVIEWLINE)
+dwg_get_OBJECT (ent_acidviewspline, ACIDVIEWSPLINE)
+dwg_get_OBJECT (ent_acmballoon, ACMBALLOON)
+dwg_get_OBJECT (ent_acmpartlist, ACMPARTLIST)
+dwg_get_OBJECT (ent_acmsurfsym, ACMSURFSYM)
+dwg_get_OBJECT (ent_aec_door, AEC_DOOR)
+dwg_get_OBJECT (ent_aec_polygon, AEC_POLYGON)
+dwg_get_OBJECT (ent_aec_wall, AEC_WALL)
+dwg_get_OBJECT (ent_aec_window, AEC_WINDOW)
+dwg_get_OBJECT (ent_arcalignedtext, ARCALIGNEDTEXT)
+dwg_get_OBJECT (ent_extrudedsurface, EXTRUDEDSURFACE)
 dwg_get_OBJECT (ent_helix, HELIX)
 dwg_get_OBJECT (ent_large_radial_dimension, LARGE_RADIAL_DIMENSION)
 dwg_get_OBJECT (ent_layoutprintconfig, LAYOUTPRINTCONFIG)
+dwg_get_OBJECT (ent_loftedsurface, LOFTEDSURFACE)
+dwg_get_OBJECT (ent_nurbsurface, NURBSURFACE)
 dwg_get_OBJECT (ent_planesurface, PLANESURFACE)
 dwg_get_OBJECT (ent_pointcloud, POINTCLOUD)
 dwg_get_OBJECT (ent_pointcloudex, POINTCLOUDEX)
-dwg_get_OBJECT (ent_table, TABLE)
+dwg_get_OBJECT (ent_revolvedsurface, REVOLVEDSURFACE)
+dwg_get_OBJECT (ent_stdpart2d, STDPART2D)
+dwg_get_OBJECT (ent_surface, SURFACE)
+dwg_get_OBJECT (ent_sweptsurface, SWEPTSURFACE)
+dwg_get_OBJECT (ent_viewrepblockreference, VIEWREPBLOCKREFERENCE)
+dwg_get_OBJECT (ent_viewrepimage, VIEWREPIMAGE)
 #  ifdef DEBUG_CLASSES
+dwg_get_OBJECT (ent_acamcompent, ACAMCOMPENT)
+dwg_get_OBJECT (ent_acamcompentclone, ACAMCOMPENTCLONE)
+dwg_get_OBJECT (ent_acamgholechartcompletetable, ACAMGHOLECHARTCOMPLETETABLE)
+dwg_get_OBJECT (ent_acamgholechartorigin, ACAMGHOLECHARTORIGIN)
+dwg_get_OBJECT (ent_acamgholechartoverviewtable, ACAMGHOLECHARTOVERVIEWTABLE)
+dwg_get_OBJECT (ent_acamgholechartpoint, ACAMGHOLECHARTPOINT)
+dwg_get_OBJECT (ent_acdmviewgeom, ACDMVIEWGEOM)
+dwg_get_OBJECT (ent_acdmvwedarc, ACDMVWEDARC)
+dwg_get_OBJECT (ent_acdmvwedcirc, ACDMVWEDCIRC)
+dwg_get_OBJECT (ent_acdmvwedellipse, ACDMVWEDELLIPSE)
+dwg_get_OBJECT (ent_acdmvwedline, ACDMVWEDLINE)
+dwg_get_OBJECT (ent_acdmvwedspline, ACDMVWEDSPLINE)
+dwg_get_OBJECT (ent_acmdatumid, ACMDATUMID)
+dwg_get_OBJECT (ent_acmdatumtarget, ACMDATUMTARGET)
+dwg_get_OBJECT (ent_acmfcframe, ACMFCFRAME)
+dwg_get_OBJECT (ent_acmfeatid, ACMFEATID)
+dwg_get_OBJECT (ent_acmjoint, ACMJOINT)
+dwg_get_OBJECT (ent_acmpartref, ACMPARTREF)
+dwg_get_OBJECT (ent_acmtapersym, ACMTAPERSYM)
+dwg_get_OBJECT (ent_acmweldsym, ACMWELDSYM)
+dwg_get_OBJECT (ent_aecc_alignment, AECC_ALIGNMENT)
+dwg_get_OBJECT (ent_aecc_alignment_cant_label_group, AECC_ALIGNMENT_CANT_LABEL_GROUP)
+dwg_get_OBJECT (ent_aecc_alignment_curve_label, AECC_ALIGNMENT_CURVE_LABEL)
+dwg_get_OBJECT (ent_aecc_alignment_designspeed_labeling, AECC_ALIGNMENT_DESIGNSPEED_LABELING)
+dwg_get_OBJECT (ent_aecc_alignment_geompoint_labeling, AECC_ALIGNMENT_GEOMPOINT_LABELING)
+dwg_get_OBJECT (ent_aecc_alignment_indexed_pi_label, AECC_ALIGNMENT_INDEXED_PI_LABEL)
+dwg_get_OBJECT (ent_aecc_alignment_labeling, AECC_ALIGNMENT_LABELING)
+dwg_get_OBJECT (ent_aecc_alignment_minor_station_labeling, AECC_ALIGNMENT_MINOR_STATION_LABELING)
+dwg_get_OBJECT (ent_aecc_alignment_pi_label, AECC_ALIGNMENT_PI_LABEL)
+dwg_get_OBJECT (ent_aecc_alignment_pi_labeling, AECC_ALIGNMENT_PI_LABELING)
+dwg_get_OBJECT (ent_aecc_alignment_spiral_label, AECC_ALIGNMENT_SPIRAL_LABEL)
+dwg_get_OBJECT (ent_aecc_alignment_staequ_labeling, AECC_ALIGNMENT_STAEQU_LABELING)
+dwg_get_OBJECT (ent_aecc_alignment_station_labeling, AECC_ALIGNMENT_STATION_LABELING)
+dwg_get_OBJECT (ent_aecc_alignment_superelevation_label_group, AECC_ALIGNMENT_SUPERELEVATION_LABEL_GROUP)
+dwg_get_OBJECT (ent_aecc_alignment_table, AECC_ALIGNMENT_TABLE)
+dwg_get_OBJECT (ent_aecc_alignment_tangent_label, AECC_ALIGNMENT_TANGENT_LABEL)
+dwg_get_OBJECT (ent_aecc_alignment_vageompoint_labeling, AECC_ALIGNMENT_VAGEOMPOINT_LABELING)
+dwg_get_OBJECT (ent_aecc_appurtenance, AECC_APPURTENANCE)
+dwg_get_OBJECT (ent_aecc_appurtenance_label, AECC_APPURTENANCE_LABEL)
+dwg_get_OBJECT (ent_aecc_appurtenance_profile_label, AECC_APPURTENANCE_PROFILE_LABEL)
+dwg_get_OBJECT (ent_aecc_assembly, AECC_ASSEMBLY)
+dwg_get_OBJECT (ent_aecc_auto_corridor_feature_line, AECC_AUTO_CORRIDOR_FEATURE_LINE)
+dwg_get_OBJECT (ent_aecc_auto_feature_labeling, AECC_AUTO_FEATURE_LABELING)
+dwg_get_OBJECT (ent_aecc_auto_feature_line, AECC_AUTO_FEATURE_LINE)
+dwg_get_OBJECT (ent_aecc_cant_band_labelgroup, AECC_CANT_BAND_LABELGROUP)
+dwg_get_OBJECT (ent_aecc_cant_diagram_view, AECC_CANT_DIAGRAM_VIEW)
+dwg_get_OBJECT (ent_aecc_civilbasestate, AECC_CIVILBASESTATE)
+dwg_get_OBJECT (ent_aecc_cogo_band_labelgroup, AECC_COGO_BAND_LABELGROUP)
+dwg_get_OBJECT (ent_aecc_cogo_point, AECC_COGO_POINT)
+dwg_get_OBJECT (ent_aecc_contour, AECC_CONTOUR)
+dwg_get_OBJECT (ent_aecc_corridor, AECC_CORRIDOR)
+dwg_get_OBJECT (ent_aecc_crossing_pressure_pipe_profile_label, AECC_CROSSING_PRESSURE_PIPE_PROFILE_LABEL)
+dwg_get_OBJECT (ent_aecc_crossing__pipe_profile_label, AECC_CROSSING__PIPE_PROFILE_LABEL)
+dwg_get_OBJECT (ent_aecc_curve_table, AECC_CURVE_TABLE)
+dwg_get_OBJECT (ent_aecc_distance_band_labelgroup, AECC_DISTANCE_BAND_LABELGROUP)
+dwg_get_OBJECT (ent_aecc_entity, AECC_ENTITY)
+dwg_get_OBJECT (ent_aecc_feature, AECC_FEATURE)
+dwg_get_OBJECT (ent_aecc_feature_label, AECC_FEATURE_LABEL)
+dwg_get_OBJECT (ent_aecc_feature_line, AECC_FEATURE_LINE)
+dwg_get_OBJECT (ent_aecc_fitting, AECC_FITTING)
+dwg_get_OBJECT (ent_aecc_fitting_label, AECC_FITTING_LABEL)
+dwg_get_OBJECT (ent_aecc_fitting_profile_label, AECC_FITTING_PROFILE_LABEL)
+dwg_get_OBJECT (ent_aecc_general_note_label, AECC_GENERAL_NOTE_LABEL)
+dwg_get_OBJECT (ent_aecc_general_segment_label, AECC_GENERAL_SEGMENT_LABEL)
+dwg_get_OBJECT (ent_aecc_geo, AECC_GEO)
+dwg_get_OBJECT (ent_aecc_geo_aec, AECC_GEO_AEC)
+dwg_get_OBJECT (ent_aecc_grading, AECC_GRADING)
+dwg_get_OBJECT (ent_aecc_graph, AECC_GRAPH)
+dwg_get_OBJECT (ent_aecc_graph_profile_network_part, AECC_GRAPH_PROFILE_NETWORK_PART)
+dwg_get_OBJECT (ent_aecc_graph_profile_pressure_part, AECC_GRAPH_PROFILE_PRESSURE_PART)
+dwg_get_OBJECT (ent_aecc_graph_section_view, AECC_GRAPH_SECTION_VIEW)
+dwg_get_OBJECT (ent_aecc_grid_surface, AECC_GRID_SURFACE)
+dwg_get_OBJECT (ent_aecc_horizontalgeometryband_labelgroup, AECC_HORIZONTALGEOMETRYBAND_LABELGROUP)
+dwg_get_OBJECT (ent_aecc_interference, AECC_INTERFERENCE)
+dwg_get_OBJECT (ent_aecc_interference_check, AECC_INTERFERENCE_CHECK)
+dwg_get_OBJECT (ent_aecc_intersection, AECC_INTERSECTION)
+dwg_get_OBJECT (ent_aecc_intersection_base, AECC_INTERSECTION_BASE)
+dwg_get_OBJECT (ent_aecc_intersection_location_label, AECC_INTERSECTION_LOCATION_LABEL)
+dwg_get_OBJECT (ent_aecc_label, AECC_LABEL)
+dwg_get_OBJECT (ent_aecc_labeling, AECC_LABELING)
+dwg_get_OBJECT (ent_aecc_legend_table, AECC_LEGEND_TABLE)
+dwg_get_OBJECT (ent_aecc_line_table, AECC_LINE_TABLE)
+dwg_get_OBJECT (ent_aecc_masshaulline, AECC_MASSHAULLINE)
+dwg_get_OBJECT (ent_aecc_mass_haul_view, AECC_MASS_HAUL_VIEW)
+dwg_get_OBJECT (ent_aecc_matchline, AECC_MATCHLINE)
+dwg_get_OBJECT (ent_aecc_matchline_label_group, AECC_MATCHLINE_LABEL_GROUP)
+dwg_get_OBJECT (ent_aecc_network, AECC_NETWORK)
+dwg_get_OBJECT (ent_aecc_network_base, AECC_NETWORK_BASE)
+dwg_get_OBJECT (ent_aecc_network_part, AECC_NETWORK_PART)
+dwg_get_OBJECT (ent_aecc_network_part_connector, AECC_NETWORK_PART_CONNECTOR)
+dwg_get_OBJECT (ent_aecc_offset_elevation_label, AECC_OFFSET_ELEVATION_LABEL)
+dwg_get_OBJECT (ent_aecc_parcel, AECC_PARCEL)
+dwg_get_OBJECT (ent_aecc_parcel_face_label, AECC_PARCEL_FACE_LABEL)
+dwg_get_OBJECT (ent_aecc_parcel_segment, AECC_PARCEL_SEGMENT)
+dwg_get_OBJECT (ent_aecc_parcel_segment_label, AECC_PARCEL_SEGMENT_LABEL)
+dwg_get_OBJECT (ent_aecc_parcel_segment_table, AECC_PARCEL_SEGMENT_TABLE)
+dwg_get_OBJECT (ent_aecc_parcel_table, AECC_PARCEL_TABLE)
+dwg_get_OBJECT (ent_aecc_part_profile_label, AECC_PART_PROFILE_LABEL)
+dwg_get_OBJECT (ent_aecc_part_section_label, AECC_PART_SECTION_LABEL)
+dwg_get_OBJECT (ent_aecc_pipe, AECC_PIPE)
+dwg_get_OBJECT (ent_aecc_pipe_label, AECC_PIPE_LABEL)
+dwg_get_OBJECT (ent_aecc_pipe_profile_label, AECC_PIPE_PROFILE_LABEL)
+dwg_get_OBJECT (ent_aecc_pipe_section_label, AECC_PIPE_SECTION_LABEL)
+dwg_get_OBJECT (ent_aecc_pipe_structure_table, AECC_PIPE_STRUCTURE_TABLE)
+dwg_get_OBJECT (ent_aecc_planprod, AECC_PLANPROD)
+dwg_get_OBJECT (ent_aecc_point, AECC_POINT)
+dwg_get_OBJECT (ent_aecc_point_group, AECC_POINT_GROUP)
+dwg_get_OBJECT (ent_aecc_point_table, AECC_POINT_TABLE)
+dwg_get_OBJECT (ent_aecc_ppressurenetworkband_labelgroup, AECC_PPRESSURENETWORKBAND_LABELGROUP)
+dwg_get_OBJECT (ent_aecc_pressurepart_label, AECC_PRESSUREPART_LABEL)
+dwg_get_OBJECT (ent_aecc_pressurepipe, AECC_PRESSUREPIPE)
+dwg_get_OBJECT (ent_aecc_pressurepipes_network, AECC_PRESSUREPIPES_NETWORK)
+dwg_get_OBJECT (ent_aecc_pressurepipe_label, AECC_PRESSUREPIPE_LABEL)
+dwg_get_OBJECT (ent_aecc_pressure_part, AECC_PRESSURE_PART)
+dwg_get_OBJECT (ent_aecc_pressure_part_section_label, AECC_PRESSURE_PART_SECTION_LABEL)
+dwg_get_OBJECT (ent_aecc_pressure_part_table, AECC_PRESSURE_PART_TABLE)
+dwg_get_OBJECT (ent_aecc_pressure_pipe_profile_label, AECC_PRESSURE_PIPE_PROFILE_LABEL)
+dwg_get_OBJECT (ent_aecc_pressure_pipe_section_label, AECC_PRESSURE_PIPE_SECTION_LABEL)
+dwg_get_OBJECT (ent_aecc_profile, AECC_PROFILE)
+dwg_get_OBJECT (ent_aecc_profileband_labelgroup, AECC_PROFILEBAND_LABELGROUP)
+dwg_get_OBJECT (ent_aecc_profiledataband_labelgroup, AECC_PROFILEDATABAND_LABELGROUP)
+dwg_get_OBJECT (ent_aecc_profileprojection_label, AECC_PROFILEPROJECTION_LABEL)
+dwg_get_OBJECT (ent_aecc_profile_crossing, AECC_PROFILE_CROSSING)
+dwg_get_OBJECT (ent_aecc_profile_crossing_label, AECC_PROFILE_CROSSING_LABEL)
+dwg_get_OBJECT (ent_aecc_profile_projection, AECC_PROFILE_PROJECTION)
+dwg_get_OBJECT (ent_aecc_profile_view, AECC_PROFILE_VIEW)
+dwg_get_OBJECT (ent_aecc_profile_view_depth_label, AECC_PROFILE_VIEW_DEPTH_LABEL)
+dwg_get_OBJECT (ent_aecc_quantity_takeoff_aggregate_table, AECC_QUANTITY_TAKEOFF_AGGREGATE_TABLE)
+dwg_get_OBJECT (ent_aecc_quantity_takeoff_material_section, AECC_QUANTITY_TAKEOFF_MATERIAL_SECTION)
+dwg_get_OBJECT (ent_aecc_roadwaystate, AECC_ROADWAYSTATE)
+dwg_get_OBJECT (ent_aecc_runtimestate, AECC_RUNTIMESTATE)
+dwg_get_OBJECT (ent_aecc_sampleline_labeling, AECC_SAMPLELINE_LABELING)
+dwg_get_OBJECT (ent_aecc_sample_line, AECC_SAMPLE_LINE)
+dwg_get_OBJECT (ent_aecc_sample_line_group, AECC_SAMPLE_LINE_GROUP)
+dwg_get_OBJECT (ent_aecc_section, AECC_SECTION)
+dwg_get_OBJECT (ent_aecc_sectionband_labelgroup, AECC_SECTIONBAND_LABELGROUP)
+dwg_get_OBJECT (ent_aecc_sectiondataband_labelgroup, AECC_SECTIONDATABAND_LABELGROUP)
+dwg_get_OBJECT (ent_aecc_sectionsegmentband_labelgroup, AECC_SECTIONSEGMENTBAND_LABELGROUP)
+dwg_get_OBJECT (ent_aecc_section_corridor, AECC_SECTION_CORRIDOR)
+dwg_get_OBJECT (ent_aecc_section_crossing_label, AECC_SECTION_CROSSING_LABEL)
+dwg_get_OBJECT (ent_aecc_section_gradebreak_label_group, AECC_SECTION_GRADEBREAK_LABEL_GROUP)
+dwg_get_OBJECT (ent_aecc_section_label_group, AECC_SECTION_LABEL_GROUP)
+dwg_get_OBJECT (ent_aecc_section_minor_offset_label_group, AECC_SECTION_MINOR_OFFSET_LABEL_GROUP)
+dwg_get_OBJECT (ent_aecc_section_offset_label_group, AECC_SECTION_OFFSET_LABEL_GROUP)
+dwg_get_OBJECT (ent_aecc_section_pipe_network, AECC_SECTION_PIPE_NETWORK)
+dwg_get_OBJECT (ent_aecc_section_pressurepipe_network, AECC_SECTION_PRESSUREPIPE_NETWORK)
+dwg_get_OBJECT (ent_aecc_section_projection, AECC_SECTION_PROJECTION)
+dwg_get_OBJECT (ent_aecc_section_projection_label, AECC_SECTION_PROJECTION_LABEL)
+dwg_get_OBJECT (ent_aecc_section_segment_label_group, AECC_SECTION_SEGMENT_LABEL_GROUP)
+dwg_get_OBJECT (ent_aecc_section_view_depth_label, AECC_SECTION_VIEW_DEPTH_LABEL)
+dwg_get_OBJECT (ent_aecc_section_view_quantity_takeoff_table, AECC_SECTION_VIEW_QUANTITY_TAKEOFF_TABLE)
+dwg_get_OBJECT (ent_aecc_sheet, AECC_SHEET)
+dwg_get_OBJECT (ent_aecc_spanning_pipe_label, AECC_SPANNING_PIPE_LABEL)
+dwg_get_OBJECT (ent_aecc_spanning_pipe_profile_label, AECC_SPANNING_PIPE_PROFILE_LABEL)
+dwg_get_OBJECT (ent_aecc_speed_band_labelgroup, AECC_SPEED_BAND_LABELGROUP)
+dwg_get_OBJECT (ent_aecc_station_elevation_label, AECC_STATION_ELEVATION_LABEL)
+dwg_get_OBJECT (ent_aecc_station_offset_label, AECC_STATION_OFFSET_LABEL)
+dwg_get_OBJECT (ent_aecc_structure, AECC_STRUCTURE)
+dwg_get_OBJECT (ent_aecc_structure_label, AECC_STRUCTURE_LABEL)
+dwg_get_OBJECT (ent_aecc_structure_profile_label, AECC_STRUCTURE_PROFILE_LABEL)
+dwg_get_OBJECT (ent_aecc_structure_section_label, AECC_STRUCTURE_SECTION_LABEL)
+dwg_get_OBJECT (ent_aecc_subassembly, AECC_SUBASSEMBLY)
+dwg_get_OBJECT (ent_aecc_superelevationband_labelgroup, AECC_SUPERELEVATIONBAND_LABELGROUP)
+dwg_get_OBJECT (ent_aecc_superelevation_diagram_view, AECC_SUPERELEVATION_DIAGRAM_VIEW)
+dwg_get_OBJECT (ent_aecc_surface, AECC_SURFACE)
+dwg_get_OBJECT (ent_aecc_surface_contour_labeling, AECC_SURFACE_CONTOUR_LABELING)
+dwg_get_OBJECT (ent_aecc_surface_elevation_label, AECC_SURFACE_ELEVATION_LABEL)
+dwg_get_OBJECT (ent_aecc_surface_slope_label, AECC_SURFACE_SLOPE_LABEL)
+dwg_get_OBJECT (ent_aecc_survery_figure_label, AECC_SURVERY_FIGURE_LABEL)
+dwg_get_OBJECT (ent_aecc_svfigure, AECC_SVFIGURE)
+dwg_get_OBJECT (ent_aecc_svfigure_segment_label, AECC_SVFIGURE_SEGMENT_LABEL)
+dwg_get_OBJECT (ent_aecc_svnetwork, AECC_SVNETWORK)
+dwg_get_OBJECT (ent_aecc_table, AECC_TABLE)
+dwg_get_OBJECT (ent_aecc_tin_surface, AECC_TIN_SURFACE)
+dwg_get_OBJECT (ent_aecc_valignment_crestcurve_label_group, AECC_VALIGNMENT_CRESTCURVE_LABEL_GROUP)
+dwg_get_OBJECT (ent_aecc_valignment_labelgroup, AECC_VALIGNMENT_LABELGROUP)
+dwg_get_OBJECT (ent_aecc_valignment_labeling, AECC_VALIGNMENT_LABELING)
+dwg_get_OBJECT (ent_aecc_valignment_line_label_group, AECC_VALIGNMENT_LINE_LABEL_GROUP)
+dwg_get_OBJECT (ent_aecc_valignment_minor_station_labelgroup, AECC_VALIGNMENT_MINOR_STATION_LABELGROUP)
+dwg_get_OBJECT (ent_aecc_valignment_pvi_label_group, AECC_VALIGNMENT_PVI_LABEL_GROUP)
+dwg_get_OBJECT (ent_aecc_valignment_sagcurve_label_group, AECC_VALIGNMENT_SAGCURVE_LABEL_GROUP)
+dwg_get_OBJECT (ent_aecc_valignment_station_label_group, AECC_VALIGNMENT_STATION_LABEL_GROUP)
+dwg_get_OBJECT (ent_aecc_verticalgeometryband_labelgroup, AECC_VERTICALGEOMETRYBAND_LABELGROUP)
+dwg_get_OBJECT (ent_aecc_viewframe, AECC_VIEWFRAME)
+dwg_get_OBJECT (ent_aecc_viewframe_label_group, AECC_VIEWFRAME_LABEL_GROUP)
+dwg_get_OBJECT (ent_aecs_member, AECS_MEMBER)
+dwg_get_OBJECT (ent_aec_2d_section, AEC_2D_SECTION)
+dwg_get_OBJECT (ent_aec_area, AEC_AREA)
+dwg_get_OBJECT (ent_aec_areagroup, AEC_AREAGROUP)
+dwg_get_OBJECT (ent_aec_bdg_elevline, AEC_BDG_ELEVLINE)
+dwg_get_OBJECT (ent_aec_bdg_section, AEC_BDG_SECTION)
+dwg_get_OBJECT (ent_aec_bdg_sectionline, AEC_BDG_SECTIONLINE)
+dwg_get_OBJECT (ent_aec_block_ref, AEC_BLOCK_REF)
+dwg_get_OBJECT (ent_aec_camera, AEC_CAMERA)
+dwg_get_OBJECT (ent_aec_ceiling_grid, AEC_CEILING_GRID)
+dwg_get_OBJECT (ent_aec_cell_layout_tool, AEC_CELL_LAYOUT_TOOL)
+dwg_get_OBJECT (ent_aec_clip_volume, AEC_CLIP_VOLUME)
+dwg_get_OBJECT (ent_aec_clip_volume_result, AEC_CLIP_VOLUME_RESULT)
+dwg_get_OBJECT (ent_aec_column_grid, AEC_COLUMN_GRID)
+dwg_get_OBJECT (ent_aec_curtain_wall_layout, AEC_CURTAIN_WALL_LAYOUT)
+dwg_get_OBJECT (ent_aec_curtain_wall_unit, AEC_CURTAIN_WALL_UNIT)
+dwg_get_OBJECT (ent_aec_dim_group, AEC_DIMENSION_GROUP)
+dwg_get_OBJECT (ent_aec_displaytheme, AEC_DISPLAYTHEME)
+dwg_get_OBJECT (ent_aec_entity, AEC_ENTITY)
+dwg_get_OBJECT (ent_aec_ent_ref, AEC_ENT_REF)
+dwg_get_OBJECT (ent_aec_geo, AEC_GEO)
+dwg_get_OBJECT (ent_aec_grid_assembly, AEC_GRID_ASSEMBLY)
+dwg_get_OBJECT (ent_aec_layout_curve, AEC_LAYOUT_CURVE)
+dwg_get_OBJECT (ent_aec_layout_grid2d, AEC_LAYOUT_GRID2D)
+dwg_get_OBJECT (ent_aec_layout_grid3d, AEC_LAYOUT_GRID3D)
+dwg_get_OBJECT (ent_aec_layout_tool, AEC_LAYOUT_TOOL)
+dwg_get_OBJECT (ent_aec_maskblock_ref, AEC_MASKBLOCK_REF)
+dwg_get_OBJECT (ent_aec_mass_elem, AEC_MASS_ELEM)
+dwg_get_OBJECT (ent_aec_mass_group, AEC_MASS_GROUP)
+dwg_get_OBJECT (ent_aec_mvblock_ref, AEC_MVBLOCK_REF)
+dwg_get_OBJECT (ent_aec_openfiller, AEC_OPENFILLER)
+dwg_get_OBJECT (ent_aec_opening, AEC_OPENING)
+dwg_get_OBJECT (ent_aec_openingbase, AEC_OPENINGBASE)
+dwg_get_OBJECT (ent_aec_point, AEC_POINT)
+dwg_get_OBJECT (ent_aec_railing, AEC_RAILING)
+dwg_get_OBJECT (ent_aec_roof, AEC_ROOF)
+dwg_get_OBJECT (ent_aec_roofslab, AEC_ROOFSLAB)
+dwg_get_OBJECT (ent_aec_schedule_table, AEC_SCHEDULE_TABLE)
+dwg_get_OBJECT (ent_aec_slab, AEC_SLAB)
+dwg_get_OBJECT (ent_aec_slabbase, AEC_SLABBASE)
+dwg_get_OBJECT (ent_aec_slice, AEC_SLICE)
+dwg_get_OBJECT (ent_aec_space, AEC_SPACE)
+dwg_get_OBJECT (ent_aec_space_boundary, AEC_SPACE_BOUNDARY)
+dwg_get_OBJECT (ent_aec_stair, AEC_STAIR)
+dwg_get_OBJECT (ent_aec_volume_layout_tool, AEC_VOLUME_LAYOUT_TOOL)
+dwg_get_OBJECT (ent_aec_window_assembly, AEC_WINDOW_ASSEMBLY)
+dwg_get_OBJECT (ent_aec_zone, AEC_ZONE)
 dwg_get_OBJECT (ent_alignmentparameterentity, ALIGNMENTPARAMETERENTITY)
-dwg_get_OBJECT (ent_arcalignedtext, ARCALIGNEDTEXT)
+dwg_get_OBJECT (ent_amdtacmwblockbomentity, AMDTACMWBLOCKBOMENTITY)
+dwg_get_OBJECT (ent_amdtannotationlabel, AMDTANNOTATIONLABEL)
+dwg_get_OBJECT (ent_amdtdetailsym, AMDTDETAILSYM)
+dwg_get_OBJECT (ent_amdtdetailsymlabel, AMDTDETAILSYMLABEL)
+dwg_get_OBJECT (ent_amdtedgesym, AMDTEDGESYM)
+dwg_get_OBJECT (ent_amdtnote, AMDTNOTE)
+dwg_get_OBJECT (ent_amdtsectionsym, AMDTSECTIONSYM)
+dwg_get_OBJECT (ent_amdtsectionsymlabel, AMDTSECTIONSYMLABEL)
+dwg_get_OBJECT (ent_amgcamsymdiagram, AMGCAMSYMDIAGRAM)
+dwg_get_OBJECT (ent_amgcamsymflatcam, AMGCAMSYMFLATCAM)
+dwg_get_OBJECT (ent_amgcamsymfollower, AMGCAMSYMFOLLOWER)
+dwg_get_OBJECT (ent_amgcamsymtable, AMGCAMSYMTABLE)
+dwg_get_OBJECT (ent_assocexternalperssubentidholder, ASSOCEXTERNALPERSSUBENTIDHOLDER)
+dwg_get_OBJECT (ent_assocprojectedentityperssubentidholder, ASSOCPROJECTEDENTITYPERSSUBENTIDHOLDER)
+dwg_get_OBJECT (ent_assocviewrepprovisionalperssubentidmanager, ASSOCVIEWREPPROVISIONALPERSSUBENTIDMANAGER)
 dwg_get_OBJECT (ent_basepointparameterentity, BASEPOINTPARAMETERENTITY)
-dwg_get_OBJECT (ent_extrudedsurface, EXTRUDEDSURFACE)
+dwg_get_OBJECT (ent_detailboundary, DETAILBOUNDARY)
 dwg_get_OBJECT (ent_flipgripentity, FLIPGRIPENTITY)
 dwg_get_OBJECT (ent_flipparameterentity, FLIPPARAMETERENTITY)
+dwg_get_OBJECT (ent_geomapimage, GEOMAPIMAGE)
 dwg_get_OBJECT (ent_geopositionmarker, GEOPOSITIONMARKER)
 dwg_get_OBJECT (ent_lineargripentity, LINEARGRIPENTITY)
 dwg_get_OBJECT (ent_linearparameterentity, LINEARPARAMETERENTITY)
-dwg_get_OBJECT (ent_loftedsurface, LOFTEDSURFACE)
 dwg_get_OBJECT (ent_mpolygon, MPOLYGON)
 dwg_get_OBJECT (ent_navisworksmodel, NAVISWORKSMODEL)
-dwg_get_OBJECT (ent_nurbsurface, NURBSURFACE)
 dwg_get_OBJECT (ent_pointparameterentity, POINTPARAMETERENTITY)
 dwg_get_OBJECT (ent_polargripentity, POLARGRIPENTITY)
-dwg_get_OBJECT (ent_revolvedsurface, REVOLVEDSURFACE)
 dwg_get_OBJECT (ent_rotationgripentity, ROTATIONGRIPENTITY)
 dwg_get_OBJECT (ent_rotationparameterentity, ROTATIONPARAMETERENTITY)
 dwg_get_OBJECT (ent_rtext, RTEXT)
-dwg_get_OBJECT (ent_sweptsurface, SWEPTSURFACE)
+dwg_get_OBJECT (ent_sectionline, SECTIONLINE)
 dwg_get_OBJECT (ent_visibilitygripentity, VISIBILITYGRIPENTITY)
 dwg_get_OBJECT (ent_visibilityparameterentity, VISIBILITYPARAMETERENTITY)
 dwg_get_OBJECT (ent_xygripentity, XYGRIPENTITY)
@@ -322,6 +589,7 @@ dwg_get_OBJECT (obj_ltype_control, LTYPE_CONTROL)
 dwg_get_OBJECT (obj_mlinestyle, MLINESTYLE)
 dwg_get_OBJECT (obj_style, STYLE)
 dwg_get_OBJECT (obj_style_control, STYLE_CONTROL)
+dwg_get_OBJECT (obj_symodelspaceviewselset, SYMODELSPACEVIEWSELSET)
 dwg_get_OBJECT (obj_ucs, UCS)
 dwg_get_OBJECT (obj_ucs_control, UCS_CONTROL)
 dwg_get_OBJECT (obj_unknown_obj, UNKNOWN_OBJ)
@@ -342,8 +610,13 @@ dwg_get_OBJECT (obj_acsh_sphere_class, ACSH_SPHERE_CLASS)
 dwg_get_OBJECT (obj_acsh_torus_class, ACSH_TORUS_CLASS)
 dwg_get_OBJECT (obj_acsh_wedge_class, ACSH_WEDGE_CLASS)
 dwg_get_OBJECT (obj_aldimobjectcontextdata, ALDIMOBJECTCONTEXTDATA)
+dwg_get_OBJECT (obj_assoc2dconstraintgroup, ASSOC2DCONSTRAINTGROUP)
+dwg_get_OBJECT (obj_assocdependency, ASSOCDEPENDENCY)
+dwg_get_OBJECT (obj_assocdimdependencybody, ASSOCDIMDEPENDENCYBODY)
 dwg_get_OBJECT (obj_assocgeomdependency, ASSOCGEOMDEPENDENCY)
 dwg_get_OBJECT (obj_assocnetwork, ASSOCNETWORK)
+dwg_get_OBJECT (obj_assocvaluedependency, ASSOCVALUEDEPENDENCY)
+dwg_get_OBJECT (obj_assocvariable, ASSOCVARIABLE)
 dwg_get_OBJECT (obj_blkrefobjectcontextdata, BLKREFOBJECTCONTEXTDATA)
 dwg_get_OBJECT (obj_blockalignmentgrip, BLOCKALIGNMENTGRIP)
 dwg_get_OBJECT (obj_blockalignmentparameter, BLOCKALIGNMENTPARAMETER)
@@ -352,12 +625,16 @@ dwg_get_OBJECT (obj_blockflipaction, BLOCKFLIPACTION)
 dwg_get_OBJECT (obj_blockflipgrip, BLOCKFLIPGRIP)
 dwg_get_OBJECT (obj_blockflipparameter, BLOCKFLIPPARAMETER)
 dwg_get_OBJECT (obj_blockgriplocationcomponent, BLOCKGRIPLOCATIONCOMPONENT)
+dwg_get_OBJECT (obj_blockhorizontalconstraintparameter, BLOCKHORIZONTALCONSTRAINTPARAMETER)
 dwg_get_OBJECT (obj_blocklineargrip, BLOCKLINEARGRIP)
 dwg_get_OBJECT (obj_blocklookupgrip, BLOCKLOOKUPGRIP)
 dwg_get_OBJECT (obj_blockmoveaction, BLOCKMOVEACTION)
+dwg_get_OBJECT (obj_blockparamdependencybody, BLOCKPARAMDEPENDENCYBODY)
+dwg_get_OBJECT (obj_blockrepresentation, BLOCKREPRESENTATION)
 dwg_get_OBJECT (obj_blockrotateaction, BLOCKROTATEACTION)
 dwg_get_OBJECT (obj_blockrotationgrip, BLOCKROTATIONGRIP)
 dwg_get_OBJECT (obj_blockscaleaction, BLOCKSCALEACTION)
+dwg_get_OBJECT (obj_blockverticalconstraintparameter, BLOCKVERTICALCONSTRAINTPARAMETER)
 dwg_get_OBJECT (obj_blockvisibilitygrip, BLOCKVISIBILITYGRIP)
 dwg_get_OBJECT (obj_cellstylemap, CELLSTYLEMAP)
 dwg_get_OBJECT (obj_detailviewstyle, DETAILVIEWSTYLE)
@@ -365,6 +642,7 @@ dwg_get_OBJECT (obj_dictionaryvar, DICTIONARYVAR)
 dwg_get_OBJECT (obj_dictionarywdflt, DICTIONARYWDFLT)
 dwg_get_OBJECT (obj_dimassoc, DIMASSOC)
 dwg_get_OBJECT (obj_dynamicblockpurgepreventer, DYNAMICBLOCKPURGEPREVENTER)
+dwg_get_OBJECT (obj_evaluation_graph, EVALUATION_GRAPH)
 dwg_get_OBJECT (obj_field, FIELD)
 dwg_get_OBJECT (obj_fieldlist, FIELDLIST)
 dwg_get_OBJECT (obj_geodata, GEODATA)
@@ -377,6 +655,7 @@ dwg_get_OBJECT (obj_layer_filter, LAYER_FILTER)
 dwg_get_OBJECT (obj_layer_index, LAYER_INDEX)
 dwg_get_OBJECT (obj_layout, LAYOUT)
 dwg_get_OBJECT (obj_leaderobjectcontextdata, LEADEROBJECTCONTEXTDATA)
+dwg_get_OBJECT (obj_material, MATERIAL)
 dwg_get_OBJECT (obj_mleaderstyle, MLEADERSTYLE)
 dwg_get_OBJECT (obj_mtextobjectcontextdata, MTEXTOBJECTCONTEXTDATA)
 dwg_get_OBJECT (obj_placeholder, PLACEHOLDER)
@@ -390,6 +669,7 @@ dwg_get_OBJECT (obj_sortentstable, SORTENTSTABLE)
 dwg_get_OBJECT (obj_spatial_filter, SPATIAL_FILTER)
 dwg_get_OBJECT (obj_sun, SUN)
 dwg_get_OBJECT (obj_tablegeometry, TABLEGEOMETRY)
+dwg_get_OBJECT (obj_tablestyle, TABLESTYLE)
 dwg_get_OBJECT (obj_textobjectcontextdata, TEXTOBJECTCONTEXTDATA)
 dwg_get_OBJECT (obj_vba_project, VBA_PROJECT)
 dwg_get_OBJECT (obj_visualstyle, VISUALSTYLE)
@@ -399,22 +679,733 @@ dwg_get_OBJECT (obj_pdfdefinition, PDFDEFINITION)
 dwg_get_OBJECT (obj_dgndefinition, DGNDEFINITION)
 dwg_get_OBJECT (obj_dwfdefinition, DWFDEFINITION)
 /* unstable */
+dwg_get_OBJECT (obj_acamcomp, ACAMCOMP)
+dwg_get_OBJECT (obj_acamcompdef, ACAMCOMPDEF)
+dwg_get_OBJECT (obj_acamcompdefmgr, ACAMCOMPDEFMGR)
+dwg_get_OBJECT (obj_acamgbomstandardansi, ACAMGBOMSTANDARDANSI)
+dwg_get_OBJECT (obj_acamgbomstandardcsn, ACAMGBOMSTANDARDCSN)
+dwg_get_OBJECT (obj_acamgbomstandarddin, ACAMGBOMSTANDARDDIN)
+dwg_get_OBJECT (obj_acamgbomstandardiso, ACAMGBOMSTANDARDISO)
+dwg_get_OBJECT (obj_acamgdimstd, ACAMGDIMSTD)
+dwg_get_OBJECT (obj_acamgholechartstandardcsn, ACAMGHOLECHARTSTANDARDCSN)
+dwg_get_OBJECT (obj_acamgholechartstandarddin, ACAMGHOLECHARTSTANDARDDIN)
+dwg_get_OBJECT (obj_acamgholechartstandardiso, ACAMGHOLECHARTSTANDARDISO)
+dwg_get_OBJECT (obj_acamglaystd, ACAMGLAYSTD)
+dwg_get_OBJECT (obj_acamgrcompdef, ACAMGRCOMPDEF)
+dwg_get_OBJECT (obj_acamgtitlestd, ACAMGTITLESTD)
+dwg_get_OBJECT (obj_acamproject, ACAMPROJECT)
+dwg_get_OBJECT (obj_acamshaftcompdef, ACAMSHAFTCOMPDEF)
+dwg_get_OBJECT (obj_acamstdpcompdef, ACAMSTDPCOMPDEF)
+dwg_get_OBJECT (obj_accmcontext, ACCMCONTEXT)
+dwg_get_OBJECT (obj_acdbcircarcres, ACDBCIRCARCRES)
+dwg_get_OBJECT (obj_acdbdimensionres, ACDBDIMENSIONRES)
+dwg_get_OBJECT (obj_acdblineres, ACDBLINERES)
+dwg_get_OBJECT (obj_acdbstdpartres_arc, ACDBSTDPARTRES_ARC)
+dwg_get_OBJECT (obj_acdbstdpartres_line, ACDBSTDPARTRES_LINE)
+dwg_get_OBJECT (obj_acgrefmaster, ACGREFMASTER)
+dwg_get_OBJECT (obj_acidinternalversion, ACIDINTERNALVERSION)
+dwg_get_OBJECT (obj_acidmappings, ACIDMAPPINGS)
+dwg_get_OBJECT (obj_acidobjecttonotify, ACIDOBJECTTONOTIFY)
+dwg_get_OBJECT (obj_acidstream, ACIDSTREAM)
+dwg_get_OBJECT (obj_acidversion, ACIDVERSION)
+dwg_get_OBJECT (obj_acimintsysvar, ACIMINTSYSVAR)
+dwg_get_OBJECT (obj_acimrealsysvar, ACIMREALSYSVAR)
+dwg_get_OBJECT (obj_acimstrsysvar, ACIMSTRSYSVAR)
+dwg_get_OBJECT (obj_acimsysvarman, ACIMSYSVARMAN)
+dwg_get_OBJECT (obj_acmanootationviewstandardansi, ACMANOOTATIONVIEWSTANDARDANSI)
+dwg_get_OBJECT (obj_acmanootationviewstandardcsn, ACMANOOTATIONVIEWSTANDARDCSN)
+dwg_get_OBJECT (obj_acmanootationviewstandarddin, ACMANOOTATIONVIEWSTANDARDDIN)
+dwg_get_OBJECT (obj_acmanootationviewstandardiso, ACMANOOTATIONVIEWSTANDARDISO)
+dwg_get_OBJECT (obj_acmbom, ACMBOM)
+dwg_get_OBJECT (obj_acmbomrow, ACMBOMROW)
+dwg_get_OBJECT (obj_acmbomrowstruct, ACMBOMROWSTRUCT)
+dwg_get_OBJECT (obj_acmcenterlinestandardansi, ACMCENTERLINESTANDARDANSI)
+dwg_get_OBJECT (obj_acmcenterlinestandardcsn, ACMCENTERLINESTANDARDCSN)
+dwg_get_OBJECT (obj_acmcenterlinestandarddin, ACMCENTERLINESTANDARDDIN)
+dwg_get_OBJECT (obj_acmcenterlinestandardiso, ACMCENTERLINESTANDARDISO)
+dwg_get_OBJECT (obj_acmdatadictionary, ACMDATADICTIONARY)
+dwg_get_OBJECT (obj_acmdataentryblock, ACMDATAENTRYBLOCK)
+dwg_get_OBJECT (obj_acmdatumstandardansi, ACMDATUMSTANDARDANSI)
+dwg_get_OBJECT (obj_acmdatumstandardcsn, ACMDATUMSTANDARDCSN)
+dwg_get_OBJECT (obj_acmdatumstandarddin, ACMDATUMSTANDARDDIN)
+dwg_get_OBJECT (obj_acmdatumstandarddin2008, ACMDATUMSTANDARDDIN2008)
+dwg_get_OBJECT (obj_acmdatumstandardiso, ACMDATUMSTANDARDISO)
+dwg_get_OBJECT (obj_acmdetailstandardansi, ACMDETAILSTANDARDANSI)
+dwg_get_OBJECT (obj_acmdetailstandardcsn, ACMDETAILSTANDARDCSN)
+dwg_get_OBJECT (obj_acmdetailstandardcustom, ACMDETAILSTANDARDCUSTOM)
+dwg_get_OBJECT (obj_acmdetailstandarddin, ACMDETAILSTANDARDDIN)
+dwg_get_OBJECT (obj_acmdetailstandardiso, ACMDETAILSTANDARDISO)
+dwg_get_OBJECT (obj_acmfcfstandardansi, ACMFCFSTANDARDANSI)
+dwg_get_OBJECT (obj_acmfcfstandardcsn, ACMFCFSTANDARDCSN)
+dwg_get_OBJECT (obj_acmfcfstandarddin, ACMFCFSTANDARDDIN)
+dwg_get_OBJECT (obj_acmfcfstandarddin2008, ACMFCFSTANDARDDIN2008)
+dwg_get_OBJECT (obj_acmfcfstandardiso, ACMFCFSTANDARDISO)
+dwg_get_OBJECT (obj_acmfcfstandardiso2004, ACMFCFSTANDARDISO2004)
+dwg_get_OBJECT (obj_acmidstandardansi, ACMIDSTANDARDANSI)
+dwg_get_OBJECT (obj_acmidstandardcsn, ACMIDSTANDARDCSN)
+dwg_get_OBJECT (obj_acmidstandarddin, ACMIDSTANDARDDIN)
+dwg_get_OBJECT (obj_acmidstandarddin2012, ACMIDSTANDARDDIN2012)
+dwg_get_OBJECT (obj_acmidstandardiso, ACMIDSTANDARDISO)
+dwg_get_OBJECT (obj_acmidstandardiso2004, ACMIDSTANDARDISO2004)
+dwg_get_OBJECT (obj_acmnotestandardansi, ACMNOTESTANDARDANSI)
+dwg_get_OBJECT (obj_acmnotestandardcsn, ACMNOTESTANDARDCSN)
+dwg_get_OBJECT (obj_acmnotestandarddin, ACMNOTESTANDARDDIN)
+dwg_get_OBJECT (obj_acmnotestandardiso, ACMNOTESTANDARDISO)
+dwg_get_OBJECT (obj_acmsectionsymstandardansi, ACMSECTIONSYMSTANDARDANSI)
+dwg_get_OBJECT (obj_acmsectionsymstandardcsn2002, ACMSECTIONSYMSTANDARDCSN2002)
+dwg_get_OBJECT (obj_acmsectionsymstandardcustom, ACMSECTIONSYMSTANDARDCUSTOM)
+dwg_get_OBJECT (obj_acmsectionsymstandarddin, ACMSECTIONSYMSTANDARDDIN)
+dwg_get_OBJECT (obj_acmsectionsymstandardiso, ACMSECTIONSYMSTANDARDISO)
+dwg_get_OBJECT (obj_acmsectionsymstandardiso2001, ACMSECTIONSYMSTANDARDISO2001)
+dwg_get_OBJECT (obj_acmstandardansi, ACMSTANDARDANSI)
+dwg_get_OBJECT (obj_acmstandardcsn, ACMSTANDARDCSN)
+dwg_get_OBJECT (obj_acmstandarddin, ACMSTANDARDDIN)
+dwg_get_OBJECT (obj_acmstandardiso, ACMSTANDARDISO)
+dwg_get_OBJECT (obj_acmtaperstandardansi, ACMTAPERSTANDARDANSI)
+dwg_get_OBJECT (obj_acmtaperstandardcsn, ACMTAPERSTANDARDCSN)
+dwg_get_OBJECT (obj_acmtaperstandarddin, ACMTAPERSTANDARDDIN)
+dwg_get_OBJECT (obj_acmtaperstandardiso, ACMTAPERSTANDARDISO)
+dwg_get_OBJECT (obj_acmthreadlinestandardansi, ACMTHREADLINESTANDARDANSI)
+dwg_get_OBJECT (obj_acmthreadlinestandardcsn, ACMTHREADLINESTANDARDCSN)
+dwg_get_OBJECT (obj_acmthreadlinestandarddin, ACMTHREADLINESTANDARDDIN)
+dwg_get_OBJECT (obj_acmthreadlinestandardiso, ACMTHREADLINESTANDARDISO)
+dwg_get_OBJECT (obj_acmweldingstandardansi, ACMWELDINGSTANDARDANSI)
+dwg_get_OBJECT (obj_acmweldingstandardcsn, ACMWELDINGSTANDARDCSN)
+dwg_get_OBJECT (obj_acmweldingstandarddin, ACMWELDINGSTANDARDDIN)
+dwg_get_OBJECT (obj_acmweldingstandardiso, ACMWELDINGSTANDARDISO)
+dwg_get_OBJECT (obj_acmweldstandarddin2014, ACMWELDSTANDARDDIN2014)
+dwg_get_OBJECT (obj_acrfattgenmgr, ACRFATTGENMGR)
+dwg_get_OBJECT (obj_acrfinsadj, ACRFINSADJ)
+dwg_get_OBJECT (obj_acrfmcadapiattholder, ACRFMCADAPIATTHOLDER)
+dwg_get_OBJECT (obj_acrfobjattmgr, ACRFOBJATTMGR)
 dwg_get_OBJECT (obj_acsh_brep_class, ACSH_BREP_CLASS)
 dwg_get_OBJECT (obj_acsh_chamfer_class, ACSH_CHAMFER_CLASS)
+dwg_get_OBJECT (obj_acsh_extrusion_class, ACSH_EXTRUSION_CLASS)
+dwg_get_OBJECT (obj_acsh_loft_class, ACSH_LOFT_CLASS)
 dwg_get_OBJECT (obj_acsh_pyramid_class, ACSH_PYRAMID_CLASS)
-dwg_get_OBJECT (obj_assoc2dconstraintgroup, ASSOC2DCONSTRAINTGROUP)
+dwg_get_OBJECT (obj_acsh_revolve_class, ACSH_REVOLVE_CLASS)
+dwg_get_OBJECT (obj_acsh_subent_color_class, ACSH_SUBENT_COLOR_CLASS)
+dwg_get_OBJECT (obj_acsh_subent_material_class, ACSH_SUBENT_MATERIAL_CLASS)
+dwg_get_OBJECT (obj_acsh_sweep_class, ACSH_SWEEP_CLASS)
+dwg_get_OBJECT (obj_ac_am_2d_xref_mgr, AC_AM_2D_XREF_MGR)
+dwg_get_OBJECT (obj_ac_am_comp_view_def, AC_AM_COMP_VIEW_DEF)
+dwg_get_OBJECT (obj_ac_am_comp_view_inst, AC_AM_COMP_VIEW_INST)
+dwg_get_OBJECT (obj_ac_am_hide_situation, AC_AM_HIDE_SITUATION)
+dwg_get_OBJECT (obj_ac_am_mapper_cache, AC_AM_MAPPER_CACHE)
+dwg_get_OBJECT (obj_ac_am_master_view_def, AC_AM_MASTER_VIEW_DEF)
+dwg_get_OBJECT (obj_ac_am_mvd_dep_mgr, AC_AM_MVD_DEP_MGR)
+dwg_get_OBJECT (obj_ac_am_override_filter, AC_AM_OVERRIDE_FILTER)
+dwg_get_OBJECT (obj_ac_am_props_override, AC_AM_PROPS_OVERRIDE)
+dwg_get_OBJECT (obj_ac_am_shaft_hide_situation, AC_AM_SHAFT_HIDE_SITUATION)
+dwg_get_OBJECT (obj_ac_am_stdp_view_def, AC_AM_STDP_VIEW_DEF)
+dwg_get_OBJECT (obj_aecc_alignment_design_check_set, AECC_ALIGNMENT_DESIGN_CHECK_SET)
+dwg_get_OBJECT (obj_aecc_alignment_label_set, AECC_ALIGNMENT_LABEL_SET)
+dwg_get_OBJECT (obj_aecc_alignment_label_set_ext, AECC_ALIGNMENT_LABEL_SET_EXT)
+dwg_get_OBJECT (obj_aecc_alignment_parcel_node, AECC_ALIGNMENT_PARCEL_NODE)
+dwg_get_OBJECT (obj_aecc_alignment_style, AECC_ALIGNMENT_STYLE)
+dwg_get_OBJECT (obj_aecc_appurtenance_style, AECC_APPURTENANCE_STYLE)
+dwg_get_OBJECT (obj_aecc_assembly_style, AECC_ASSEMBLY_STYLE)
+dwg_get_OBJECT (obj_aecc_building_site_style, AECC_BUILDING_SITE_STYLE)
+dwg_get_OBJECT (obj_aecc_cant_diagram_view_style, AECC_CANT_DIAGRAM_VIEW_STYLE)
+dwg_get_OBJECT (obj_aecc_catchment_style, AECC_CATCHMENT_STYLE)
+dwg_get_OBJECT (obj_aecc_class_folder_node, AECC_CLASS_FOLDER_NODE)
+dwg_get_OBJECT (obj_aecc_class_node, AECC_CLASS_NODE)
+dwg_get_OBJECT (obj_aecc_contourview, AECC_CONTOURVIEW)
+dwg_get_OBJECT (obj_aecc_corridor_style, AECC_CORRIDOR_STYLE)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment, AECC_DISP_REP_ALIGNMENT)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment_cant_label_group, AECC_DISP_REP_ALIGNMENT_CANT_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment_csv, AECC_DISP_REP_ALIGNMENT_CSV)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment_curve_label, AECC_DISP_REP_ALIGNMENT_CURVE_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment_designspeed_label_group, AECC_DISP_REP_ALIGNMENT_DESIGNSPEED_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment_geompt_label_group, AECC_DISP_REP_ALIGNMENT_GEOMPT_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment_indexed_pi_label, AECC_DISP_REP_ALIGNMENT_INDEXED_PI_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment_minor_station_label_group, AECC_DISP_REP_ALIGNMENT_MINOR_STATION_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment_pi_label, AECC_DISP_REP_ALIGNMENT_PI_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment_spiral_label, AECC_DISP_REP_ALIGNMENT_SPIRAL_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment_staequ_label_group, AECC_DISP_REP_ALIGNMENT_STAEQU_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment_station_label_group, AECC_DISP_REP_ALIGNMENT_STATION_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment_station_offset_label, AECC_DISP_REP_ALIGNMENT_STATION_OFFSET_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment_superelevation_label_group, AECC_DISP_REP_ALIGNMENT_SUPERELEVATION_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment_table, AECC_DISP_REP_ALIGNMENT_TABLE)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment_tangent_label, AECC_DISP_REP_ALIGNMENT_TANGENT_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_alignment_vertical_geompt_labeling, AECC_DISP_REP_ALIGNMENT_VERTICAL_GEOMPT_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_appurtenance, AECC_DISP_REP_APPURTENANCE)
+dwg_get_OBJECT (obj_aecc_disp_rep_appurtenance_csv, AECC_DISP_REP_APPURTENANCE_CSV)
+dwg_get_OBJECT (obj_aecc_disp_rep_appurtenance_labeling, AECC_DISP_REP_APPURTENANCE_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_appurtenance_profile_labeling, AECC_DISP_REP_APPURTENANCE_PROFILE_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_assembly, AECC_DISP_REP_ASSEMBLY)
+dwg_get_OBJECT (obj_aecc_disp_rep_auto_corridor_feature_line, AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE)
+dwg_get_OBJECT (obj_aecc_disp_rep_auto_corridor_feature_line_profile, AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE_PROFILE)
+dwg_get_OBJECT (obj_aecc_disp_rep_auto_corridor_feature_line_section, AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE_SECTION)
+dwg_get_OBJECT (obj_aecc_disp_rep_auto_feature_line, AECC_DISP_REP_AUTO_FEATURE_LINE)
+dwg_get_OBJECT (obj_aecc_disp_rep_auto_feature_line_csv, AECC_DISP_REP_AUTO_FEATURE_LINE_CSV)
+dwg_get_OBJECT (obj_aecc_disp_rep_auto_feature_line_profile, AECC_DISP_REP_AUTO_FEATURE_LINE_PROFILE)
+dwg_get_OBJECT (obj_aecc_disp_rep_auto_feature_line_section, AECC_DISP_REP_AUTO_FEATURE_LINE_SECTION)
+dwg_get_OBJECT (obj_aecc_disp_rep_buildingsite, AECC_DISP_REP_BUILDINGSITE)
+dwg_get_OBJECT (obj_aecc_disp_rep_buildingutil_connector, AECC_DISP_REP_BUILDINGUTIL_CONNECTOR)
+dwg_get_OBJECT (obj_aecc_disp_rep_cant_diagram_view, AECC_DISP_REP_CANT_DIAGRAM_VIEW)
+dwg_get_OBJECT (obj_aecc_disp_rep_catchment_area, AECC_DISP_REP_CATCHMENT_AREA)
+dwg_get_OBJECT (obj_aecc_disp_rep_catchment_area_label, AECC_DISP_REP_CATCHMENT_AREA_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_corridor, AECC_DISP_REP_CORRIDOR)
+dwg_get_OBJECT (obj_aecc_disp_rep_crossing_pipe_profile_labeling, AECC_DISP_REP_CROSSING_PIPE_PROFILE_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_crossing_pressure_pipe_profile_labeling, AECC_DISP_REP_CROSSING_PRESSURE_PIPE_PROFILE_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_csvstationslider, AECC_DISP_REP_CSVSTATIONSLIDER)
+dwg_get_OBJECT (obj_aecc_disp_rep_face, AECC_DISP_REP_FACE)
+dwg_get_OBJECT (obj_aecc_disp_rep_feature, AECC_DISP_REP_FEATURE)
+dwg_get_OBJECT (obj_aecc_disp_rep_feature_label, AECC_DISP_REP_FEATURE_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_feature_line, AECC_DISP_REP_FEATURE_LINE)
+dwg_get_OBJECT (obj_aecc_disp_rep_feature_line_csv, AECC_DISP_REP_FEATURE_LINE_CSV)
+dwg_get_OBJECT (obj_aecc_disp_rep_feature_line_profile, AECC_DISP_REP_FEATURE_LINE_PROFILE)
+dwg_get_OBJECT (obj_aecc_disp_rep_feature_line_section, AECC_DISP_REP_FEATURE_LINE_SECTION)
+dwg_get_OBJECT (obj_aecc_disp_rep_fitting, AECC_DISP_REP_FITTING)
+dwg_get_OBJECT (obj_aecc_disp_rep_fitting_csv, AECC_DISP_REP_FITTING_CSV)
+dwg_get_OBJECT (obj_aecc_disp_rep_fitting_labeling, AECC_DISP_REP_FITTING_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_fitting_profile_labeling, AECC_DISP_REP_FITTING_PROFILE_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_flow_segment_label, AECC_DISP_REP_FLOW_SEGMENT_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_general_segment_label, AECC_DISP_REP_GENERAL_SEGMENT_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_grading, AECC_DISP_REP_GRADING)
+dwg_get_OBJECT (obj_aecc_disp_rep_graph, AECC_DISP_REP_GRAPH)
+dwg_get_OBJECT (obj_aecc_disp_rep_graphprofile_networkpart, AECC_DISP_REP_GRAPHPROFILE_NETWORKPART)
+dwg_get_OBJECT (obj_aecc_disp_rep_graphprofile_pressurepart, AECC_DISP_REP_GRAPHPROFILE_PRESSUREPART)
+dwg_get_OBJECT (obj_aecc_disp_rep_grid_surface, AECC_DISP_REP_GRID_SURFACE)
+dwg_get_OBJECT (obj_aecc_disp_rep_grid_surface_csv, AECC_DISP_REP_GRID_SURFACE_CSV)
+dwg_get_OBJECT (obj_aecc_disp_rep_horgeometry_band_label_group, AECC_DISP_REP_HORGEOMETRY_BAND_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_hydro_region, AECC_DISP_REP_HYDRO_REGION)
+dwg_get_OBJECT (obj_aecc_disp_rep_interference_check, AECC_DISP_REP_INTERFERENCE_CHECK)
+dwg_get_OBJECT (obj_aecc_disp_rep_interference_part, AECC_DISP_REP_INTERFERENCE_PART)
+dwg_get_OBJECT (obj_aecc_disp_rep_interference_part_section, AECC_DISP_REP_INTERFERENCE_PART_SECTION)
+dwg_get_OBJECT (obj_aecc_disp_rep_intersection, AECC_DISP_REP_INTERSECTION)
+dwg_get_OBJECT (obj_aecc_disp_rep_intersection_location_labeling, AECC_DISP_REP_INTERSECTION_LOCATION_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_labeling, AECC_DISP_REP_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_legend_table, AECC_DISP_REP_LEGEND_TABLE)
+dwg_get_OBJECT (obj_aecc_disp_rep_line_between_points_label, AECC_DISP_REP_LINE_BETWEEN_POINTS_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_lotline_csv, AECC_DISP_REP_LOTLINE_CSV)
+dwg_get_OBJECT (obj_aecc_disp_rep_masshaulline, AECC_DISP_REP_MASSHAULLINE)
+dwg_get_OBJECT (obj_aecc_disp_rep_mass_haul_view, AECC_DISP_REP_MASS_HAUL_VIEW)
+dwg_get_OBJECT (obj_aecc_disp_rep_matchline_labeling, AECC_DISP_REP_MATCHLINE_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_match_line, AECC_DISP_REP_MATCH_LINE)
+dwg_get_OBJECT (obj_aecc_disp_rep_material_section, AECC_DISP_REP_MATERIAL_SECTION)
+dwg_get_OBJECT (obj_aecc_disp_rep_network, AECC_DISP_REP_NETWORK)
+dwg_get_OBJECT (obj_aecc_disp_rep_note_label, AECC_DISP_REP_NOTE_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_offset_elev_label, AECC_DISP_REP_OFFSET_ELEV_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_parcel_boundary, AECC_DISP_REP_PARCEL_BOUNDARY)
+dwg_get_OBJECT (obj_aecc_disp_rep_parcel_face_label, AECC_DISP_REP_PARCEL_FACE_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_parcel_segment, AECC_DISP_REP_PARCEL_SEGMENT)
+dwg_get_OBJECT (obj_aecc_disp_rep_parcel_segment_label, AECC_DISP_REP_PARCEL_SEGMENT_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_parcel_segment_table, AECC_DISP_REP_PARCEL_SEGMENT_TABLE)
+dwg_get_OBJECT (obj_aecc_disp_rep_parcel_table, AECC_DISP_REP_PARCEL_TABLE)
+dwg_get_OBJECT (obj_aecc_disp_rep_pipe, AECC_DISP_REP_PIPE)
+dwg_get_OBJECT (obj_aecc_disp_rep_pipenetwork_band_label_group, AECC_DISP_REP_PIPENETWORK_BAND_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_pipe_csv, AECC_DISP_REP_PIPE_CSV)
+dwg_get_OBJECT (obj_aecc_disp_rep_pipe_labeling, AECC_DISP_REP_PIPE_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_pipe_profile_labeling, AECC_DISP_REP_PIPE_PROFILE_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_pipe_section_labeling, AECC_DISP_REP_PIPE_SECTION_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_pipe_table, AECC_DISP_REP_PIPE_TABLE)
+dwg_get_OBJECT (obj_aecc_disp_rep_point_ent, AECC_DISP_REP_POINT_ENT)
+dwg_get_OBJECT (obj_aecc_disp_rep_point_group, AECC_DISP_REP_POINT_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_point_table, AECC_DISP_REP_POINT_TABLE)
+dwg_get_OBJECT (obj_aecc_disp_rep_pressurepipenetwork, AECC_DISP_REP_PRESSUREPIPENETWORK)
+dwg_get_OBJECT (obj_aecc_disp_rep_pressure_part_table, AECC_DISP_REP_PRESSURE_PART_TABLE)
+dwg_get_OBJECT (obj_aecc_disp_rep_pressure_pipe, AECC_DISP_REP_PRESSURE_PIPE)
+dwg_get_OBJECT (obj_aecc_disp_rep_pressure_pipe_csv, AECC_DISP_REP_PRESSURE_PIPE_CSV)
+dwg_get_OBJECT (obj_aecc_disp_rep_pressure_pipe_labeling, AECC_DISP_REP_PRESSURE_PIPE_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_pressure_pipe_profile_labeling, AECC_DISP_REP_PRESSURE_PIPE_PROFILE_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_pressure_pipe_section_labeling, AECC_DISP_REP_PRESSURE_PIPE_SECTION_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_profile, AECC_DISP_REP_PROFILE)
+dwg_get_OBJECT (obj_aecc_disp_rep_profiledata_band_label_group, AECC_DISP_REP_PROFILEDATA_BAND_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_profile_crossing, AECC_DISP_REP_PROFILE_CROSSING)
+dwg_get_OBJECT (obj_aecc_disp_rep_profile_crossing_label, AECC_DISP_REP_PROFILE_CROSSING_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_profile_projection, AECC_DISP_REP_PROFILE_PROJECTION)
+dwg_get_OBJECT (obj_aecc_disp_rep_profile_projection_label, AECC_DISP_REP_PROFILE_PROJECTION_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_profile_view, AECC_DISP_REP_PROFILE_VIEW)
+dwg_get_OBJECT (obj_aecc_disp_rep_profile_view_depth_label, AECC_DISP_REP_PROFILE_VIEW_DEPTH_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_quantity_takeoff_aggregate_earthwork_table, AECC_DISP_REP_QUANTITY_TAKEOFF_AGGREGATE_EARTHWORK_TABLE)
+dwg_get_OBJECT (obj_aecc_disp_rep_rehab_warning_marker, AECC_DISP_REP_REHAB_WARNING_MARKER)
+dwg_get_OBJECT (obj_aecc_disp_rep_right_of_way, AECC_DISP_REP_RIGHT_OF_WAY)
+dwg_get_OBJECT (obj_aecc_disp_rep_sampleline_labeling, AECC_DISP_REP_SAMPLELINE_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_sample_line, AECC_DISP_REP_SAMPLE_LINE)
+dwg_get_OBJECT (obj_aecc_disp_rep_sample_line_group, AECC_DISP_REP_SAMPLE_LINE_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_section, AECC_DISP_REP_SECTION)
+dwg_get_OBJECT (obj_aecc_disp_rep_sectionaldata_band_label_group, AECC_DISP_REP_SECTIONALDATA_BAND_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_sectiondata_band_label_group, AECC_DISP_REP_SECTIONDATA_BAND_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_sectionsegment_band_label_group, AECC_DISP_REP_SECTIONSEGMENT_BAND_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_section_corridor, AECC_DISP_REP_SECTION_CORRIDOR)
+dwg_get_OBJECT (obj_aecc_disp_rep_section_corridor_point_label_group, AECC_DISP_REP_SECTION_CORRIDOR_POINT_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_section_crossing_label, AECC_DISP_REP_SECTION_CROSSING_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_section_gradebreak_label_group, AECC_DISP_REP_SECTION_GRADEBREAK_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_section_minor_offset_label_group, AECC_DISP_REP_SECTION_MINOR_OFFSET_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_section_offset_label_group, AECC_DISP_REP_SECTION_OFFSET_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_section_pipenetwork, AECC_DISP_REP_SECTION_PIPENETWORK)
+dwg_get_OBJECT (obj_aecc_disp_rep_section_pressurepipenetwork, AECC_DISP_REP_SECTION_PRESSUREPIPENETWORK)
+dwg_get_OBJECT (obj_aecc_disp_rep_section_projection, AECC_DISP_REP_SECTION_PROJECTION)
+dwg_get_OBJECT (obj_aecc_disp_rep_section_projection_label, AECC_DISP_REP_SECTION_PROJECTION_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_section_segment_label_group, AECC_DISP_REP_SECTION_SEGMENT_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_section_view, AECC_DISP_REP_SECTION_VIEW)
+dwg_get_OBJECT (obj_aecc_disp_rep_section_view_depth_label, AECC_DISP_REP_SECTION_VIEW_DEPTH_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_section_view_quantity_takeoff_table, AECC_DISP_REP_SECTION_VIEW_QUANTITY_TAKEOFF_TABLE)
+dwg_get_OBJECT (obj_aecc_disp_rep_sheet, AECC_DISP_REP_SHEET)
+dwg_get_OBJECT (obj_aecc_disp_rep_spanning_pipe_labeling, AECC_DISP_REP_SPANNING_PIPE_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_spanning_pipe_profile_labeling, AECC_DISP_REP_SPANNING_PIPE_PROFILE_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_station_elev_label, AECC_DISP_REP_STATION_ELEV_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_structure, AECC_DISP_REP_STRUCTURE)
+dwg_get_OBJECT (obj_aecc_disp_rep_structure_csv, AECC_DISP_REP_STRUCTURE_CSV)
+dwg_get_OBJECT (obj_aecc_disp_rep_structure_labeling, AECC_DISP_REP_STRUCTURE_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_structure_profile_labeling, AECC_DISP_REP_STRUCTURE_PROFILE_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_structure_section_labeling, AECC_DISP_REP_STRUCTURE_SECTION_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_subassembly, AECC_DISP_REP_SUBASSEMBLY)
+dwg_get_OBJECT (obj_aecc_disp_rep_superelevation_band_label_group, AECC_DISP_REP_SUPERELEVATION_BAND_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_superelevation_diagram_view, AECC_DISP_REP_SUPERELEVATION_DIAGRAM_VIEW)
+dwg_get_OBJECT (obj_aecc_disp_rep_surface_contour_label_group, AECC_DISP_REP_SURFACE_CONTOUR_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_surface_elevation_label, AECC_DISP_REP_SURFACE_ELEVATION_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_surface_slope_label, AECC_DISP_REP_SURFACE_SLOPE_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_survey_figure_label_group, AECC_DISP_REP_SURVEY_FIGURE_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_svfigure, AECC_DISP_REP_SVFIGURE)
+dwg_get_OBJECT (obj_aecc_disp_rep_svfigure_csv, AECC_DISP_REP_SVFIGURE_CSV)
+dwg_get_OBJECT (obj_aecc_disp_rep_svfigure_profile, AECC_DISP_REP_SVFIGURE_PROFILE)
+dwg_get_OBJECT (obj_aecc_disp_rep_svfigure_section, AECC_DISP_REP_SVFIGURE_SECTION)
+dwg_get_OBJECT (obj_aecc_disp_rep_svfigure_segment_label, AECC_DISP_REP_SVFIGURE_SEGMENT_LABEL)
+dwg_get_OBJECT (obj_aecc_disp_rep_svnetwork, AECC_DISP_REP_SVNETWORK)
+dwg_get_OBJECT (obj_aecc_disp_rep_tangent_intersection_table, AECC_DISP_REP_TANGENT_INTERSECTION_TABLE)
+dwg_get_OBJECT (obj_aecc_disp_rep_tin_surface, AECC_DISP_REP_TIN_SURFACE)
+dwg_get_OBJECT (obj_aecc_disp_rep_tin_surface_csv, AECC_DISP_REP_TIN_SURFACE_CSV)
+dwg_get_OBJECT (obj_aecc_disp_rep_valignment_crestcurve_label_group, AECC_DISP_REP_VALIGNMENT_CRESTCURVE_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_valignment_csv, AECC_DISP_REP_VALIGNMENT_CSV)
+dwg_get_OBJECT (obj_aecc_disp_rep_valignment_hageompt_label_group, AECC_DISP_REP_VALIGNMENT_HAGEOMPT_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_valignment_line_label_group, AECC_DISP_REP_VALIGNMENT_LINE_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_valignment_minor_station_label_group, AECC_DISP_REP_VALIGNMENT_MINOR_STATION_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_valignment_pvi_label_group, AECC_DISP_REP_VALIGNMENT_PVI_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_valignment_sagcurve_label_group, AECC_DISP_REP_VALIGNMENT_SAGCURVE_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_valignment_station_label_group, AECC_DISP_REP_VALIGNMENT_STATION_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_verticalgeometry_band_label_group, AECC_DISP_REP_VERTICALGEOMETRY_BAND_LABEL_GROUP)
+dwg_get_OBJECT (obj_aecc_disp_rep_viewframe_labeling, AECC_DISP_REP_VIEWFRAME_LABELING)
+dwg_get_OBJECT (obj_aecc_disp_rep_view_frame, AECC_DISP_REP_VIEW_FRAME)
+dwg_get_OBJECT (obj_aecc_featureline_style, AECC_FEATURELINE_STYLE)
+dwg_get_OBJECT (obj_aecc_feature_style, AECC_FEATURE_STYLE)
+dwg_get_OBJECT (obj_aecc_fitting_style, AECC_FITTING_STYLE)
+dwg_get_OBJECT (obj_aecc_format_manager_object, AECC_FORMAT_MANAGER_OBJECT)
+dwg_get_OBJECT (obj_aecc_gradeview, AECC_GRADEVIEW)
+dwg_get_OBJECT (obj_aecc_grading_criteria, AECC_GRADING_CRITERIA)
+dwg_get_OBJECT (obj_aecc_grading_criteria_set, AECC_GRADING_CRITERIA_SET)
+dwg_get_OBJECT (obj_aecc_grading_group, AECC_GRADING_GROUP)
+dwg_get_OBJECT (obj_aecc_grading_style, AECC_GRADING_STYLE)
+dwg_get_OBJECT (obj_aecc_import_storm_sewer_defaults, AECC_IMPORT_STORM_SEWER_DEFAULTS)
+dwg_get_OBJECT (obj_aecc_interference_style, AECC_INTERFERENCE_STYLE)
+dwg_get_OBJECT (obj_aecc_intersection_style, AECC_INTERSECTION_STYLE)
+dwg_get_OBJECT (obj_aecc_label_node, AECC_LABEL_NODE)
+dwg_get_OBJECT (obj_aecc_label_radial_line_style, AECC_LABEL_RADIAL_LINE_STYLE)
+dwg_get_OBJECT (obj_aecc_label_text_iterator_curve_or_spiral_style, AECC_LABEL_TEXT_ITERATOR_CURVE_OR_SPIRAL_STYLE)
+dwg_get_OBJECT (obj_aecc_label_text_iterator_style, AECC_LABEL_TEXT_ITERATOR_STYLE)
+dwg_get_OBJECT (obj_aecc_label_vector_arrow_style, AECC_LABEL_VECTOR_ARROW_STYLE)
+dwg_get_OBJECT (obj_aecc_legend_table_style, AECC_LEGEND_TABLE_STYLE)
+dwg_get_OBJECT (obj_aecc_mass_haul_line_style, AECC_MASS_HAUL_LINE_STYLE)
+dwg_get_OBJECT (obj_aecc_mass_haul_view_style, AECC_MASS_HAUL_VIEW_STYLE)
+dwg_get_OBJECT (obj_aecc_matchline_style, AECC_MATCHLINE_STYLE)
+dwg_get_OBJECT (obj_aecc_material_style, AECC_MATERIAL_STYLE)
+dwg_get_OBJECT (obj_aecc_network_part_catalog_def_node, AECC_NETWORK_PART_CATALOG_DEF_NODE)
+dwg_get_OBJECT (obj_aecc_network_part_family_item, AECC_NETWORK_PART_FAMILY_ITEM)
+dwg_get_OBJECT (obj_aecc_network_part_list, AECC_NETWORK_PART_LIST)
+dwg_get_OBJECT (obj_aecc_network_rule, AECC_NETWORK_RULE)
+dwg_get_OBJECT (obj_aecc_parcel_node, AECC_PARCEL_NODE)
+dwg_get_OBJECT (obj_aecc_parcel_style, AECC_PARCEL_STYLE)
+dwg_get_OBJECT (obj_aecc_part_property_mappings, AECC_PART_PROPERTY_MAPPINGS)
+dwg_get_OBJECT (obj_aecc_part_size_filter, AECC_PART_SIZE_FILTER)
+dwg_get_OBJECT (obj_aecc_pipe_rules, AECC_PIPE_RULES)
+dwg_get_OBJECT (obj_aecc_pipe_style, AECC_PIPE_STYLE)
+dwg_get_OBJECT (obj_aecc_pipe_style_extension, AECC_PIPE_STYLE_EXTENSION)
+dwg_get_OBJECT (obj_aecc_pointcloud_style, AECC_POINTCLOUD_STYLE)
+dwg_get_OBJECT (obj_aecc_pointview, AECC_POINTVIEW)
+dwg_get_OBJECT (obj_aecc_point_style, AECC_POINT_STYLE)
+dwg_get_OBJECT (obj_aecc_pressure_part_list, AECC_PRESSURE_PART_LIST)
+dwg_get_OBJECT (obj_aecc_pressure_pipe_style, AECC_PRESSURE_PIPE_STYLE)
+dwg_get_OBJECT (obj_aecc_profilesectionentity_style, AECC_PROFILESECTIONENTITY_STYLE)
+dwg_get_OBJECT (obj_aecc_profile_design_check_set, AECC_PROFILE_DESIGN_CHECK_SET)
+dwg_get_OBJECT (obj_aecc_profile_label_set, AECC_PROFILE_LABEL_SET)
+dwg_get_OBJECT (obj_aecc_profile_style, AECC_PROFILE_STYLE)
+dwg_get_OBJECT (obj_aecc_profile_view_band_style_set, AECC_PROFILE_VIEW_BAND_STYLE_SET)
+dwg_get_OBJECT (obj_aecc_profile_view_cant_band_style, AECC_PROFILE_VIEW_CANT_BAND_STYLE)
+dwg_get_OBJECT (obj_aecc_profile_view_data_band_style, AECC_PROFILE_VIEW_DATA_BAND_STYLE)
+dwg_get_OBJECT (obj_aecc_profile_view_horizontal_geometry_band_style, AECC_PROFILE_VIEW_HORIZONTAL_GEOMETRY_BAND_STYLE)
+dwg_get_OBJECT (obj_aecc_profile_view_pipe_network_band_style, AECC_PROFILE_VIEW_PIPE_NETWORK_BAND_STYLE)
+dwg_get_OBJECT (obj_aecc_profile_view_pressure_network_band_style, AECC_PROFILE_VIEW_PRESSURE_NETWORK_BAND_STYLE)
+dwg_get_OBJECT (obj_aecc_profile_view_sectional_data_band_style, AECC_PROFILE_VIEW_SECTIONAL_DATA_BAND_STYLE)
+dwg_get_OBJECT (obj_aecc_profile_view_style, AECC_PROFILE_VIEW_STYLE)
+dwg_get_OBJECT (obj_aecc_profile_view_superelevation_diagram_band_style, AECC_PROFILE_VIEW_SUPERELEVATION_DIAGRAM_BAND_STYLE)
+dwg_get_OBJECT (obj_aecc_profile_view_vertical_geometry_band_style, AECC_PROFILE_VIEW_VERTICAL_GEOMETRY_BAND_STYLE)
+dwg_get_OBJECT (obj_aecc_quantity_takeoff_criteria, AECC_QUANTITY_TAKEOFF_CRITERIA)
+dwg_get_OBJECT (obj_aecc_roadwaylink_style, AECC_ROADWAYLINK_STYLE)
+dwg_get_OBJECT (obj_aecc_roadwaymarker_style, AECC_ROADWAYMARKER_STYLE)
+dwg_get_OBJECT (obj_aecc_roadwayshape_style, AECC_ROADWAYSHAPE_STYLE)
+dwg_get_OBJECT (obj_aecc_roadway_style_set, AECC_ROADWAY_STYLE_SET)
+dwg_get_OBJECT (obj_aecc_root_settings_node, AECC_ROOT_SETTINGS_NODE)
+dwg_get_OBJECT (obj_aecc_sample_line_group_style, AECC_SAMPLE_LINE_GROUP_STYLE)
+dwg_get_OBJECT (obj_aecc_sample_line_style, AECC_SAMPLE_LINE_STYLE)
+dwg_get_OBJECT (obj_aecc_section_label_set, AECC_SECTION_LABEL_SET)
+dwg_get_OBJECT (obj_aecc_section_style, AECC_SECTION_STYLE)
+dwg_get_OBJECT (obj_aecc_section_view_band_style_set, AECC_SECTION_VIEW_BAND_STYLE_SET)
+dwg_get_OBJECT (obj_aecc_section_view_data_band_style, AECC_SECTION_VIEW_DATA_BAND_STYLE)
+dwg_get_OBJECT (obj_aecc_section_view_road_surface_band_style, AECC_SECTION_VIEW_ROAD_SURFACE_BAND_STYLE)
+dwg_get_OBJECT (obj_aecc_section_view_style, AECC_SECTION_VIEW_STYLE)
+dwg_get_OBJECT (obj_aecc_settings_node, AECC_SETTINGS_NODE)
+dwg_get_OBJECT (obj_aecc_sheet_style, AECC_SHEET_STYLE)
+dwg_get_OBJECT (obj_aecc_slope_pattern_style, AECC_SLOPE_PATTERN_STYLE)
+dwg_get_OBJECT (obj_aecc_station_format_style, AECC_STATION_FORMAT_STYLE)
+dwg_get_OBJECT (obj_aecc_structure_rules, AECC_STRUCTURE_RULES)
+dwg_get_OBJECT (obj_aecc_stucture_style, AECC_STUCTURE_STYLE)
+dwg_get_OBJECT (obj_aecc_superelevation_diagram_view_style, AECC_SUPERELEVATION_DIAGRAM_VIEW_STYLE)
+dwg_get_OBJECT (obj_aecc_surface_style, AECC_SURFACE_STYLE)
+dwg_get_OBJECT (obj_aecc_svfigure_style, AECC_SVFIGURE_STYLE)
+dwg_get_OBJECT (obj_aecc_svnetwork_style, AECC_SVNETWORK_STYLE)
+dwg_get_OBJECT (obj_aecc_table_style, AECC_TABLE_STYLE)
+dwg_get_OBJECT (obj_aecc_tag_manager, AECC_TAG_MANAGER)
+dwg_get_OBJECT (obj_aecc_tree_node, AECC_TREE_NODE)
+dwg_get_OBJECT (obj_aecc_user_defined_attribute_classification, AECC_USER_DEFINED_ATTRIBUTE_CLASSIFICATION)
+dwg_get_OBJECT (obj_aecc_valignment_style_extension, AECC_VALIGNMENT_STYLE_EXTENSION)
+dwg_get_OBJECT (obj_aecc_view_frame_style, AECC_VIEW_FRAME_STYLE)
+dwg_get_OBJECT (obj_aecs_disp_props_member, AECS_DISP_PROPS_MEMBER)
+dwg_get_OBJECT (obj_aecs_disp_props_member_logical, AECS_DISP_PROPS_MEMBER_LOGICAL)
+dwg_get_OBJECT (obj_aecs_disp_props_member_plan, AECS_DISP_PROPS_MEMBER_PLAN)
+dwg_get_OBJECT (obj_aecs_disp_props_member_plan_sketch, AECS_DISP_PROPS_MEMBER_PLAN_SKETCH)
+dwg_get_OBJECT (obj_aecs_disp_props_member_projected, AECS_DISP_PROPS_MEMBER_PROJECTED)
+dwg_get_OBJECT (obj_aecs_disp_rep_member_elevation_design, AECS_DISP_REP_MEMBER_ELEVATION_DESIGN)
+dwg_get_OBJECT (obj_aecs_disp_rep_member_elevation_detail, AECS_DISP_REP_MEMBER_ELEVATION_DETAIL)
+dwg_get_OBJECT (obj_aecs_disp_rep_member_logical, AECS_DISP_REP_MEMBER_LOGICAL)
+dwg_get_OBJECT (obj_aecs_disp_rep_member_model_design, AECS_DISP_REP_MEMBER_MODEL_DESIGN)
+dwg_get_OBJECT (obj_aecs_disp_rep_member_model_detail, AECS_DISP_REP_MEMBER_MODEL_DETAIL)
+dwg_get_OBJECT (obj_aecs_disp_rep_member_plan_design, AECS_DISP_REP_MEMBER_PLAN_DESIGN)
+dwg_get_OBJECT (obj_aecs_disp_rep_member_plan_detail, AECS_DISP_REP_MEMBER_PLAN_DETAIL)
+dwg_get_OBJECT (obj_aecs_disp_rep_member_plan_sketch, AECS_DISP_REP_MEMBER_PLAN_SKETCH)
+dwg_get_OBJECT (obj_aecs_member_node_shape, AECS_MEMBER_NODE_SHAPE)
+dwg_get_OBJECT (obj_aecs_member_style, AECS_MEMBER_STYLE)
+dwg_get_OBJECT (obj_aec_2dsection_style, AEC_2DSECTION_STYLE)
+dwg_get_OBJECT (obj_aec_aecdbareagroupstyle, AEC_AECDBAREAGROUPSTYLE)
+dwg_get_OBJECT (obj_aec_aecdbareaproposalnames, AEC_AECDBAREAPROPOSALNAMES)
+dwg_get_OBJECT (obj_aec_aecdbareastyle, AEC_AECDBAREASTYLE)
+dwg_get_OBJECT (obj_aec_aecdbdispreparea100, AEC_AECDBDISPREPAREA100)
+dwg_get_OBJECT (obj_aec_aecdbdispreparea50, AEC_AECDBDISPREPAREA50)
+dwg_get_OBJECT (obj_aec_aecdbdisprepareagroup100, AEC_AECDBDISPREPAREAGROUP100)
+dwg_get_OBJECT (obj_aec_aecdbdisprepareagroup50, AEC_AECDBDISPREPAREAGROUP50)
+dwg_get_OBJECT (obj_aec_aecdbdisprepbdgelevlineplan100, AEC_AECDBDISPREPBDGELEVLINEPLAN100)
+dwg_get_OBJECT (obj_aec_aecdbdisprepbdgelevlineplan50, AEC_AECDBDISPREPBDGELEVLINEPLAN50)
+dwg_get_OBJECT (obj_aec_aecdbdisprepbdgsectionlineplan100, AEC_AECDBDISPREPBDGSECTIONLINEPLAN100)
+dwg_get_OBJECT (obj_aec_aecdbdisprepbdgsectionlineplan50, AEC_AECDBDISPREPBDGSECTIONLINEPLAN50)
+dwg_get_OBJECT (obj_aec_aecdbdisprepceilinggridplan100, AEC_AECDBDISPREPCEILINGGRIDPLAN100)
+dwg_get_OBJECT (obj_aec_aecdbdisprepceilinggridplan50, AEC_AECDBDISPREPCEILINGGRIDPLAN50)
+dwg_get_OBJECT (obj_aec_aecdbdisprepcolumngridplan100, AEC_AECDBDISPREPCOLUMNGRIDPLAN100)
+dwg_get_OBJECT (obj_aec_aecdbdisprepcolumngridplan50, AEC_AECDBDISPREPCOLUMNGRIDPLAN50)
+dwg_get_OBJECT (obj_aec_aecdbdisprepcurtainwalllayoutplan100, AEC_AECDBDISPREPCURTAINWALLLAYOUTPLAN100)
+dwg_get_OBJECT (obj_aec_aecdbdisprepcurtainwalllayoutplan50, AEC_AECDBDISPREPCURTAINWALLLAYOUTPLAN50)
+dwg_get_OBJECT (obj_aec_aecdbdisprepcurtainwalllayoutxsection, AEC_AECDBDISPREPCURTAINWALLLAYOUTXSECTION)
+dwg_get_OBJECT (obj_aec_aecdbdisprepcurtainwallunitplan100, AEC_AECDBDISPREPCURTAINWALLUNITPLAN100)
+dwg_get_OBJECT (obj_aec_aecdbdisprepcurtainwallunitplan50, AEC_AECDBDISPREPCURTAINWALLUNITPLAN50)
+dwg_get_OBJECT (obj_aec_aecdbdisprepcurtainwallunitxsection, AEC_AECDBDISPREPCURTAINWALLUNITXSECTION)
+dwg_get_OBJECT (obj_aec_aecdbdisprepdoorxsection, AEC_AECDBDISPREPDOORXSECTION)
+dwg_get_OBJECT (obj_aec_aecdbdisprepmasselemxsection, AEC_AECDBDISPREPMASSELEMXSECTION)
+dwg_get_OBJECT (obj_aec_aecdbdisprepmemberxsection, AEC_AECDBDISPREPMEMBERXSECTION)
+dwg_get_OBJECT (obj_aec_aecdbdisprepmvblockrefplan100, AEC_AECDBDISPREPMVBLOCKREFPLAN100)
+dwg_get_OBJECT (obj_aec_aecdbdisprepmvblockrefplan50, AEC_AECDBDISPREPMVBLOCKREFPLAN50)
+dwg_get_OBJECT (obj_aec_aecdbdispreproofplan100, AEC_AECDBDISPREPROOFPLAN100)
+dwg_get_OBJECT (obj_aec_aecdbdispreproofplan50, AEC_AECDBDISPREPROOFPLAN50)
+dwg_get_OBJECT (obj_aec_aecdbdispreproofslabplan100, AEC_AECDBDISPREPROOFSLABPLAN100)
+dwg_get_OBJECT (obj_aec_aecdbdispreproofslabplan50, AEC_AECDBDISPREPROOFSLABPLAN50)
+dwg_get_OBJECT (obj_aec_aecdbdispreproofslabxsection, AEC_AECDBDISPREPROOFSLABXSECTION)
+dwg_get_OBJECT (obj_aec_aecdbdispreproofxsection, AEC_AECDBDISPREPROOFXSECTION)
+dwg_get_OBJECT (obj_aec_aecdbdisprepslabplan100, AEC_AECDBDISPREPSLABPLAN100)
+dwg_get_OBJECT (obj_aec_aecdbdisprepslabplan50, AEC_AECDBDISPREPSLABPLAN50)
+dwg_get_OBJECT (obj_aec_aecdbdisprepslabxsection, AEC_AECDBDISPREPSLABXSECTION)
+dwg_get_OBJECT (obj_aec_aecdbdisprepspaceboundaryplan100, AEC_AECDBDISPREPSPACEBOUNDARYPLAN100)
+dwg_get_OBJECT (obj_aec_aecdbdisprepspaceboundaryplan50, AEC_AECDBDISPREPSPACEBOUNDARYPLAN50)
+dwg_get_OBJECT (obj_aec_aecdbdisprepspaceboundaryxsection, AEC_AECDBDISPREPSPACEBOUNDARYXSECTION)
+dwg_get_OBJECT (obj_aec_aecdbdisprepspaceplan100, AEC_AECDBDISPREPSPACEPLAN100)
+dwg_get_OBJECT (obj_aec_aecdbdisprepspaceplan50, AEC_AECDBDISPREPSPACEPLAN50)
+dwg_get_OBJECT (obj_aec_aecdbdisprepspacexsection, AEC_AECDBDISPREPSPACEXSECTION)
+dwg_get_OBJECT (obj_aec_aecdbdisprepwallplan100, AEC_AECDBDISPREPWALLPLAN100)
+dwg_get_OBJECT (obj_aec_aecdbdisprepwallplan50, AEC_AECDBDISPREPWALLPLAN50)
+dwg_get_OBJECT (obj_aec_aecdbdisprepwindowassemblyplan100, AEC_AECDBDISPREPWINDOWASSEMBLYPLAN100)
+dwg_get_OBJECT (obj_aec_aecdbdisprepwindowassemblyplan50, AEC_AECDBDISPREPWINDOWASSEMBLYPLAN50)
+dwg_get_OBJECT (obj_aec_aecdbdisprepwindowassemblyxsection, AEC_AECDBDISPREPWINDOWASSEMBLYXSECTION)
+dwg_get_OBJECT (obj_aec_aecdbdisprepwindowxsection, AEC_AECDBDISPREPWINDOWXSECTION)
+dwg_get_OBJECT (obj_aec_aecdbdisprepzone100, AEC_AECDBDISPREPZONE100)
+dwg_get_OBJECT (obj_aec_aecdbdisprepzone50, AEC_AECDBDISPREPZONE50)
+dwg_get_OBJECT (obj_aec_aecdbzonedef, AEC_AECDBZONEDEF)
+dwg_get_OBJECT (obj_aec_aecdbzonestyle, AEC_AECDBZONESTYLE)
+dwg_get_OBJECT (obj_aec_anchor_openingbase_to_wall, AEC_ANCHOR_OPENINGBASE_TO_WALL)
+dwg_get_OBJECT (obj_aec_classification_def, AEC_CLASSIFICATION_DEF)
+dwg_get_OBJECT (obj_aec_classification_system_def, AEC_CLASSIFICATION_SYSTEM_DEF)
+dwg_get_OBJECT (obj_aec_cleanup_group_def, AEC_CLEANUP_GROUP_DEF)
+dwg_get_OBJECT (obj_aec_curtain_wall_layout_style, AEC_CURTAIN_WALL_LAYOUT_STYLE)
+dwg_get_OBJECT (obj_aec_curtain_wall_unit_style, AEC_CURTAIN_WALL_UNIT_STYLE)
+dwg_get_OBJECT (obj_aec_cvsectionview, AEC_CVSECTIONVIEW)
+dwg_get_OBJECT (obj_aec_db_disp_rep_dim_group_plan, AEC_DB_DISP_REP_DIM_GROUP_PLAN)
+dwg_get_OBJECT (obj_aec_db_disp_rep_dim_group_plan100, AEC_DB_DISP_REP_DIM_GROUP_PLAN100)
+dwg_get_OBJECT (obj_aec_db_disp_rep_dim_group_plan50, AEC_DB_DISP_REP_DIM_GROUP_PLAN50)
+dwg_get_OBJECT (obj_aec_dc_content, AEC_DC_CONTENT)
+dwg_get_OBJECT (obj_aec_dim_style, AEC_DIM_STYLE)
+dwg_get_OBJECT (obj_aec_displaytheme_style, AEC_DISPLAYTHEME_STYLE)
+dwg_get_OBJECT (obj_aec_disprepaecdbdisprepmasselemplan100, AEC_DISPREPAECDBDISPREPMASSELEMPLAN100)
+dwg_get_OBJECT (obj_aec_disprepaecdbdisprepmasselemplan50, AEC_DISPREPAECDBDISPREPMASSELEMPLAN50)
+dwg_get_OBJECT (obj_aec_disprepaecdbdisprepmassgroupplan100, AEC_DISPREPAECDBDISPREPMASSGROUPPLAN100)
+dwg_get_OBJECT (obj_aec_disprepaecdbdisprepmassgroupplan50, AEC_DISPREPAECDBDISPREPMASSGROUPPLAN50)
+dwg_get_OBJECT (obj_aec_disprepaecdbdisprepopeningplan100, AEC_DISPREPAECDBDISPREPOPENINGPLAN100)
+dwg_get_OBJECT (obj_aec_disprepaecdbdisprepopeningplan50, AEC_DISPREPAECDBDISPREPOPENINGPLAN50)
+dwg_get_OBJECT (obj_aec_disprepaecdbdisprepopeningplanreflected, AEC_DISPREPAECDBDISPREPOPENINGPLANREFLECTED)
+dwg_get_OBJECT (obj_aec_disprepaecdbdisprepopeningsillplan, AEC_DISPREPAECDBDISPREPOPENINGSILLPLAN)
+dwg_get_OBJECT (obj_aec_disprepmassgroupxsection, AEC_DISPREPMASSGROUPXSECTION)
+dwg_get_OBJECT (obj_aec_dispreprailingxsection, AEC_DISPREPRAILINGXSECTION)
+dwg_get_OBJECT (obj_aec_disprepstairxsection, AEC_DISPREPSTAIRXSECTION)
+dwg_get_OBJECT (obj_aec_disprepwallxsection, AEC_DISPREPWALLXSECTION)
+dwg_get_OBJECT (obj_aec_dispropsmasselemplancommon, AEC_DISPROPSMASSELEMPLANCOMMON)
+dwg_get_OBJECT (obj_aec_dispropsmassgroupplancommon, AEC_DISPROPSMASSGROUPPLANCOMMON)
+dwg_get_OBJECT (obj_aec_dispropsopeningplancommon, AEC_DISPROPSOPENINGPLANCOMMON)
+dwg_get_OBJECT (obj_aec_dispropsopeningplancommonhatched, AEC_DISPROPSOPENINGPLANCOMMONHATCHED)
+dwg_get_OBJECT (obj_aec_dispropsopeningsillplan, AEC_DISPROPSOPENINGSILLPLAN)
+dwg_get_OBJECT (obj_aec_dispropsxsectioncommon, AEC_DISPROPSXSECTIONCOMMON)
+dwg_get_OBJECT (obj_aec_dispropsxsectionwall, AEC_DISPROPSXSECTIONWALL)
+dwg_get_OBJECT (obj_aec_disp_props_2d_section, AEC_DISP_PROPS_2D_SECTION)
+dwg_get_OBJECT (obj_aec_disp_props_area, AEC_DISP_PROPS_AREA)
+dwg_get_OBJECT (obj_aec_disp_props_areagroup, AEC_DISP_PROPS_AREAGROUP)
+dwg_get_OBJECT (obj_aec_disp_props_area_decomposed, AEC_DISP_PROPS_AREA_DECOMPOSED)
+dwg_get_OBJECT (obj_aec_disp_props_camera, AEC_DISP_PROPS_CAMERA)
+dwg_get_OBJECT (obj_aec_disp_props_clip_volume, AEC_DISP_PROPS_CLIP_VOLUME)
+dwg_get_OBJECT (obj_aec_disp_props_clip_volume_result, AEC_DISP_PROPS_CLIP_VOLUME_RESULT)
+dwg_get_OBJECT (obj_aec_disp_props_dim, AEC_DISP_PROPS_DIM)
+dwg_get_OBJECT (obj_aec_disp_props_displaytheme, AEC_DISP_PROPS_DISPLAYTHEME)
+dwg_get_OBJECT (obj_aec_disp_props_door, AEC_DISP_PROPS_DOOR)
+dwg_get_OBJECT (obj_aec_disp_props_door_nominal, AEC_DISP_PROPS_DOOR_NOMINAL)
+dwg_get_OBJECT (obj_aec_disp_props_door_plan_100, AEC_DISP_PROPS_DOOR_PLAN_100)
+dwg_get_OBJECT (obj_aec_disp_props_door_plan_50, AEC_DISP_PROPS_DOOR_PLAN_50)
+dwg_get_OBJECT (obj_aec_disp_props_door_threshold_plan, AEC_DISP_PROPS_DOOR_THRESHOLD_PLAN)
+dwg_get_OBJECT (obj_aec_disp_props_door_threshold_symbol_plan, AEC_DISP_PROPS_DOOR_THRESHOLD_SYMBOL_PLAN)
+dwg_get_OBJECT (obj_aec_disp_props_editinplaceprofile_model, AEC_DISP_PROPS_EDITINPLACEPROFILE_MODEL)
+dwg_get_OBJECT (obj_aec_disp_props_ent, AEC_DISP_PROPS_ENT)
+dwg_get_OBJECT (obj_aec_disp_props_ent_ref, AEC_DISP_PROPS_ENT_REF)
+dwg_get_OBJECT (obj_aec_disp_props_grid_assembly_model, AEC_DISP_PROPS_GRID_ASSEMBLY_MODEL)
+dwg_get_OBJECT (obj_aec_disp_props_grid_assembly_plan, AEC_DISP_PROPS_GRID_ASSEMBLY_PLAN)
+dwg_get_OBJECT (obj_aec_disp_props_layout_curve, AEC_DISP_PROPS_LAYOUT_CURVE)
+dwg_get_OBJECT (obj_aec_disp_props_layout_grid2d, AEC_DISP_PROPS_LAYOUT_GRID2D)
+dwg_get_OBJECT (obj_aec_disp_props_layout_grid3d, AEC_DISP_PROPS_LAYOUT_GRID3D)
+dwg_get_OBJECT (obj_aec_disp_props_maskblock, AEC_DISP_PROPS_MASKBLOCK)
+dwg_get_OBJECT (obj_aec_disp_props_mass_elem_model, AEC_DISP_PROPS_MASS_ELEM_MODEL)
+dwg_get_OBJECT (obj_aec_disp_props_mass_group, AEC_DISP_PROPS_MASS_GROUP)
+dwg_get_OBJECT (obj_aec_disp_props_material, AEC_DISP_PROPS_MATERIAL)
+dwg_get_OBJECT (obj_aec_disp_props_opening, AEC_DISP_PROPS_OPENING)
+dwg_get_OBJECT (obj_aec_disp_props_polygon_model, AEC_DISP_PROPS_POLYGON_MODEL)
+dwg_get_OBJECT (obj_aec_disp_props_polygon_truecolour, AEC_DISP_PROPS_POLYGON_TRUECOLOUR)
+dwg_get_OBJECT (obj_aec_disp_props_railing_model, AEC_DISP_PROPS_RAILING_MODEL)
+dwg_get_OBJECT (obj_aec_disp_props_railing_plan, AEC_DISP_PROPS_RAILING_PLAN)
+dwg_get_OBJECT (obj_aec_disp_props_roof, AEC_DISP_PROPS_ROOF)
+dwg_get_OBJECT (obj_aec_disp_props_roofslab, AEC_DISP_PROPS_ROOFSLAB)
+dwg_get_OBJECT (obj_aec_disp_props_roofslab_plan, AEC_DISP_PROPS_ROOFSLAB_PLAN)
+dwg_get_OBJECT (obj_aec_disp_props_schedule_table, AEC_DISP_PROPS_SCHEDULE_TABLE)
+dwg_get_OBJECT (obj_aec_disp_props_slab, AEC_DISP_PROPS_SLAB)
+dwg_get_OBJECT (obj_aec_disp_props_slab_plan, AEC_DISP_PROPS_SLAB_PLAN)
+dwg_get_OBJECT (obj_aec_disp_props_slice, AEC_DISP_PROPS_SLICE)
+dwg_get_OBJECT (obj_aec_disp_props_space_boundary, AEC_DISP_PROPS_SPACE_BOUNDARY)
+dwg_get_OBJECT (obj_aec_disp_props_space_decomposed, AEC_DISP_PROPS_SPACE_DECOMPOSED)
+dwg_get_OBJECT (obj_aec_disp_props_space_model, AEC_DISP_PROPS_SPACE_MODEL)
+dwg_get_OBJECT (obj_aec_disp_props_space_plan, AEC_DISP_PROPS_SPACE_PLAN)
+dwg_get_OBJECT (obj_aec_disp_props_stair_model, AEC_DISP_PROPS_STAIR_MODEL)
+dwg_get_OBJECT (obj_aec_disp_props_stair_plan, AEC_DISP_PROPS_STAIR_PLAN)
+dwg_get_OBJECT (obj_aec_disp_props_stair_plan_overlapping, AEC_DISP_PROPS_STAIR_PLAN_OVERLAPPING)
+dwg_get_OBJECT (obj_aec_disp_props_wall, AEC_DISP_PROPS_WALL)
+dwg_get_OBJECT (obj_aec_disp_props_wall_graph, AEC_DISP_PROPS_WALL_GRAPH)
+dwg_get_OBJECT (obj_aec_disp_props_wall_model, AEC_DISP_PROPS_WALL_MODEL)
+dwg_get_OBJECT (obj_aec_disp_props_wall_plan, AEC_DISP_PROPS_WALL_PLAN)
+dwg_get_OBJECT (obj_aec_disp_props_wall_schem, AEC_DISP_PROPS_WALL_SCHEM)
+dwg_get_OBJECT (obj_aec_disp_props_window, AEC_DISP_PROPS_WINDOW)
+dwg_get_OBJECT (obj_aec_disp_props_window_assembly_sill_plan, AEC_DISP_PROPS_WINDOW_ASSEMBLY_SILL_PLAN)
+dwg_get_OBJECT (obj_aec_disp_props_window_nominal, AEC_DISP_PROPS_WINDOW_NOMINAL)
+dwg_get_OBJECT (obj_aec_disp_props_window_plan_100, AEC_DISP_PROPS_WINDOW_PLAN_100)
+dwg_get_OBJECT (obj_aec_disp_props_window_plan_50, AEC_DISP_PROPS_WINDOW_PLAN_50)
+dwg_get_OBJECT (obj_aec_disp_props_window_sill_plan, AEC_DISP_PROPS_WINDOW_SILL_PLAN)
+dwg_get_OBJECT (obj_aec_disp_props_zone, AEC_DISP_PROPS_ZONE)
+dwg_get_OBJECT (obj_aec_disp_rep_2d_section, AEC_DISP_REP_2D_SECTION)
+dwg_get_OBJECT (obj_aec_disp_rep_anchor, AEC_DISP_REP_ANCHOR)
+dwg_get_OBJECT (obj_aec_disp_rep_anchor_bub_to_grid, AEC_DISP_REP_ANCHOR_BUB_TO_GRID)
+dwg_get_OBJECT (obj_aec_disp_rep_anchor_bub_to_grid_model, AEC_DISP_REP_ANCHOR_BUB_TO_GRID_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_anchor_bub_to_grid_rcp, AEC_DISP_REP_ANCHOR_BUB_TO_GRID_RCP)
+dwg_get_OBJECT (obj_aec_disp_rep_anchor_ent_to_node, AEC_DISP_REP_ANCHOR_ENT_TO_NODE)
+dwg_get_OBJECT (obj_aec_disp_rep_anchor_ext_tag_to_ent, AEC_DISP_REP_ANCHOR_EXT_TAG_TO_ENT)
+dwg_get_OBJECT (obj_aec_disp_rep_anchor_tag_to_ent, AEC_DISP_REP_ANCHOR_TAG_TO_ENT)
+dwg_get_OBJECT (obj_aec_disp_rep_area, AEC_DISP_REP_AREA)
+dwg_get_OBJECT (obj_aec_disp_rep_areagroup, AEC_DISP_REP_AREAGROUP)
+dwg_get_OBJECT (obj_aec_disp_rep_area_decomposed, AEC_DISP_REP_AREA_DECOMPOSED)
+dwg_get_OBJECT (obj_aec_disp_rep_bdg_elevline_model, AEC_DISP_REP_BDG_ELEVLINE_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_bdg_elevline_plan, AEC_DISP_REP_BDG_ELEVLINE_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_bdg_elevline_rcp, AEC_DISP_REP_BDG_ELEVLINE_RCP)
+dwg_get_OBJECT (obj_aec_disp_rep_bdg_sectionline_model, AEC_DISP_REP_BDG_SECTIONLINE_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_bdg_sectionline_plan, AEC_DISP_REP_BDG_SECTIONLINE_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_bdg_sectionline_rcp, AEC_DISP_REP_BDG_SECTIONLINE_RCP)
+dwg_get_OBJECT (obj_aec_disp_rep_bdg_section_model, AEC_DISP_REP_BDG_SECTION_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_bdg_section_subdiv, AEC_DISP_REP_BDG_SECTION_SUBDIV)
+dwg_get_OBJECT (obj_aec_disp_rep_camera, AEC_DISP_REP_CAMERA)
+dwg_get_OBJECT (obj_aec_disp_rep_ceiling_grid, AEC_DISP_REP_CEILING_GRID)
+dwg_get_OBJECT (obj_aec_disp_rep_ceiling_grid_model, AEC_DISP_REP_CEILING_GRID_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_ceiling_grid_rcp, AEC_DISP_REP_CEILING_GRID_RCP)
+dwg_get_OBJECT (obj_aec_disp_rep_clip_volume_model, AEC_DISP_REP_CLIP_VOLUME_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_clip_volume_plan, AEC_DISP_REP_CLIP_VOLUME_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_clip_volume_result, AEC_DISP_REP_CLIP_VOLUME_RESULT)
+dwg_get_OBJECT (obj_aec_disp_rep_clip_volume_result_subdiv, AEC_DISP_REP_CLIP_VOLUME_RESULT_SUBDIV)
+dwg_get_OBJECT (obj_aec_disp_rep_column_grid, AEC_DISP_REP_COLUMN_GRID)
+dwg_get_OBJECT (obj_aec_disp_rep_column_grid_model, AEC_DISP_REP_COLUMN_GRID_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_column_grid_rcp, AEC_DISP_REP_COLUMN_GRID_RCP)
+dwg_get_OBJECT (obj_aec_disp_rep_config, AEC_DISP_REP_CONFIG)
+dwg_get_OBJECT (obj_aec_disp_rep_curtain_wall_layout_model, AEC_DISP_REP_CURTAIN_WALL_LAYOUT_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_curtain_wall_layout_plan, AEC_DISP_REP_CURTAIN_WALL_LAYOUT_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_curtain_wall_unit_model, AEC_DISP_REP_CURTAIN_WALL_UNIT_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_curtain_wall_unit_plan, AEC_DISP_REP_CURTAIN_WALL_UNIT_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_displaytheme, AEC_DISP_REP_DISPLAYTHEME)
+dwg_get_OBJECT (obj_aec_disp_rep_door_elev, AEC_DISP_REP_DOOR_ELEV)
+dwg_get_OBJECT (obj_aec_disp_rep_door_model, AEC_DISP_REP_DOOR_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_door_nominal, AEC_DISP_REP_DOOR_NOMINAL)
+dwg_get_OBJECT (obj_aec_disp_rep_door_plan, AEC_DISP_REP_DOOR_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_door_plan_50, AEC_DISP_REP_DOOR_PLAN_50)
+dwg_get_OBJECT (obj_aec_disp_rep_door_plan_hekto, AEC_DISP_REP_DOOR_PLAN_HEKTO)
+dwg_get_OBJECT (obj_aec_disp_rep_door_rcp, AEC_DISP_REP_DOOR_RCP)
+dwg_get_OBJECT (obj_aec_disp_rep_door_threshold_plan, AEC_DISP_REP_DOOR_THRESHOLD_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_door_threshold_symbol_plan, AEC_DISP_REP_DOOR_THRESHOLD_SYMBOL_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_editinplaceprofile, AEC_DISP_REP_EDITINPLACEPROFILE)
+dwg_get_OBJECT (obj_aec_disp_rep_ent_ref, AEC_DISP_REP_ENT_REF)
+dwg_get_OBJECT (obj_aec_disp_rep_layout_curve, AEC_DISP_REP_LAYOUT_CURVE)
+dwg_get_OBJECT (obj_aec_disp_rep_layout_grid2d, AEC_DISP_REP_LAYOUT_GRID2D)
+dwg_get_OBJECT (obj_aec_disp_rep_layout_grid3d, AEC_DISP_REP_LAYOUT_GRID3D)
+dwg_get_OBJECT (obj_aec_disp_rep_maskblock_ref, AEC_DISP_REP_MASKBLOCK_REF)
+dwg_get_OBJECT (obj_aec_disp_rep_maskblock_ref_rcp, AEC_DISP_REP_MASKBLOCK_REF_RCP)
+dwg_get_OBJECT (obj_aec_disp_rep_mass_elem_model, AEC_DISP_REP_MASS_ELEM_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_mass_elem_rcp, AEC_DISP_REP_MASS_ELEM_RCP)
+dwg_get_OBJECT (obj_aec_disp_rep_mass_elem_schem, AEC_DISP_REP_MASS_ELEM_SCHEM)
+dwg_get_OBJECT (obj_aec_disp_rep_mass_group_model, AEC_DISP_REP_MASS_GROUP_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_mass_group_plan, AEC_DISP_REP_MASS_GROUP_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_mass_group_rcp, AEC_DISP_REP_MASS_GROUP_RCP)
+dwg_get_OBJECT (obj_aec_disp_rep_material, AEC_DISP_REP_MATERIAL)
+dwg_get_OBJECT (obj_aec_disp_rep_mvblock_ref, AEC_DISP_REP_MVBLOCK_REF)
+dwg_get_OBJECT (obj_aec_disp_rep_mvblock_ref_model, AEC_DISP_REP_MVBLOCK_REF_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_mvblock_ref_rcp, AEC_DISP_REP_MVBLOCK_REF_RCP)
+dwg_get_OBJECT (obj_aec_disp_rep_opening, AEC_DISP_REP_OPENING)
+dwg_get_OBJECT (obj_aec_disp_rep_opening_model, AEC_DISP_REP_OPENING_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_polygon_model, AEC_DISP_REP_POLYGON_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_polygon_truecolour, AEC_DISP_REP_POLYGON_TRUECOLOUR)
+dwg_get_OBJECT (obj_aec_disp_rep_railing_model, AEC_DISP_REP_RAILING_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_railing_plan, AEC_DISP_REP_RAILING_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_railing_plan_100, AEC_DISP_REP_RAILING_PLAN_100)
+dwg_get_OBJECT (obj_aec_disp_rep_railing_plan_50, AEC_DISP_REP_RAILING_PLAN_50)
+dwg_get_OBJECT (obj_aec_disp_rep_roofslab_model, AEC_DISP_REP_ROOFSLAB_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_roofslab_plan, AEC_DISP_REP_ROOFSLAB_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_roof_model, AEC_DISP_REP_ROOF_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_roof_plan, AEC_DISP_REP_ROOF_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_roof_rcp, AEC_DISP_REP_ROOF_RCP)
+dwg_get_OBJECT (obj_aec_disp_rep_schedule_table, AEC_DISP_REP_SCHEDULE_TABLE)
+dwg_get_OBJECT (obj_aec_disp_rep_set, AEC_DISP_REP_SET)
+dwg_get_OBJECT (obj_aec_disp_rep_slab_model, AEC_DISP_REP_SLAB_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_slab_plan, AEC_DISP_REP_SLAB_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_slice, AEC_DISP_REP_SLICE)
+dwg_get_OBJECT (obj_aec_disp_rep_space_boundary_diagram, AEC_DISP_REP_SPACE_BOUNDARY_DIAGRAM)
+dwg_get_OBJECT (obj_aec_disp_rep_space_boundary_model, AEC_DISP_REP_SPACE_BOUNDARY_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_space_boundary_plan, AEC_DISP_REP_SPACE_BOUNDARY_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_space_boundary_schem, AEC_DISP_REP_SPACE_BOUNDARY_SCHEM)
+dwg_get_OBJECT (obj_aec_disp_rep_space_decomposed, AEC_DISP_REP_SPACE_DECOMPOSED)
+dwg_get_OBJECT (obj_aec_disp_rep_space_model, AEC_DISP_REP_SPACE_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_space_plan, AEC_DISP_REP_SPACE_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_space_rcp, AEC_DISP_REP_SPACE_RCP)
+dwg_get_OBJECT (obj_aec_disp_rep_space_volume, AEC_DISP_REP_SPACE_VOLUME)
+dwg_get_OBJECT (obj_aec_disp_rep_stair_model, AEC_DISP_REP_STAIR_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_stair_plan, AEC_DISP_REP_STAIR_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_stair_plan_100, AEC_DISP_REP_STAIR_PLAN_100)
+dwg_get_OBJECT (obj_aec_disp_rep_stair_plan_50, AEC_DISP_REP_STAIR_PLAN_50)
+dwg_get_OBJECT (obj_aec_disp_rep_stair_plan_overlapping, AEC_DISP_REP_STAIR_PLAN_OVERLAPPING)
+dwg_get_OBJECT (obj_aec_disp_rep_stair_rcp, AEC_DISP_REP_STAIR_RCP)
+dwg_get_OBJECT (obj_aec_disp_rep_wall_graph, AEC_DISP_REP_WALL_GRAPH)
+dwg_get_OBJECT (obj_aec_disp_rep_wall_model, AEC_DISP_REP_WALL_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_wall_plan, AEC_DISP_REP_WALL_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_wall_rcp, AEC_DISP_REP_WALL_RCP)
+dwg_get_OBJECT (obj_aec_disp_rep_wall_schem, AEC_DISP_REP_WALL_SCHEM)
+dwg_get_OBJECT (obj_aec_disp_rep_windowassembly_sill_plan, AEC_DISP_REP_WINDOWASSEMBLY_SILL_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_window_assembly_model, AEC_DISP_REP_WINDOW_ASSEMBLY_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_window_assembly_plan, AEC_DISP_REP_WINDOW_ASSEMBLY_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_window_elev, AEC_DISP_REP_WINDOW_ELEV)
+dwg_get_OBJECT (obj_aec_disp_rep_window_model, AEC_DISP_REP_WINDOW_MODEL)
+dwg_get_OBJECT (obj_aec_disp_rep_window_nominal, AEC_DISP_REP_WINDOW_NOMINAL)
+dwg_get_OBJECT (obj_aec_disp_rep_window_plan, AEC_DISP_REP_WINDOW_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_window_plan_100, AEC_DISP_REP_WINDOW_PLAN_100)
+dwg_get_OBJECT (obj_aec_disp_rep_window_plan_50, AEC_DISP_REP_WINDOW_PLAN_50)
+dwg_get_OBJECT (obj_aec_disp_rep_window_rcp, AEC_DISP_REP_WINDOW_RCP)
+dwg_get_OBJECT (obj_aec_disp_rep_window_sill_plan, AEC_DISP_REP_WINDOW_SILL_PLAN)
+dwg_get_OBJECT (obj_aec_disp_rep_zone, AEC_DISP_REP_ZONE)
+dwg_get_OBJECT (obj_aec_disp_rops_railing_plan_100, AEC_DISP_ROPS_RAILING_PLAN_100)
+dwg_get_OBJECT (obj_aec_disp_rops_railing_plan_50, AEC_DISP_ROPS_RAILING_PLAN_50)
+dwg_get_OBJECT (obj_aec_disp_rops_railing_plan_common, AEC_DISP_ROPS_RAILING_PLAN_COMMON)
+dwg_get_OBJECT (obj_aec_disp_rops_stair_plan_100, AEC_DISP_ROPS_STAIR_PLAN_100)
+dwg_get_OBJECT (obj_aec_disp_rops_stair_plan_50, AEC_DISP_ROPS_STAIR_PLAN_50)
+dwg_get_OBJECT (obj_aec_door_style, AEC_DOOR_STYLE)
+dwg_get_OBJECT (obj_aec_endcap_style, AEC_ENDCAP_STYLE)
+dwg_get_OBJECT (obj_aec_frame_def, AEC_FRAME_DEF)
+dwg_get_OBJECT (obj_aec_layerkey_style, AEC_LAYERKEY_STYLE)
+dwg_get_OBJECT (obj_aec_list_def, AEC_LIST_DEF)
+dwg_get_OBJECT (obj_aec_list_item, AEC_LIST_ITEM)
+dwg_get_OBJECT (obj_aec_maskblock_def, AEC_MASKBLOCK_DEF)
+dwg_get_OBJECT (obj_aec_mass_elem_style, AEC_MASS_ELEM_STYLE)
+dwg_get_OBJECT (obj_aec_material_def, AEC_MATERIAL_DEF)
+dwg_get_OBJECT (obj_aec_mvblock_def, AEC_MVBLOCK_DEF)
+dwg_get_OBJECT (obj_aec_polygon_style, AEC_POLYGON_STYLE)
+dwg_get_OBJECT (obj_aec_profile_def, AEC_PROFILE_DEF)
+dwg_get_OBJECT (obj_aec_property_set_def, AEC_PROPERTY_SET_DEF)
+dwg_get_OBJECT (obj_aec_railing_style, AEC_RAILING_STYLE)
+dwg_get_OBJECT (obj_aec_roofslabedge_style, AEC_ROOFSLABEDGE_STYLE)
+dwg_get_OBJECT (obj_aec_roofslab_style, AEC_ROOFSLAB_STYLE)
+dwg_get_OBJECT (obj_aec_schedule_data_format, AEC_SCHEDULE_DATA_FORMAT)
+dwg_get_OBJECT (obj_aec_schedule_table_style, AEC_SCHEDULE_TABLE_STYLE)
+dwg_get_OBJECT (obj_aec_slabedge_style, AEC_SLABEDGE_STYLE)
+dwg_get_OBJECT (obj_aec_slab_style, AEC_SLAB_STYLE)
+dwg_get_OBJECT (obj_aec_space_styles, AEC_SPACE_STYLES)
+dwg_get_OBJECT (obj_aec_stair_style, AEC_STAIR_STYLE)
+dwg_get_OBJECT (obj_aec_stair_winder_style, AEC_STAIR_WINDER_STYLE)
+dwg_get_OBJECT (obj_aec_stair_winder_type_balanced, AEC_STAIR_WINDER_TYPE_BALANCED)
+dwg_get_OBJECT (obj_aec_stair_winder_type_manual, AEC_STAIR_WINDER_TYPE_MANUAL)
+dwg_get_OBJECT (obj_aec_stair_winder_type_single_point, AEC_STAIR_WINDER_TYPE_SINGLE_POINT)
+dwg_get_OBJECT (obj_aec_stdsize_openings, AEC_STDSIZE_OPENINGS)
+dwg_get_OBJECT (obj_aec_text_note, AEC_TEXT_NOTE)
+dwg_get_OBJECT (obj_aec_vars_archbase, AEC_VARS_ARCHBASE)
+dwg_get_OBJECT (obj_aec_vars_dwg_setup, AEC_VARS_DWG_SETUP)
+dwg_get_OBJECT (obj_aec_vars_munich, AEC_VARS_MUNICH)
+dwg_get_OBJECT (obj_aec_vars_structurebase, AEC_VARS_STRUCTUREBASE)
+dwg_get_OBJECT (obj_aec_wallmod_style, AEC_WALLMOD_STYLE)
+dwg_get_OBJECT (obj_aec_wall_style, AEC_WALL_STYLE)
+dwg_get_OBJECT (obj_aec_window_assembly_style, AEC_WINDOW_ASSEMBLY_STYLE)
+dwg_get_OBJECT (obj_aec_window_style, AEC_WINDOW_STYLE)
+dwg_get_OBJECT (obj_amcontextmgr, AMCONTEXTMGR)
+dwg_get_OBJECT (obj_amdtedgestandarddin, AMDTEDGESTANDARDDIN)
+dwg_get_OBJECT (obj_amdtedgestandarddin13715, AMDTEDGESTANDARDDIN13715)
+dwg_get_OBJECT (obj_amdtedgestandardiso, AMDTEDGESTANDARDISO)
+dwg_get_OBJECT (obj_amdtedgestandardiso13715, AMDTEDGESTANDARDISO13715)
+dwg_get_OBJECT (obj_amdtformulaupdatedispatcher, AMDTFORMULAUPDATEDISPATCHER)
+dwg_get_OBJECT (obj_amdtnotetemplatedb, AMDTNOTETEMPLATEDB)
+dwg_get_OBJECT (obj_amdtsysattr, AMDTSYSATTR)
+dwg_get_OBJECT (obj_amgobjpropcfg, AMGOBJPROPCFG)
+dwg_get_OBJECT (obj_amgsettingsobj, AMGSETTINGSOBJ)
+dwg_get_OBJECT (obj_amimaster, AMIMASTER)
+dwg_get_OBJECT (obj_am_drawing_mgr, AM_DRAWING_MGR)
+dwg_get_OBJECT (obj_am_dwgmgr_name, AM_DWGMGR_NAME)
+dwg_get_OBJECT (obj_am_dwg_document, AM_DWG_DOCUMENT)
+dwg_get_OBJECT (obj_am_dwg_sheet, AM_DWG_SHEET)
+dwg_get_OBJECT (obj_am_viewdimparmap, AM_VIEWDIMPARMAP)
+dwg_get_OBJECT (obj_angdimobjectcontextdata, ANGDIMOBJECTCONTEXTDATA)
+dwg_get_OBJECT (obj_assoc3pointangulardimactionbody, ASSOC3POINTANGULARDIMACTIONBODY)
 dwg_get_OBJECT (obj_assocaction, ASSOCACTION)
 dwg_get_OBJECT (obj_assocactionparam, ASSOCACTIONPARAM)
+dwg_get_OBJECT (obj_assocaligneddimactionbody, ASSOCALIGNEDDIMACTIONBODY)
 dwg_get_OBJECT (obj_assocarrayactionbody, ASSOCARRAYACTIONBODY)
 dwg_get_OBJECT (obj_assocasmbodyactionparam, ASSOCASMBODYACTIONPARAM)
 dwg_get_OBJECT (obj_assocblendsurfaceactionbody, ASSOCBLENDSURFACEACTIONBODY)
+dwg_get_OBJECT (obj_assocbooloperactionbody, ASSOCBOOLOPERACTIONBODY)
+dwg_get_OBJECT (obj_assoccloneandpositionentityactionbody, ASSOCCLONEANDPOSITIONENTITYACTIONBODY)
 dwg_get_OBJECT (obj_assoccompoundactionparam, ASSOCCOMPOUNDACTIONPARAM)
-dwg_get_OBJECT (obj_assocdependency, ASSOCDEPENDENCY)
-dwg_get_OBJECT (obj_assocdimdependencybody, ASSOCDIMDEPENDENCYBODY)
+dwg_get_OBJECT (obj_assoccoordsystemactionparam, ASSOCCOORDSYSTEMACTIONPARAM)
+dwg_get_OBJECT (obj_assocedgeactionparam, ASSOCEDGEACTIONPARAM)
 dwg_get_OBJECT (obj_assocextendsurfaceactionbody, ASSOCEXTENDSURFACEACTIONBODY)
 dwg_get_OBJECT (obj_assocextrudedsurfaceactionbody, ASSOCEXTRUDEDSURFACEACTIONBODY)
 dwg_get_OBJECT (obj_assocfaceactionparam, ASSOCFACEACTIONPARAM)
 dwg_get_OBJECT (obj_assocfilletsurfaceactionbody, ASSOCFILLETSURFACEACTIONBODY)
+dwg_get_OBJECT (obj_associmpliedsurfaceorsolidactionbody, ASSOCIMPLIEDSURFACEORSOLIDACTIONBODY)
+dwg_get_OBJECT (obj_associnventorperssubentidmanager, ASSOCINVENTORPERSSUBENTIDMANAGER)
 dwg_get_OBJECT (obj_assocloftedsurfaceactionbody, ASSOCLOFTEDSURFACEACTIONBODY)
 dwg_get_OBJECT (obj_assocnetworksurfaceactionbody, ASSOCNETWORKSURFACEACTIONBODY)
 dwg_get_OBJECT (obj_assocobjectactionparam, ASSOCOBJECTACTIONPARAM)
@@ -422,56 +1413,85 @@ dwg_get_OBJECT (obj_assocoffsetsurfaceactionbody, ASSOCOFFSETSURFACEACTIONBODY)
 dwg_get_OBJECT (obj_assocosnappointrefactionparam, ASSOCOSNAPPOINTREFACTIONPARAM)
 dwg_get_OBJECT (obj_assocpatchsurfaceactionbody, ASSOCPATCHSURFACEACTIONBODY)
 dwg_get_OBJECT (obj_assocpathactionparam, ASSOCPATHACTIONPARAM)
+dwg_get_OBJECT (obj_assocperssubentmanager, ASSOCPERSSUBENTMANAGER)
 dwg_get_OBJECT (obj_assocplanesurfaceactionbody, ASSOCPLANESURFACEACTIONBODY)
 dwg_get_OBJECT (obj_assocpointrefactionparam, ASSOCPOINTREFACTIONPARAM)
+dwg_get_OBJECT (obj_assocpositionentityactionbody, ASSOCPOSITIONENTITYACTIONBODY)
 dwg_get_OBJECT (obj_assocrevolvedsurfaceactionbody, ASSOCREVOLVEDSURFACEACTIONBODY)
+dwg_get_OBJECT (obj_assocsweptsurfaceactionbody, ASSOCSWEPTSURFACEACTIONBODY)
+dwg_get_OBJECT (obj_assoctrimmingbodyactionparam, ASSOCTRIMMINGBODYACTIONPARAM)
+dwg_get_OBJECT (obj_assoctrimmingpathactionparam, ASSOCTRIMMINGPATHACTIONPARAM)
 dwg_get_OBJECT (obj_assoctrimsurfaceactionbody, ASSOCTRIMSURFACEACTIONBODY)
-dwg_get_OBJECT (obj_assocvaluedependency, ASSOCVALUEDEPENDENCY)
-dwg_get_OBJECT (obj_assocvariable, ASSOCVARIABLE)
 dwg_get_OBJECT (obj_assocvertexactionparam, ASSOCVERTEXACTIONPARAM)
+dwg_get_OBJECT (obj_assocviewborderactionparam, ASSOCVIEWBORDERACTIONPARAM)
+dwg_get_OBJECT (obj_assocviewlabelactionparam, ASSOCVIEWLABELACTIONPARAM)
+dwg_get_OBJECT (obj_assocviewrepactionparam, ASSOCVIEWREPACTIONPARAM)
+dwg_get_OBJECT (obj_assocviewrephatchactionparam, ASSOCVIEWREPHATCHACTIONPARAM)
+dwg_get_OBJECT (obj_assocviewrephatchmanager, ASSOCVIEWREPHATCHMANAGER)
+dwg_get_OBJECT (obj_assocviewstyleactionparam, ASSOCVIEWSTYLEACTIONPARAM)
+dwg_get_OBJECT (obj_assocviewsymbolactionparam, ASSOCVIEWSYMBOLACTIONPARAM)
 dwg_get_OBJECT (obj_blockalignedconstraintparameter, BLOCKALIGNEDCONSTRAINTPARAMETER)
 dwg_get_OBJECT (obj_blockangularconstraintparameter, BLOCKANGULARCONSTRAINTPARAMETER)
 dwg_get_OBJECT (obj_blockarrayaction, BLOCKARRAYACTION)
 dwg_get_OBJECT (obj_blockdiametricconstraintparameter, BLOCKDIAMETRICCONSTRAINTPARAMETER)
-dwg_get_OBJECT (obj_blockhorizontalconstraintparameter, BLOCKHORIZONTALCONSTRAINTPARAMETER)
 dwg_get_OBJECT (obj_blocklinearconstraintparameter, BLOCKLINEARCONSTRAINTPARAMETER)
 dwg_get_OBJECT (obj_blocklinearparameter, BLOCKLINEARPARAMETER)
 dwg_get_OBJECT (obj_blocklookupaction, BLOCKLOOKUPACTION)
 dwg_get_OBJECT (obj_blocklookupparameter, BLOCKLOOKUPPARAMETER)
-dwg_get_OBJECT (obj_blockparamdependencybody, BLOCKPARAMDEPENDENCYBODY)
 dwg_get_OBJECT (obj_blockpointparameter, BLOCKPOINTPARAMETER)
 dwg_get_OBJECT (obj_blockpolargrip, BLOCKPOLARGRIP)
 dwg_get_OBJECT (obj_blockpolarparameter, BLOCKPOLARPARAMETER)
 dwg_get_OBJECT (obj_blockpolarstretchaction, BLOCKPOLARSTRETCHACTION)
 dwg_get_OBJECT (obj_blockradialconstraintparameter, BLOCKRADIALCONSTRAINTPARAMETER)
-dwg_get_OBJECT (obj_blockrepresentation, BLOCKREPRESENTATION)
 dwg_get_OBJECT (obj_blockrotationparameter, BLOCKROTATIONPARAMETER)
 dwg_get_OBJECT (obj_blockstretchaction, BLOCKSTRETCHACTION)
 dwg_get_OBJECT (obj_blockuserparameter, BLOCKUSERPARAMETER)
-dwg_get_OBJECT (obj_blockverticalconstraintparameter, BLOCKVERTICALCONSTRAINTPARAMETER)
 dwg_get_OBJECT (obj_blockvisibilityparameter, BLOCKVISIBILITYPARAMETER)
 dwg_get_OBJECT (obj_blockxygrip, BLOCKXYGRIP)
 dwg_get_OBJECT (obj_blockxyparameter, BLOCKXYPARAMETER)
+dwg_get_OBJECT (obj_breakdata, BREAKDATA)
+dwg_get_OBJECT (obj_breakpointref, BREAKPOINTREF)
+dwg_get_OBJECT (obj_camsstructbtnstate, CAMSSTRUCTBTNSTATE)
 dwg_get_OBJECT (obj_datalink, DATALINK)
+dwg_get_OBJECT (obj_datatable, DATATABLE)
 dwg_get_OBJECT (obj_dbcolor, DBCOLOR)
-dwg_get_OBJECT (obj_evaluation_graph, EVALUATION_GRAPH)
+dwg_get_OBJECT (obj_dmdimobjectcontextdata, DMDIMOBJECTCONTEXTDATA)
+dwg_get_OBJECT (obj_dynamicblockproxynode, DYNAMICBLOCKPROXYNODE)
 dwg_get_OBJECT (obj_fcfobjectcontextdata, FCFOBJECTCONTEXTDATA)
+dwg_get_OBJECT (obj_fusionbulletin, FUSIONBULLETIN)
+dwg_get_OBJECT (obj_geomapdef, GEOMAPDEF)
 dwg_get_OBJECT (obj_gradient_background, GRADIENT_BACKGROUND)
 dwg_get_OBJECT (obj_ground_plane_background, GROUND_PLANE_BACKGROUND)
 dwg_get_OBJECT (obj_ibl_background, IBL_BACKGROUND)
+dwg_get_OBJECT (obj_idwstream, IDWSTREAM)
+dwg_get_OBJECT (obj_idwversion, IDWVERSION)
 dwg_get_OBJECT (obj_image_background, IMAGE_BACKGROUND)
 dwg_get_OBJECT (obj_lightlist, LIGHTLIST)
-dwg_get_OBJECT (obj_material, MATERIAL)
+dwg_get_OBJECT (obj_lscompoundcomponent, LSCOMPOUNDCOMPONENT)
+dwg_get_OBJECT (obj_lsdefinition, LSDEFINITION)
+dwg_get_OBJECT (obj_lsinternalcomponent, LSINTERNALCOMPONENT)
+dwg_get_OBJECT (obj_lspointcomponent, LSPOINTCOMPONENT)
+dwg_get_OBJECT (obj_lsstrokepatterncomponent, LSSTROKEPATTERNCOMPONENT)
+dwg_get_OBJECT (obj_lssymbolcomponent, LSSYMBOLCOMPONENT)
 dwg_get_OBJECT (obj_mentalrayrendersettings, MENTALRAYRENDERSETTINGS)
+dwg_get_OBJECT (obj_mleaderobjectcontextdata, MLEADEROBJECTCONTEXTDATA)
+dwg_get_OBJECT (obj_mtextattributeobjectcontextdata, MTEXTATTRIBUTEOBJECTCONTEXTDATA)
+dwg_get_OBJECT (obj_newstdpartparlist, NEWSTDPARTPARLIST)
+dwg_get_OBJECT (obj_notetemplatedata, NOTETEMPLATEDATA)
 dwg_get_OBJECT (obj_object_ptr, OBJECT_PTR)
+dwg_get_OBJECT (obj_orddimobjectcontextdata, ORDDIMOBJECTCONTEXTDATA)
 dwg_get_OBJECT (obj_partial_viewing_index, PARTIAL_VIEWING_INDEX)
+dwg_get_OBJECT (obj_persubentmgr, PERSUBENTMGR)
 dwg_get_OBJECT (obj_pointcloudcolormap, POINTCLOUDCOLORMAP)
 dwg_get_OBJECT (obj_pointclouddef, POINTCLOUDDEF)
 dwg_get_OBJECT (obj_pointclouddefex, POINTCLOUDDEFEX)
 dwg_get_OBJECT (obj_pointclouddef_reactor, POINTCLOUDDEF_REACTOR)
 dwg_get_OBJECT (obj_pointclouddef_reactor_ex, POINTCLOUDDEF_REACTOR_EX)
 dwg_get_OBJECT (obj_proxy_object, PROXY_OBJECT)
+dwg_get_OBJECT (obj_radimobjectcontextdata, RADIMOBJECTCONTEXTDATA)
 dwg_get_OBJECT (obj_rapidrtrendersettings, RAPIDRTRENDERSETTINGS)
+dwg_get_OBJECT (obj_redirectionsstream, REDIRECTIONSSTREAM)
+dwg_get_OBJECT (obj_referencedata, REFERENCEDATA)
 dwg_get_OBJECT (obj_renderentry, RENDERENTRY)
 dwg_get_OBJECT (obj_renderglobal, RENDERGLOBAL)
 dwg_get_OBJECT (obj_rendersettings, RENDERSETTINGS)
@@ -479,612 +1499,417 @@ dwg_get_OBJECT (obj_section_settings, SECTION_SETTINGS)
 dwg_get_OBJECT (obj_skylight_background, SKYLIGHT_BACKGROUND)
 dwg_get_OBJECT (obj_solid_background, SOLID_BACKGROUND)
 dwg_get_OBJECT (obj_spatial_index, SPATIAL_INDEX)
+dwg_get_OBJECT (obj_synergybulletin, SYNERGYBULLETIN)
+dwg_get_OBJECT (obj_synergymappings, SYNERGYMAPPINGS)
 dwg_get_OBJECT (obj_tablecontent, TABLECONTENT)
-dwg_get_OBJECT (obj_tablestyle, TABLESTYLE)
+dwg_get_OBJECT (obj_viewrepcutdefinition, VIEWREPCUTDEFINITION)
+dwg_get_OBJECT (obj_viewrepdetaildefinition, VIEWREPDETAILDEFINITION)
+dwg_get_OBJECT (obj_viewrepfusionsource, VIEWREPFUSIONSOURCE)
+dwg_get_OBJECT (obj_viewrepinventorsource, VIEWREPINVENTORSOURCE)
+dwg_get_OBJECT (obj_viewrepmodelplanedef, VIEWREPMODELPLANEDEF)
+dwg_get_OBJECT (obj_viewrepmodelspacesource, VIEWREPMODELSPACESOURCE)
+dwg_get_OBJECT (obj_viewreporientation, VIEWREPORIENTATION)
+dwg_get_OBJECT (obj_viewreporientationdef, VIEWREPORIENTATIONDEF)
+dwg_get_OBJECT (obj_viewrepprojectiondef, VIEWREPPROJECTIONDEF)
+dwg_get_OBJECT (obj_viewrepsectiondefinition, VIEWREPSECTIONDEFINITION)
+dwg_get_OBJECT (obj_viewrepsource, VIEWREPSOURCE)
+dwg_get_OBJECT (obj_viewrepsourcemgr, VIEWREPSOURCEMGR)
+dwg_get_OBJECT (obj_viewrepstandard, VIEWREPSTANDARD)
 dwg_get_OBJECT (obj_assocarraymodifyparameters, ASSOCARRAYMODIFYPARAMETERS)
 dwg_get_OBJECT (obj_assocarraypathparameters, ASSOCARRAYPATHPARAMETERS)
 dwg_get_OBJECT (obj_assocarraypolarparameters, ASSOCARRAYPOLARPARAMETERS)
 dwg_get_OBJECT (obj_assocarrayrectangularparameters, ASSOCARRAYRECTANGULARPARAMETERS)
 #  ifdef DEBUG_CLASSES
+  dwg_get_OBJECT (obj_acamcontext, ACAMCONTEXT)
+  dwg_get_OBJECT (obj_acamcontextmodeler, ACAMCONTEXTMODELER)
+  dwg_get_OBJECT (obj_acamgbomstandardbsi, ACAMGBOMSTANDARDBSI)
+  dwg_get_OBJECT (obj_acamgbomstandardgb, ACAMGBOMSTANDARDGB)
+  dwg_get_OBJECT (obj_acamgbomstandardgost, ACAMGBOMSTANDARDGOST)
+  dwg_get_OBJECT (obj_acamgbomstandardjis, ACAMGBOMSTANDARDJIS)
+  dwg_get_OBJECT (obj_acamgfilterdat, ACAMGFILTERDAT)
+  dwg_get_OBJECT (obj_acamgfilteredholechart, ACAMGFILTEREDHOLECHART)
+  dwg_get_OBJECT (obj_acamgholechartstandardansi, ACAMGHOLECHARTSTANDARDANSI)
+  dwg_get_OBJECT (obj_acamgholechartstandardbsi, ACAMGHOLECHARTSTANDARDBSI)
+  dwg_get_OBJECT (obj_acamgholechartstandardgb, ACAMGHOLECHARTSTANDARDGB)
+  dwg_get_OBJECT (obj_acamgholechartstandardgost, ACAMGHOLECHARTSTANDARDGOST)
+  dwg_get_OBJECT (obj_acamgholechartstandardjis, ACAMGHOLECHARTSTANDARDJIS)
+  dwg_get_OBJECT (obj_acdbcylinderres, ACDBCYLINDERRES)
+  dwg_get_OBJECT (obj_acdbdattgtres, ACDBDATTGTRES)
+  dwg_get_OBJECT (obj_acdbellipseres, ACDBELLIPSERES)
+  dwg_get_OBJECT (obj_acdbfcfres, ACDBFCFRES)
+  dwg_get_OBJECT (obj_acdbnurbcurveres, ACDBNURBCURVERES)
+  dwg_get_OBJECT (obj_acdboppolylineres, ACDBOPPOLYLINERES)
+  dwg_get_OBJECT (obj_acdbpointres, ACDBPOINTRES)
+  dwg_get_OBJECT (obj_acdbpolylineres, ACDBPOLYLINERES)
+  dwg_get_OBJECT (obj_acdbresobject, ACDBRESOBJECT)
+  dwg_get_OBJECT (obj_acdbsolcircarcres, ACDBSOLCIRCARCRES)
+  dwg_get_OBJECT (obj_acdbsolellipedgeres, ACDBSOLELLIPEDGERES)
+  dwg_get_OBJECT (obj_acdbsollinedgres, ACDBSOLLINEDGRES)
+  dwg_get_OBJECT (obj_acdbsolplaneres, ACDBSOLPLANERES)
+  dwg_get_OBJECT (obj_acdbsolsplineedgeres, ACDBSOLSPLINEEDGERES)
+  dwg_get_OBJECT (obj_acdmbodyinstancedata, ACDMBODYINSTANCEDATA)
+  dwg_get_OBJECT (obj_acdmdisplayattribs, ACDMDISPLAYATTRIBS)
+  dwg_get_OBJECT (obj_acdmpartviewdata, ACDMPARTVIEWDATA)
+  dwg_get_OBJECT (obj_acgrefacadmaster, ACGREFACADMASTER)
+  dwg_get_OBJECT (obj_acimdblstaticvar, ACIMDBLSTATICVAR)
+  dwg_get_OBJECT (obj_acimintstaticvar, ACIMINTSTATICVAR)
+  dwg_get_OBJECT (obj_acimstaticvar, ACIMSTATICVAR)
+  dwg_get_OBJECT (obj_acimstrstaticvar, ACIMSTRSTATICVAR)
+  dwg_get_OBJECT (obj_acmanootationviewstandardbsi, ACMANOOTATIONVIEWSTANDARDBSI)
+  dwg_get_OBJECT (obj_acmanootationviewstandardgb, ACMANOOTATIONVIEWSTANDARDGB)
+  dwg_get_OBJECT (obj_acmanootationviewstandardjis, ACMANOOTATIONVIEWSTANDARDJIS)
+  dwg_get_OBJECT (obj_acmcenterlinestandardbsi, ACMCENTERLINESTANDARDBSI)
+  dwg_get_OBJECT (obj_acmcenterlinestandardgb, ACMCENTERLINESTANDARDGB)
+  dwg_get_OBJECT (obj_acmcenterlinestandardjis, ACMCENTERLINESTANDARDJIS)
+  dwg_get_OBJECT (obj_acmdataentry, ACMDATAENTRY)
+  dwg_get_OBJECT (obj_acmdataentrypart, ACMDATAENTRYPART)
+  dwg_get_OBJECT (obj_acmdatumstandardbsi, ACMDATUMSTANDARDBSI)
+  dwg_get_OBJECT (obj_acmdatumstandardbsi2013, ACMDATUMSTANDARDBSI2013)
+  dwg_get_OBJECT (obj_acmdatumstandardcsn2013, ACMDATUMSTANDARDCSN2013)
+  dwg_get_OBJECT (obj_acmdatumstandardgb, ACMDATUMSTANDARDGB)
+  dwg_get_OBJECT (obj_acmdatumstandardgost, ACMDATUMSTANDARDGOST)
+  dwg_get_OBJECT (obj_acmdatumstandardiso2012, ACMDATUMSTANDARDISO2012)
+  dwg_get_OBJECT (obj_acmdatumstandardjis, ACMDATUMSTANDARDJIS)
+  dwg_get_OBJECT (obj_acmdetailstandardbsi, ACMDETAILSTANDARDBSI)
+  dwg_get_OBJECT (obj_acmdetailstandardgb, ACMDETAILSTANDARDGB)
+  dwg_get_OBJECT (obj_acmdetailstandardgost, ACMDETAILSTANDARDGOST)
+  dwg_get_OBJECT (obj_acmdetailstandardjis, ACMDETAILSTANDARDJIS)
+  dwg_get_OBJECT (obj_acmdimbreakpersreactor, ACMDIMBREAKPERSREACTOR)
   dwg_get_OBJECT (obj_acmecommandhistory, ACMECOMMANDHISTORY)
+  dwg_get_OBJECT (obj_acmedgraph, ACMEDGRAPH)
+  dwg_get_OBJECT (obj_acmedgrnode, ACMEDGRNODE)
   dwg_get_OBJECT (obj_acmescope, ACMESCOPE)
   dwg_get_OBJECT (obj_acmestatemgr, ACMESTATEMGR)
-  dwg_get_OBJECT (obj_acsh_extrusion_class, ACSH_EXTRUSION_CLASS)
-  dwg_get_OBJECT (obj_acsh_loft_class, ACSH_LOFT_CLASS)
-  dwg_get_OBJECT (obj_acsh_revolve_class, ACSH_REVOLVE_CLASS)
-  dwg_get_OBJECT (obj_acsh_sweep_class, ACSH_SWEEP_CLASS)
-  dwg_get_OBJECT (obj_angdimobjectcontextdata, ANGDIMOBJECTCONTEXTDATA)
+  dwg_get_OBJECT (obj_acmfcfstandardansi82, ACMFCFSTANDARDANSI82)
+  dwg_get_OBJECT (obj_acmfcfstandardbsi, ACMFCFSTANDARDBSI)
+  dwg_get_OBJECT (obj_acmfcfstandardbsi2013, ACMFCFSTANDARDBSI2013)
+  dwg_get_OBJECT (obj_acmfcfstandardcsn2013, ACMFCFSTANDARDCSN2013)
+  dwg_get_OBJECT (obj_acmfcfstandardgb, ACMFCFSTANDARDGB)
+  dwg_get_OBJECT (obj_acmfcfstandardgb2008, ACMFCFSTANDARDGB2008)
+  dwg_get_OBJECT (obj_acmfcfstandardgost, ACMFCFSTANDARDGOST)
+  dwg_get_OBJECT (obj_acmfcfstandardiso2012, ACMFCFSTANDARDISO2012)
+  dwg_get_OBJECT (obj_acmfcfstandardjis, ACMFCFSTANDARDJIS)
+  dwg_get_OBJECT (obj_acmfcfstandardjis98, ACMFCFSTANDARDJIS98)
+  dwg_get_OBJECT (obj_acmidstandardansi82, ACMIDSTANDARDANSI82)
+  dwg_get_OBJECT (obj_acmidstandardbsi, ACMIDSTANDARDBSI)
+  dwg_get_OBJECT (obj_acmidstandardbsi2013, ACMIDSTANDARDBSI2013)
+  dwg_get_OBJECT (obj_acmidstandardcsn2013, ACMIDSTANDARDCSN2013)
+  dwg_get_OBJECT (obj_acmidstandarddin2008, ACMIDSTANDARDDIN2008)
+  dwg_get_OBJECT (obj_acmidstandardgb, ACMIDSTANDARDGB)
+  dwg_get_OBJECT (obj_acmidstandardgb2008, ACMIDSTANDARDGB2008)
+  dwg_get_OBJECT (obj_acmidstandardgost, ACMIDSTANDARDGOST)
+  dwg_get_OBJECT (obj_acmidstandardiso2012, ACMIDSTANDARDISO2012)
+  dwg_get_OBJECT (obj_acmidstandardjis, ACMIDSTANDARDJIS)
+  dwg_get_OBJECT (obj_acmidstdjis, ACMIDSTDJIS)
+  dwg_get_OBJECT (obj_acmjointstandardgost, ACMJOINTSTANDARDGOST)
+  dwg_get_OBJECT (obj_acmmarkstampstandardgost, ACMMARKSTAMPSTANDARDGOST)
+  dwg_get_OBJECT (obj_acmnotestandardbsi, ACMNOTESTANDARDBSI)
+  dwg_get_OBJECT (obj_acmnotestandardgb, ACMNOTESTANDARDGB)
+  dwg_get_OBJECT (obj_acmnotestandardgost, ACMNOTESTANDARDGOST)
+  dwg_get_OBJECT (obj_acmnotestandardjis, ACMNOTESTANDARDJIS)
+  dwg_get_OBJECT (obj_acmparampropmgr, ACMPARAMPROPMGR)
+  dwg_get_OBJECT (obj_acmpptemplatemgr, ACMPPTEMPLATEMGR)
+  dwg_get_OBJECT (obj_acmppviewdatafiler, ACMPPVIEWDATAFILER)
+  dwg_get_OBJECT (obj_acmsectionsymstandardbsi, ACMSECTIONSYMSTANDARDBSI)
+  dwg_get_OBJECT (obj_acmsectionsymstandardbsi2001, ACMSECTIONSYMSTANDARDBSI2001)
+  dwg_get_OBJECT (obj_acmsectionsymstandardcsn, ACMSECTIONSYMSTANDARDCSN)
+  dwg_get_OBJECT (obj_acmsectionsymstandardgb, ACMSECTIONSYMSTANDARDGB)
+  dwg_get_OBJECT (obj_acmsectionsymstandardgb1998, ACMSECTIONSYMSTANDARDGB1998)
+  dwg_get_OBJECT (obj_acmsectionsymstandardgost, ACMSECTIONSYMSTANDARDGOST)
+  dwg_get_OBJECT (obj_acmsectionsymstandardjis, ACMSECTIONSYMSTANDARDJIS)
+  dwg_get_OBJECT (obj_acmstandardbsi, ACMSTANDARDBSI)
+  dwg_get_OBJECT (obj_acmstandardgb, ACMSTANDARDGB)
+  dwg_get_OBJECT (obj_acmstandardgost, ACMSTANDARDGOST)
+  dwg_get_OBJECT (obj_acmstandardjis, ACMSTANDARDJIS)
+  dwg_get_OBJECT (obj_acmsurfstandardgb2006, ACMSURFSTANDARDGB2006)
+  dwg_get_OBJECT (obj_acmsurftextstandardansi, ACMSURFTEXTSTANDARDANSI)
+  dwg_get_OBJECT (obj_acmsurftextstandardbsi, ACMSURFTEXTSTANDARDBSI)
+  dwg_get_OBJECT (obj_acmsurftextstandardbsi2002, ACMSURFTEXTSTANDARDBSI2002)
+  dwg_get_OBJECT (obj_acmsurftextstandardcsn, ACMSURFTEXTSTANDARDCSN)
+  dwg_get_OBJECT (obj_acmsurftextstandarddin, ACMSURFTEXTSTANDARDDIN)
+  dwg_get_OBJECT (obj_acmsurftextstandarddin2002, ACMSURFTEXTSTANDARDDIN2002)
+  dwg_get_OBJECT (obj_acmsurftextstandardgb, ACMSURFTEXTSTANDARDGB)
+  dwg_get_OBJECT (obj_acmsurftextstandardgost, ACMSURFTEXTSTANDARDGOST)
+  dwg_get_OBJECT (obj_acmsurftextstandardgost2002, ACMSURFTEXTSTANDARDGOST2002)
+  dwg_get_OBJECT (obj_acmsurftextstandardiso, ACMSURFTEXTSTANDARDISO)
+  dwg_get_OBJECT (obj_acmsurftextstandardiso2002, ACMSURFTEXTSTANDARDISO2002)
+  dwg_get_OBJECT (obj_acmsurftextstandardjis, ACMSURFTEXTSTANDARDJIS)
+  dwg_get_OBJECT (obj_acmsurftextstandardjis2003, ACMSURFTEXTSTANDARDJIS2003)
+  dwg_get_OBJECT (obj_acmtaperstandardbsi, ACMTAPERSTANDARDBSI)
+  dwg_get_OBJECT (obj_acmtaperstandardgb, ACMTAPERSTANDARDGB)
+  dwg_get_OBJECT (obj_acmtaperstandardgost, ACMTAPERSTANDARDGOST)
+  dwg_get_OBJECT (obj_acmtaperstandardjis, ACMTAPERSTANDARDJIS)
+  dwg_get_OBJECT (obj_acmthreadlinestandardbsi, ACMTHREADLINESTANDARDBSI)
+  dwg_get_OBJECT (obj_acmthreadlinestandardgb, ACMTHREADLINESTANDARDGB)
+  dwg_get_OBJECT (obj_acmthreadlinestandardjis, ACMTHREADLINESTANDARDJIS)
+  dwg_get_OBJECT (obj_acmweldingstandardbsi, ACMWELDINGSTANDARDBSI)
+  dwg_get_OBJECT (obj_acmweldingstandardgb, ACMWELDINGSTANDARDGB)
+  dwg_get_OBJECT (obj_acmweldingstandardgost, ACMWELDINGSTANDARDGOST)
+  dwg_get_OBJECT (obj_acmweldingstandardjis, ACMWELDINGSTANDARDJIS)
+  dwg_get_OBJECT (obj_acmweldstandardiso2013, ACMWELDSTANDARDISO2013)
+  dwg_get_OBJECT (obj_acmweldstandardiso2019, ACMWELDSTANDARDISO2019)
+  dwg_get_OBJECT (obj_acmweldstandardjis2016, ACMWELDSTANDARDJIS2016)
+  dwg_get_OBJECT (obj_acrfinsadjustermgr, ACRFINSADJUSTERMGR)
+  dwg_get_OBJECT (obj_acrfvportinsadj, ACRFVPORTINSADJ)
+  dwg_get_OBJECT (obj_ac_am_basic_view, AC_AM_BASIC_VIEW)
+  dwg_get_OBJECT (obj_ac_am_basic_view_def, AC_AM_BASIC_VIEW_DEF)
+  dwg_get_OBJECT (obj_ac_am_complex_hide_situation, AC_AM_COMPLEX_HIDE_SITUATION)
+  dwg_get_OBJECT (obj_ac_am_detail_view, AC_AM_DETAIL_VIEW)
+  dwg_get_OBJECT (obj_ac_am_detail_view_def, AC_AM_DETAIL_VIEW_DEF)
+  dwg_get_OBJECT (obj_aecc_annotation, AECC_ANNOTATION)
+  dwg_get_OBJECT (obj_aecc_band_style, AECC_BAND_STYLE)
+  dwg_get_OBJECT (obj_aecc_band_style_set, AECC_BAND_STYLE_SET)
+  dwg_get_OBJECT (obj_aecc_civil_viewport_config, AECC_CIVIL_VIEWPORT_CONFIG)
+  dwg_get_OBJECT (obj_aecc_contour_style, AECC_CONTOUR_STYLE)
+  dwg_get_OBJECT (obj_aecc_csv_viewport_config, AECC_CSV_VIEWPORT_CONFIG)
+  dwg_get_OBJECT (obj_aecc_dbmarker_style_block_map, AECC_DBMARKER_STYLE_BLOCK_MAP)
+  dwg_get_OBJECT (obj_aecc_db_cfdbdata, AECC_DB_CFDBDATA)
+  dwg_get_OBJECT (obj_aecc_db_cfdb_bounded_vol_surface, AECC_DB_CFDB_BOUNDED_VOL_SURFACE)
+  dwg_get_OBJECT (obj_aecc_db_cfdb_volume_set, AECC_DB_CFDB_VOLUME_SET)
+  dwg_get_OBJECT (obj_aecc_db_cfdb_volume_surface, AECC_DB_CFDB_VOLUME_SURFACE)
+  dwg_get_OBJECT (obj_aecc_db_fixed_arc_hlpt, AECC_DB_FIXED_ARC_HLPT)
+  dwg_get_OBJECT (obj_aecc_db_fixed_parabola_hlpt, AECC_DB_FIXED_PARABOLA_HLPT)
+  dwg_get_OBJECT (obj_aecc_db_fixed_parabola_hlptpatspeak, AECC_DB_FIXED_PARABOLA_HLPTPATSPEAK)
+  dwg_get_OBJECT (obj_aecc_db_float_tangent_gradelen, AECC_DB_FLOAT_TANGENT_GRADELEN)
+  dwg_get_OBJECT (obj_aecc_dict_record, AECC_DICT_RECORD)
+  dwg_get_OBJECT (obj_aecc_disp_rep, AECC_DISP_REP)
+  dwg_get_OBJECT (obj_aecc_disp_rep_alignment_pi_labeling, AECC_DISP_REP_ALIGNMENT_PI_LABELING)
+  dwg_get_OBJECT (obj_aecc_disp_rep_curve_table, AECC_DISP_REP_CURVE_TABLE)
+  dwg_get_OBJECT (obj_aecc_disp_rep_line_table, AECC_DISP_REP_LINE_TABLE)
+  dwg_get_OBJECT (obj_aecc_disp_rep_pressure_part_csv, AECC_DISP_REP_PRESSURE_PART_CSV)
+  dwg_get_OBJECT (obj_aecc_disp_rep_surface, AECC_DISP_REP_SURFACE)
+  dwg_get_OBJECT (obj_aecc_entitycircleinfos, AECC_ENTITYCIRCLEINFOS)
+  dwg_get_OBJECT (obj_aecc_entityextendparam, AECC_ENTITYEXTENDPARAM)
+  dwg_get_OBJECT (obj_aecc_external_reference, AECC_EXTERNAL_REFERENCE)
+  dwg_get_OBJECT (obj_aecc_external_reference_node, AECC_EXTERNAL_REFERENCE_NODE)
+  dwg_get_OBJECT (obj_aecc_extrapolate_surface_op_object, AECC_EXTRAPOLATE_SURFACE_OP_OBJECT)
+  dwg_get_OBJECT (obj_aecc_fccl_infos, AECC_FCCL_INFOS)
+  dwg_get_OBJECT (obj_aecc_graph_style, AECC_GRAPH_STYLE)
+  dwg_get_OBJECT (obj_aecc_label_block_style, AECC_LABEL_BLOCK_STYLE)
+  dwg_get_OBJECT (obj_aecc_label_collector_style, AECC_LABEL_COLLECTOR_STYLE)
+  dwg_get_OBJECT (obj_aecc_label_style, AECC_LABEL_STYLE)
+  dwg_get_OBJECT (obj_aecc_label_text_propfieldobject_style, AECC_LABEL_TEXT_PROPFIELDOBJECT_STYLE)
+  dwg_get_OBJECT (obj_aecc_label_text_style, AECC_LABEL_TEXT_STYLE)
+  dwg_get_OBJECT (obj_aecc_label_tick_style, AECC_LABEL_TICK_STYLE)
+  dwg_get_OBJECT (obj_aecc_local_coordinate_system, AECC_LOCAL_COORDINATE_SYSTEM)
+  dwg_get_OBJECT (obj_aecc_mapcheck, AECC_MAPCHECK)
+  dwg_get_OBJECT (obj_aecc_marker_style, AECC_MARKER_STYLE)
+  dwg_get_OBJECT (obj_aecc_name_templates_node, AECC_NAME_TEMPLATES_NODE)
+  dwg_get_OBJECT (obj_aecc_name_templates_root, AECC_NAME_TEMPLATES_ROOT)
+  dwg_get_OBJECT (obj_aecc_network_part_def, AECC_NETWORK_PART_DEF)
+  dwg_get_OBJECT (obj_aecc_network_part_rules, AECC_NETWORK_PART_RULES)
+  dwg_get_OBJECT (obj_aecc_network_pipe_runs, AECC_NETWORK_PIPE_RUNS)
+  dwg_get_OBJECT (obj_aecc_notificationinfos, AECC_NOTIFICATIONINFOS)
+  dwg_get_OBJECT (obj_aecc_object, AECC_OBJECT)
+  dwg_get_OBJECT (obj_aecc_pipe_style_base, AECC_PIPE_STYLE_BASE)
+  dwg_get_OBJECT (obj_aecc_pointcloud_data, AECC_POINTCLOUD_DATA)
+  dwg_get_OBJECT (obj_aecc_pointcloud_data_impl, AECC_POINTCLOUD_DATA_IMPL)
+  dwg_get_OBJECT (obj_aecc_point_description_key2, AECC_POINT_DESCRIPTION_KEY2)
+  dwg_get_OBJECT (obj_aecc_point_description_key_set, AECC_POINT_DESCRIPTION_KEY_SET)
+  dwg_get_OBJECT (obj_aecc_point_description_key_set_node, AECC_POINT_DESCRIPTION_KEY_SET_NODE)
+  dwg_get_OBJECT (obj_aecc_point_group_node, AECC_POINT_GROUP_NODE)
+  dwg_get_OBJECT (obj_aecc_point_node, AECC_POINT_NODE)
+  dwg_get_OBJECT (obj_aecc_point_pg, AECC_POINT_PG)
+  dwg_get_OBJECT (obj_aecc_profile_view_band_style, AECC_PROFILE_VIEW_BAND_STYLE)
+  dwg_get_OBJECT (obj_aecc_profile_view_cogo_band_style, AECC_PROFILE_VIEW_COGO_BAND_STYLE)
+  dwg_get_OBJECT (obj_aecc_profile_view_distance_band_style, AECC_PROFILE_VIEW_DISTANCE_BAND_STYLE)
+  dwg_get_OBJECT (obj_aecc_profile_view_road_design_band_style, AECC_PROFILE_VIEW_ROAD_DESIGN_BAND_STYLE)
+  dwg_get_OBJECT (obj_aecc_profile_view_speed_band_style, AECC_PROFILE_VIEW_SPEED_BAND_STYLE)
+  dwg_get_OBJECT (obj_aecc_query_statement, AECC_QUERY_STATEMENT)
+  dwg_get_OBJECT (obj_aecc_region_persistent_reactor, AECC_REGION_PERSISTENT_REACTOR)
+  dwg_get_OBJECT (obj_aecc_section_view_band_style, AECC_SECTION_VIEW_BAND_STYLE)
+  dwg_get_OBJECT (obj_aecc_style, AECC_STYLE)
+  dwg_get_OBJECT (obj_aecc_subassembly_style, AECC_SUBASSEMBLY_STYLE)
+  dwg_get_OBJECT (obj_aecc_tree_node_clone_helper, AECC_TREE_NODE_CLONE_HELPER)
+  dwg_get_OBJECT (obj_aecc_used_propertyset_path_host, AECC_USED_PROPERTYSET_PATH_HOST)
+  dwg_get_OBJECT (obj_aecc_user_defined_attribute, AECC_USER_DEFINED_ATTRIBUTE)
+  dwg_get_OBJECT (obj_aecc_viewport_config, AECC_VIEWPORT_CONFIG)
+  dwg_get_OBJECT (obj_aecc_viewport_node, AECC_VIEWPORT_NODE)
+  dwg_get_OBJECT (obj_aecc_xtree_node, AECC_XTREE_NODE)
+  dwg_get_OBJECT (obj_aecmx_db_disp_rep_dim_group, AECMX_DB_DISP_REP_DIM_GROUP)
+  dwg_get_OBJECT (obj_aecs_disp_rep_member, AECS_DISP_REP_MEMBER)
+  dwg_get_OBJECT (obj_aecs_disp_rep_member_model, AECS_DISP_REP_MEMBER_MODEL)
+  dwg_get_OBJECT (obj_aecs_disp_rep_member_plan, AECS_DISP_REP_MEMBER_PLAN)
+  dwg_get_OBJECT (obj_aecs_disp_rep_member_projected, AECS_DISP_REP_MEMBER_PROJECTED)
+  dwg_get_OBJECT (obj_aec_aecdbareagroupdef, AEC_AECDBAREAGROUPDEF)
+  dwg_get_OBJECT (obj_aec_aecdbareamodifier, AEC_AECDBAREAMODIFIER)
+  dwg_get_OBJECT (obj_aec_aecsdbdisprepmemberplan100, AEC_AECSDBDISPREPMEMBERPLAN100)
+  dwg_get_OBJECT (obj_aec_aecsdbdisprepmemberplan50, AEC_AECSDBDISPREPMEMBERPLAN50)
+  dwg_get_OBJECT (obj_aec_anchor, AEC_ANCHOR)
+  dwg_get_OBJECT (obj_aec_anchortoreffreetrans, AEC_ANCHORTOREFFREETRANS)
+  dwg_get_OBJECT (obj_aec_anchortoreffreetransopening, AEC_ANCHORTOREFFREETRANSOPENING)
+  dwg_get_OBJECT (obj_aec_anchor_bub_to_colgrid, AEC_ANCHOR_BUB_TO_COLGRID)
+  dwg_get_OBJECT (obj_aec_anchor_ent_to_curve, AEC_ANCHOR_ENT_TO_CURVE)
+  dwg_get_OBJECT (obj_aec_anchor_ent_to_ent, AEC_ANCHOR_ENT_TO_ENT)
+  dwg_get_OBJECT (obj_aec_anchor_ent_to_grid_assembly, AEC_ANCHOR_ENT_TO_GRID_ASSEMBLY)
+  dwg_get_OBJECT (obj_aec_anchor_ent_to_layout_cell, AEC_ANCHOR_ENT_TO_LAYOUT_CELL)
+  dwg_get_OBJECT (obj_aec_anchor_ent_to_layout_node, AEC_ANCHOR_ENT_TO_LAYOUT_NODE)
+  dwg_get_OBJECT (obj_aec_anchor_ent_to_layout_volume, AEC_ANCHOR_ENT_TO_LAYOUT_VOLUME)
+  dwg_get_OBJECT (obj_aec_anchor_ent_to_spaceboundary, AEC_ANCHOR_ENT_TO_SPACEBOUNDARY)
+  dwg_get_OBJECT (obj_aec_anchor_ent_to_stair_landing, AEC_ANCHOR_ENT_TO_STAIR_LANDING)
+  dwg_get_OBJECT (obj_aec_anchor_ent_to_wall, AEC_ANCHOR_ENT_TO_WALL)
+  dwg_get_OBJECT (obj_aec_anchor_extended_tag_to_ent, AEC_ANCHOR_EXTENDED_TAG_TO_ENT)
+  dwg_get_OBJECT (obj_aec_anchor_free_railing_to_stair, AEC_ANCHOR_FREE_RAILING_TO_STAIR)
+  dwg_get_OBJECT (obj_aec_anchor_lead_ent_to_node, AEC_ANCHOR_LEAD_ENT_TO_NODE)
+  dwg_get_OBJECT (obj_aec_anchor_mvb_to_ucs, AEC_ANCHOR_MVB_TO_UCS)
+  dwg_get_OBJECT (obj_aec_anchor_point_to_ent, AEC_ANCHOR_POINT_TO_ENT)
+  dwg_get_OBJECT (obj_aec_anchor_railing, AEC_ANCHOR_RAILING)
+  dwg_get_OBJECT (obj_aec_anchor_railing_to_stair, AEC_ANCHOR_RAILING_TO_STAIR)
+  dwg_get_OBJECT (obj_aec_anchor_tag_to_ent, AEC_ANCHOR_TAG_TO_ENT)
+  dwg_get_OBJECT (obj_aec_anchor_to_n_ref, AEC_ANCHOR_TO_N_REF)
+  dwg_get_OBJECT (obj_aec_anchor_to_ref, AEC_ANCHOR_TO_REF)
+  dwg_get_OBJECT (obj_aec_anchor_winassembly_to_wall, AEC_ANCHOR_WINASSEMBLY_TO_WALL)
+  dwg_get_OBJECT (obj_aec_block_ref_path, AEC_BLOCK_REF_PATH)
+  dwg_get_OBJECT (obj_aec_block_ref_path_dict_rec, AEC_BLOCK_REF_PATH_DICT_REC)
+  dwg_get_OBJECT (obj_aec_dict_record, AEC_DICT_RECORD)
+  dwg_get_OBJECT (obj_aec_dimgroup_override_container, AEC_DIMGROUP_OVERRIDE_CONTAINER)
+  dwg_get_OBJECT (obj_aec_disprepaecdbdisprepmasselemplancommon, AEC_DISPREPAECDBDISPREPMASSELEMPLANCOMMON)
+  dwg_get_OBJECT (obj_aec_disprepaecdbdisprepopeningplancommon, AEC_DISPREPAECDBDISPREPOPENINGPLANCOMMON)
+  dwg_get_OBJECT (obj_aec_disprepaecdbdisprepopeningplancommonhatched, AEC_DISPREPAECDBDISPREPOPENINGPLANCOMMONHATCHED)
+  dwg_get_OBJECT (obj_aec_disp_props, AEC_DISP_PROPS)
+  dwg_get_OBJECT (obj_aec_disp_props_door_plan_ger, AEC_DISP_PROPS_DOOR_PLAN_GER)
+  dwg_get_OBJECT (obj_aec_disp_props_openingbase, AEC_DISP_PROPS_OPENINGBASE)
+  dwg_get_OBJECT (obj_aec_disp_props_profilebased, AEC_DISP_PROPS_PROFILEBASED)
+  dwg_get_OBJECT (obj_aec_disp_rep, AEC_DISP_REP)
+  dwg_get_OBJECT (obj_aec_disp_rep_clip_volume, AEC_DISP_REP_CLIP_VOLUME)
+  dwg_get_OBJECT (obj_aec_disp_rep_curtain_wall_layout, AEC_DISP_REP_CURTAIN_WALL_LAYOUT)
+  dwg_get_OBJECT (obj_aec_disp_rep_curtain_wall_unit, AEC_DISP_REP_CURTAIN_WALL_UNIT)
+  dwg_get_OBJECT (obj_aec_disp_rep_door, AEC_DISP_REP_DOOR)
+  dwg_get_OBJECT (obj_aec_disp_rep_grid_assembly, AEC_DISP_REP_GRID_ASSEMBLY)
+  dwg_get_OBJECT (obj_aec_disp_rep_mass_elem, AEC_DISP_REP_MASS_ELEM)
+  dwg_get_OBJECT (obj_aec_disp_rep_mass_group, AEC_DISP_REP_MASS_GROUP)
+  dwg_get_OBJECT (obj_aec_disp_rep_openingbase, AEC_DISP_REP_OPENINGBASE)
+  dwg_get_OBJECT (obj_aec_disp_rep_polygon, AEC_DISP_REP_POLYGON)
+  dwg_get_OBJECT (obj_aec_disp_rep_profilebased, AEC_DISP_REP_PROFILEBASED)
+  dwg_get_OBJECT (obj_aec_disp_rep_railing, AEC_DISP_REP_RAILING)
+  dwg_get_OBJECT (obj_aec_disp_rep_railing_plan_common, AEC_DISP_REP_RAILING_PLAN_COMMON)
+  dwg_get_OBJECT (obj_aec_disp_rep_roof, AEC_DISP_REP_ROOF)
+  dwg_get_OBJECT (obj_aec_disp_rep_roofslab, AEC_DISP_REP_ROOFSLAB)
+  dwg_get_OBJECT (obj_aec_disp_rep_slab, AEC_DISP_REP_SLAB)
+  dwg_get_OBJECT (obj_aec_disp_rep_space, AEC_DISP_REP_SPACE)
+  dwg_get_OBJECT (obj_aec_disp_rep_space_boundary, AEC_DISP_REP_SPACE_BOUNDARY)
+  dwg_get_OBJECT (obj_aec_disp_rep_stair, AEC_DISP_REP_STAIR)
+  dwg_get_OBJECT (obj_aec_disp_rep_stair_plan_common, AEC_DISP_REP_STAIR_PLAN_COMMON)
+  dwg_get_OBJECT (obj_aec_disp_rep_wall, AEC_DISP_REP_WALL)
+  dwg_get_OBJECT (obj_aec_disp_rep_window, AEC_DISP_REP_WINDOW)
+  dwg_get_OBJECT (obj_aec_disp_rep_window_assembly, AEC_DISP_REP_WINDOW_ASSEMBLY)
+  dwg_get_OBJECT (obj_aec_disp_rops_stair_plan_common, AEC_DISP_ROPS_STAIR_PLAN_COMMON)
+  dwg_get_OBJECT (obj_aec_grid_assembly_style, AEC_GRID_ASSEMBLY_STYLE)
+  dwg_get_OBJECT (obj_aec_object, AEC_OBJECT)
+  dwg_get_OBJECT (obj_aec_object_geometry_version_container, AEC_OBJECT_GEOMETRY_VERSION_CONTAINER)
+  dwg_get_OBJECT (obj_aec_prop_set_override_container, AEC_PROP_SET_OVERRIDE_CONTAINER)
+  dwg_get_OBJECT (obj_aec_ref_doc, AEC_REF_DOC)
+  dwg_get_OBJECT (obj_aec_stair_winder_type, AEC_STAIR_WINDER_TYPE)
+  dwg_get_OBJECT (obj_aec_vars, AEC_VARS)
+  dwg_get_OBJECT (obj_amdtedgelibobject, AMDTEDGELIBOBJECT)
+  dwg_get_OBJECT (obj_amdtedgelibrary, AMDTEDGELIBRARY)
+  dwg_get_OBJECT (obj_amdtedgestandardgb, AMDTEDGESTANDARDGB)
+  dwg_get_OBJECT (obj_amdtedgestandardgost, AMDTEDGESTANDARDGOST)
+  dwg_get_OBJECT (obj_amdtedgestandardgost13715, AMDTEDGESTANDARDGOST13715)
+  dwg_get_OBJECT (obj_amdtedgestandardjis, AMDTEDGESTANDARDJIS)
+  dwg_get_OBJECT (obj_amdtfcflibobject, AMDTFCFLIBOBJECT)
+  dwg_get_OBJECT (obj_amdtfcflibrary, AMDTFCFLIBRARY)
+  dwg_get_OBJECT (obj_amdtgroupobject, AMDTGROUPOBJECT)
+  dwg_get_OBJECT (obj_amdtinternalreactor, AMDTINTERNALREACTOR)
+  dwg_get_OBJECT (obj_amdtitemfilter, AMDTITEMFILTER)
+  dwg_get_OBJECT (obj_amdtitemfilterballoonedonly, AMDTITEMFILTERBALLOONEDONLY)
+  dwg_get_OBJECT (obj_amdtitemfiltercustom, AMDTITEMFILTERCUSTOM)
+  dwg_get_OBJECT (obj_amdtitemfilterparts, AMDTITEMFILTERPARTS)
+  dwg_get_OBJECT (obj_amdtitemfilterstdparts, AMDTITEMFILTERSTDPARTS)
+  dwg_get_OBJECT (obj_amdtjointlibobject, AMDTJOINTLIBOBJECT)
+  dwg_get_OBJECT (obj_amdtjointlibrary, AMDTJOINTLIBRARY)
+  dwg_get_OBJECT (obj_amdtnamedattr, AMDTNAMEDATTR)
+  dwg_get_OBJECT (obj_amdtrangefltr, AMDTRANGEFLTR)
+  dwg_get_OBJECT (obj_amdtsheetfltr, AMDTSHEETFLTR)
+  dwg_get_OBJECT (obj_amdtsurfprocess, AMDTSURFPROCESS)
+  dwg_get_OBJECT (obj_amdtsurftextlibobject, AMDTSURFTEXTLIBOBJECT)
+  dwg_get_OBJECT (obj_amdtsurftextlibrary, AMDTSURFTEXTLIBRARY)
+  dwg_get_OBJECT (obj_amdtviewfltr, AMDTVIEWFLTR)
+  dwg_get_OBJECT (obj_amdtweldinglibobject, AMDTWELDINGLIBOBJECT)
+  dwg_get_OBJECT (obj_amdtweldinglibrary, AMDTWELDINGLIBRARY)
+  dwg_get_OBJECT (obj_am_adcirctrline, AM_ADCIRCTRLINE)
+  dwg_get_OBJECT (obj_am_adlinctrline, AM_ADLINCTRLINE)
+  dwg_get_OBJECT (obj_am_base_view, AM_BASE_VIEW)
+  dwg_get_OBJECT (obj_am_base_view_orient, AM_BASE_VIEW_ORIENT)
+  dwg_get_OBJECT (obj_am_cldflts, AM_CLDFLTS)
+  dwg_get_OBJECT (obj_am_dwg_viewport, AM_DWG_VIEWPORT)
+  dwg_get_OBJECT (obj_am_gref_axis, AM_GREF_AXIS)
+  dwg_get_OBJECT (obj_am_gref_plane, AM_GREF_PLANE)
+  dwg_get_OBJECT (obj_am_ortho_view, AM_ORTHO_VIEW)
+  dwg_get_OBJECT (obj_am_ortho_view_orient, AM_ORTHO_VIEW_ORIENT)
+  dwg_get_OBJECT (obj_am_viewdimdiameter, AM_VIEWDIMDIAMETER)
+  dwg_get_OBJECT (obj_am_viewdimlinear, AM_VIEWDIMLINEAR)
+  dwg_get_OBJECT (obj_am_view_display, AM_VIEW_DISPLAY)
+  dwg_get_OBJECT (obj_am_view_select_filter, AM_VIEW_SELECT_FILTER)
+  dwg_get_OBJECT (obj_am_vwnoteadapter, AM_VWNOTEADAPTER)
   dwg_get_OBJECT (obj_annotscaleobjectcontextdata, ANNOTSCALEOBJECTCONTEXTDATA)
-  dwg_get_OBJECT (obj_assoc3pointangulardimactionbody, ASSOC3POINTANGULARDIMACTIONBODY)
-  dwg_get_OBJECT (obj_assocaligneddimactionbody, ASSOCALIGNEDDIMACTIONBODY)
   dwg_get_OBJECT (obj_assocarraymodifyactionbody, ASSOCARRAYMODIFYACTIONBODY)
-  dwg_get_OBJECT (obj_assocedgeactionparam, ASSOCEDGEACTIONPARAM)
+  dwg_get_OBJECT (obj_assocballoonactionbody, ASSOCBALLOONACTIONBODY)
+  dwg_get_OBJECT (obj_assocbendidactionbody, ASSOCBENDIDACTIONBODY)
+  dwg_get_OBJECT (obj_assocbendnodeactionbody, ASSOCBENDNODEACTIONBODY)
+  dwg_get_OBJECT (obj_assocbendtableactionbody, ASSOCBENDTABLEACTIONBODY)
   dwg_get_OBJECT (obj_assocedgechamferactionbody, ASSOCEDGECHAMFERACTIONBODY)
   dwg_get_OBJECT (obj_assocedgefilletactionbody, ASSOCEDGEFILLETACTIONBODY)
+  dwg_get_OBJECT (obj_assocfdmleaderactionbody, ASSOCFDMLEADERACTIONBODY)
   dwg_get_OBJECT (obj_assocmleaderactionbody, ASSOCMLEADERACTIONBODY)
   dwg_get_OBJECT (obj_assocordinatedimactionbody, ASSOCORDINATEDIMACTIONBODY)
-  dwg_get_OBJECT (obj_assocperssubentmanager, ASSOCPERSSUBENTMANAGER)
+  dwg_get_OBJECT (obj_assocpartslistactionbody, ASSOCPARTSLISTACTIONBODY)
+  dwg_get_OBJECT (obj_assocreftableactionbody, ASSOCREFTABLEACTIONBODY)
   dwg_get_OBJECT (obj_assocrestoreentitystateactionbody, ASSOCRESTOREENTITYSTATEACTIONBODY)
   dwg_get_OBJECT (obj_assocrotateddimactionbody, ASSOCROTATEDDIMACTIONBODY)
-  dwg_get_OBJECT (obj_assocsweptsurfaceactionbody, ASSOCSWEPTSURFACEACTIONBODY)
+  dwg_get_OBJECT (obj_assocviewrepactionbody, ASSOCVIEWREPACTIONBODY)
   dwg_get_OBJECT (obj_blockpropertiestable, BLOCKPROPERTIESTABLE)
   dwg_get_OBJECT (obj_blockpropertiestablegrip, BLOCKPROPERTIESTABLEGRIP)
-  dwg_get_OBJECT (obj_breakdata, BREAKDATA)
-  dwg_get_OBJECT (obj_breakpointref, BREAKPOINTREF)
+  dwg_get_OBJECT (obj_centerlineactionbody, CENTERLINEACTIONBODY)
+  dwg_get_OBJECT (obj_centermarkactionbody, CENTERMARKACTIONBODY)
+  dwg_get_OBJECT (obj_centermarkpatternactionbody, CENTERMARKPATTERNACTIONBODY)
   dwg_get_OBJECT (obj_contextdatamanager, CONTEXTDATAMANAGER)
   dwg_get_OBJECT (obj_csacdocumentoptions, CSACDOCUMENTOPTIONS)
   dwg_get_OBJECT (obj_curvepath, CURVEPATH)
-  dwg_get_OBJECT (obj_datatable, DATATABLE)
-  dwg_get_OBJECT (obj_dmdimobjectcontextdata, DMDIMOBJECTCONTEXTDATA)
-  dwg_get_OBJECT (obj_dynamicblockproxynode, DYNAMICBLOCKPROXYNODE)
-  dwg_get_OBJECT (obj_geomapimage, GEOMAPIMAGE)
-  dwg_get_OBJECT (obj_mleaderobjectcontextdata, MLEADEROBJECTCONTEXTDATA)
+  dwg_get_OBJECT (obj_edgeextensionactionbody, EDGEEXTENSIONACTIONBODY)
+  dwg_get_OBJECT (obj_im_static_man, IM_STATIC_MAN)
+  dwg_get_OBJECT (obj_mapiammodule, MAPIAMMODULE)
   dwg_get_OBJECT (obj_motionpath, MOTIONPATH)
-  dwg_get_OBJECT (obj_mtextattributeobjectcontextdata, MTEXTATTRIBUTEOBJECTCONTEXTDATA)
   dwg_get_OBJECT (obj_navisworksmodeldef, NAVISWORKSMODELDEF)
-  dwg_get_OBJECT (obj_orddimobjectcontextdata, ORDDIMOBJECTCONTEXTDATA)
-  dwg_get_OBJECT (obj_persubentmgr, PERSUBENTMGR)
   dwg_get_OBJECT (obj_pointpath, POINTPATH)
   dwg_get_OBJECT (obj_radimlgobjectcontextdata, RADIMLGOBJECTCONTEXTDATA)
-  dwg_get_OBJECT (obj_radimobjectcontextdata, RADIMOBJECTCONTEXTDATA)
+  dwg_get_OBJECT (obj_smartcenteractionbody, SMARTCENTERACTIONBODY)
+  dwg_get_OBJECT (obj_smartcenteractionbodybase, SMARTCENTERACTIONBODYBASE)
   dwg_get_OBJECT (obj_sunstudy, SUNSTUDY)
+  dwg_get_OBJECT (obj_system_var_base, SYSTEM_VAR_BASE)
   dwg_get_OBJECT (obj_tvdeviceproperties, TVDEVICEPROPERTIES)
+  dwg_get_OBJECT (obj_viewrep, VIEWREP)
   //dwg_get_OBJECT (obj_abshdrawingsettings, ABSHDRAWINGSETTINGS)
   //dwg_get_OBJECT (obj_acaecustobj, ACAECUSTOBJ)
   //dwg_get_OBJECT (obj_acaeeemgrobj, ACAEEEMGROBJ)
-  //dwg_get_OBJECT (obj_acamcomp, ACAMCOMP)
-  //dwg_get_OBJECT (obj_acamcompdef, ACAMCOMPDEF)
-  //dwg_get_OBJECT (obj_acamcompdefmgr, ACAMCOMPDEFMGR)
-  //dwg_get_OBJECT (obj_acamcontextmodeler, ACAMCONTEXTMODELER)
-  //dwg_get_OBJECT (obj_acamgdimstd, ACAMGDIMSTD)
-  //dwg_get_OBJECT (obj_acamgfilterdat, ACAMGFILTERDAT)
-  //dwg_get_OBJECT (obj_acamgholechartstdcsn, ACAMGHOLECHARTSTDCSN)
-  //dwg_get_OBJECT (obj_acamgholechartstddin, ACAMGHOLECHARTSTDDIN)
-  //dwg_get_OBJECT (obj_acamgholechartstdiso, ACAMGHOLECHARTSTDISO)
-  //dwg_get_OBJECT (obj_acamglaystd, ACAMGLAYSTD)
-  //dwg_get_OBJECT (obj_acamgrcompdef, ACAMGRCOMPDEF)
   //dwg_get_OBJECT (obj_acamgrcompdefset, ACAMGRCOMPDEFSET)
-  //dwg_get_OBJECT (obj_acamgtitlestd, ACAMGTITLESTD)
   //dwg_get_OBJECT (obj_acammvdbackupobject, ACAMMVDBACKUPOBJECT)
-  //dwg_get_OBJECT (obj_acamproject, ACAMPROJECT)
-  //dwg_get_OBJECT (obj_acamshaftcompdef, ACAMSHAFTCOMPDEF)
-  //dwg_get_OBJECT (obj_acamstdpcompdef, ACAMSTDPCOMPDEF)
   //dwg_get_OBJECT (obj_acamwblocktempents, ACAMWBLOCKTEMPENTS)
   //dwg_get_OBJECT (obj_acarrayjigentity, ACARRAYJIGENTITY)
-  //dwg_get_OBJECT (obj_accmcontext, ACCMCONTEXT)
-  //dwg_get_OBJECT (obj_acdbcircarcres, ACDBCIRCARCRES)
-  //dwg_get_OBJECT (obj_acdbdimensionres, ACDBDIMENSIONRES)
   //dwg_get_OBJECT (obj_acdbentitycache, ACDBENTITYCACHE)
-  //dwg_get_OBJECT (obj_acdblineres, ACDBLINERES)
-  //dwg_get_OBJECT (obj_acdbstdpartres_arc, ACDBSTDPARTRES_ARC)
-  //dwg_get_OBJECT (obj_acdbstdpartres_line, ACDBSTDPARTRES_LINE)
   //dwg_get_OBJECT (obj_acdb_hatchscalecontextdata_class, ACDB_HATCHSCALECONTEXTDATA_CLASS)
   //dwg_get_OBJECT (obj_acdb_hatchviewcontextdata_class, ACDB_HATCHVIEWCONTEXTDATA_CLASS)
   //dwg_get_OBJECT (obj_acdb_proxy_entity_data, ACDB_PROXY_ENTITY_DATA)
   //dwg_get_OBJECT (obj_acdsrecord, ACDSRECORD)
   //dwg_get_OBJECT (obj_acdsschema, ACDSSCHEMA)
-  //dwg_get_OBJECT (obj_acgrefacadmaster, ACGREFACADMASTER)
-  //dwg_get_OBJECT (obj_acgrefmaster, ACGREFMASTER)
-  //dwg_get_OBJECT (obj_acimintsysvar, ACIMINTSYSVAR)
-  //dwg_get_OBJECT (obj_acimrealsysvar, ACIMREALSYSVAR)
-  //dwg_get_OBJECT (obj_acimstrsysvar, ACIMSTRSYSVAR)
-  //dwg_get_OBJECT (obj_acimsysvarman, ACIMSYSVARMAN)
-  //dwg_get_OBJECT (obj_acmanootationviewstandardansi, ACMANOOTATIONVIEWSTANDARDANSI)
-  //dwg_get_OBJECT (obj_acmanootationviewstandardcsn, ACMANOOTATIONVIEWSTANDARDCSN)
-  //dwg_get_OBJECT (obj_acmanootationviewstandarddin, ACMANOOTATIONVIEWSTANDARDDIN)
-  //dwg_get_OBJECT (obj_acmanootationviewstandardiso, ACMANOOTATIONVIEWSTANDARDISO)
   //dwg_get_OBJECT (obj_acmaplegenddbobject, ACMAPLEGENDDBOBJECT)
   //dwg_get_OBJECT (obj_acmaplegenditemdbobject, ACMAPLEGENDITEMDBOBJECT)
   //dwg_get_OBJECT (obj_acmapmapviewportdbobject, ACMAPMAPVIEWPORTDBOBJECT)
   //dwg_get_OBJECT (obj_acmapprintlayoutelementdbobjectcontainer, ACMAPPRINTLAYOUTELEMENTDBOBJECTCONTAINER)
-  //dwg_get_OBJECT (obj_acmballoon, ACMBALLOON)
-  //dwg_get_OBJECT (obj_acmbom, ACMBOM)
-  //dwg_get_OBJECT (obj_acmbomrow, ACMBOMROW)
-  //dwg_get_OBJECT (obj_acmbomrowstruct, ACMBOMROWSTRUCT)
-  //dwg_get_OBJECT (obj_acmbomstandardansi, ACMBOMSTANDARDANSI)
-  //dwg_get_OBJECT (obj_acmbomstandardcsn, ACMBOMSTANDARDCSN)
-  //dwg_get_OBJECT (obj_acmbomstandarddin, ACMBOMSTANDARDDIN)
-  //dwg_get_OBJECT (obj_acmbomstandardiso, ACMBOMSTANDARDISO)
-  //dwg_get_OBJECT (obj_acmcenterlinestandardansi, ACMCENTERLINESTANDARDANSI)
-  //dwg_get_OBJECT (obj_acmcenterlinestandardcsn, ACMCENTERLINESTANDARDCSN)
-  //dwg_get_OBJECT (obj_acmcenterlinestandarddin, ACMCENTERLINESTANDARDDIN)
-  //dwg_get_OBJECT (obj_acmcenterlinestandardiso, ACMCENTERLINESTANDARDISO)
-  //dwg_get_OBJECT (obj_acmdatadictionary, ACMDATADICTIONARY)
-  //dwg_get_OBJECT (obj_acmdataentry, ACMDATAENTRY)
-  //dwg_get_OBJECT (obj_acmdataentryblock, ACMDATAENTRYBLOCK)
-  //dwg_get_OBJECT (obj_acmdatumid, ACMDATUMID)
-  //dwg_get_OBJECT (obj_acmdatumstandardansi, ACMDATUMSTANDARDANSI)
-  //dwg_get_OBJECT (obj_acmdatumstandardcsn, ACMDATUMSTANDARDCSN)
-  //dwg_get_OBJECT (obj_acmdatumstandarddin, ACMDATUMSTANDARDDIN)
-  //dwg_get_OBJECT (obj_acmdatumstandardiso, ACMDATUMSTANDARDISO)
-  //dwg_get_OBJECT (obj_acmdatumstandardiso2012, ACMDATUMSTANDARDISO2012)
-  //dwg_get_OBJECT (obj_acmdetailstandardansi, ACMDETAILSTANDARDANSI)
-  //dwg_get_OBJECT (obj_acmdetailstandardcsn, ACMDETAILSTANDARDCSN)
-  //dwg_get_OBJECT (obj_acmdetailstandarddin, ACMDETAILSTANDARDDIN)
-  //dwg_get_OBJECT (obj_acmdetailstandardiso, ACMDETAILSTANDARDISO)
-  //dwg_get_OBJECT (obj_acmdetailtandardcustom, ACMDETAILTANDARDCUSTOM)
-  //dwg_get_OBJECT (obj_acmdimbreakpersreactor, ACMDIMBREAKPERSREACTOR)
   //dwg_get_OBJECT (obj_acmedrawingman, ACMEDRAWINGMAN)
   //dwg_get_OBJECT (obj_acmeview, ACMEVIEW)
   //dwg_get_OBJECT (obj_acme_database, ACME_DATABASE)
   //dwg_get_OBJECT (obj_acme_document, ACME_DOCUMENT)
-  //dwg_get_OBJECT (obj_acmfcframe, ACMFCFRAME)
-  //dwg_get_OBJECT (obj_acmfcfstandardansi, ACMFCFSTANDARDANSI)
-  //dwg_get_OBJECT (obj_acmfcfstandardcsn, ACMFCFSTANDARDCSN)
-  //dwg_get_OBJECT (obj_acmfcfstandarddin, ACMFCFSTANDARDDIN)
-  //dwg_get_OBJECT (obj_acmfcfstandardiso, ACMFCFSTANDARDISO)
-  //dwg_get_OBJECT (obj_acmfcfstandardiso2004, ACMFCFSTANDARDISO2004)
-  //dwg_get_OBJECT (obj_acmfcfstandardiso2012, ACMFCFSTANDARDISO2012)
-  //dwg_get_OBJECT (obj_acmidstandardansi, ACMIDSTANDARDANSI)
-  //dwg_get_OBJECT (obj_acmidstandardcsn, ACMIDSTANDARDCSN)
-  //dwg_get_OBJECT (obj_acmidstandarddin, ACMIDSTANDARDDIN)
-  //dwg_get_OBJECT (obj_acmidstandardiso, ACMIDSTANDARDISO)
-  //dwg_get_OBJECT (obj_acmidstandardiso2004, ACMIDSTANDARDISO2004)
-  //dwg_get_OBJECT (obj_acmidstandardiso2012, ACMIDSTANDARDISO2012)
-  //dwg_get_OBJECT (obj_acmnotestandardansi, ACMNOTESTANDARDANSI)
-  //dwg_get_OBJECT (obj_acmnotestandardcsn, ACMNOTESTANDARDCSN)
-  //dwg_get_OBJECT (obj_acmnotestandarddin, ACMNOTESTANDARDDIN)
-  //dwg_get_OBJECT (obj_acmnotestandardiso, ACMNOTESTANDARDISO)
-  //dwg_get_OBJECT (obj_acmpartlist, ACMPARTLIST)
   //dwg_get_OBJECT (obj_acmpickobj, ACMPICKOBJ)
-  //dwg_get_OBJECT (obj_acmsectionstandardansi, ACMSECTIONSTANDARDANSI)
-  //dwg_get_OBJECT (obj_acmsectionstandardcsn2002, ACMSECTIONSTANDARDCSN2002)
-  //dwg_get_OBJECT (obj_acmsectionstandardcustom, ACMSECTIONSTANDARDCUSTOM)
-  //dwg_get_OBJECT (obj_acmsectionstandarddin, ACMSECTIONSTANDARDDIN)
-  //dwg_get_OBJECT (obj_acmsectionstandardiso, ACMSECTIONSTANDARDISO)
-  //dwg_get_OBJECT (obj_acmsectionstandardiso2001, ACMSECTIONSTANDARDISO2001)
-  //dwg_get_OBJECT (obj_acmstandardansi, ACMSTANDARDANSI)
-  //dwg_get_OBJECT (obj_acmstandardcsn, ACMSTANDARDCSN)
-  //dwg_get_OBJECT (obj_acmstandarddin, ACMSTANDARDDIN)
-  //dwg_get_OBJECT (obj_acmstandardiso, ACMSTANDARDISO)
-  //dwg_get_OBJECT (obj_acmsurfstandardansi, ACMSURFSTANDARDANSI)
-  //dwg_get_OBJECT (obj_acmsurfstandardcsn, ACMSURFSTANDARDCSN)
-  //dwg_get_OBJECT (obj_acmsurfstandarddin, ACMSURFSTANDARDDIN)
-  //dwg_get_OBJECT (obj_acmsurfstandardiso, ACMSURFSTANDARDISO)
-  //dwg_get_OBJECT (obj_acmsurfstandardiso2002, ACMSURFSTANDARDISO2002)
-  //dwg_get_OBJECT (obj_acmsurfsym, ACMSURFSYM)
-  //dwg_get_OBJECT (obj_acmtaperstandardansi, ACMTAPERSTANDARDANSI)
-  //dwg_get_OBJECT (obj_acmtaperstandardcsn, ACMTAPERSTANDARDCSN)
-  //dwg_get_OBJECT (obj_acmtaperstandarddin, ACMTAPERSTANDARDDIN)
-  //dwg_get_OBJECT (obj_acmtaperstandardiso, ACMTAPERSTANDARDISO)
-  //dwg_get_OBJECT (obj_acmthreadlinestandardansi, ACMTHREADLINESTANDARDANSI)
-  //dwg_get_OBJECT (obj_acmthreadlinestandardcsn, ACMTHREADLINESTANDARDCSN)
-  //dwg_get_OBJECT (obj_acmthreadlinestandarddin, ACMTHREADLINESTANDARDDIN)
-  //dwg_get_OBJECT (obj_acmthreadlinestandardiso, ACMTHREADLINESTANDARDISO)
-  //dwg_get_OBJECT (obj_acmweldstandardansi, ACMWELDSTANDARDANSI)
-  //dwg_get_OBJECT (obj_acmweldstandardcsn, ACMWELDSTANDARDCSN)
-  //dwg_get_OBJECT (obj_acmweldstandarddin, ACMWELDSTANDARDDIN)
-  //dwg_get_OBJECT (obj_acmweldstandardiso, ACMWELDSTANDARDISO)
-  //dwg_get_OBJECT (obj_acmweldsym, ACMWELDSYM)
-  //dwg_get_OBJECT (obj_acrfattgenmgr, ACRFATTGENMGR)
-  //dwg_get_OBJECT (obj_acrfinsadj, ACRFINSADJ)
-  //dwg_get_OBJECT (obj_acrfinsadjustermgr, ACRFINSADJUSTERMGR)
-  //dwg_get_OBJECT (obj_acrfmcadapiattholder, ACRFMCADAPIATTHOLDER)
-  //dwg_get_OBJECT (obj_acrfobjattmgr, ACRFOBJATTMGR)
-  //dwg_get_OBJECT (obj_acsh_subent_material_class, ACSH_SUBENT_MATERIAL_CLASS)
-  //dwg_get_OBJECT (obj_ac_am_2d_xref_mgr, AC_AM_2D_XREF_MGR)
-  //dwg_get_OBJECT (obj_ac_am_basic_view, AC_AM_BASIC_VIEW)
-  //dwg_get_OBJECT (obj_ac_am_basic_view_def, AC_AM_BASIC_VIEW_DEF)
-  //dwg_get_OBJECT (obj_ac_am_complex_hide_situation, AC_AM_COMPLEX_HIDE_SITUATION)
-  //dwg_get_OBJECT (obj_ac_am_comp_view_def, AC_AM_COMP_VIEW_DEF)
-  //dwg_get_OBJECT (obj_ac_am_comp_view_inst, AC_AM_COMP_VIEW_INST)
   //dwg_get_OBJECT (obj_ac_am_dirty_nodes, AC_AM_DIRTY_NODES)
-  //dwg_get_OBJECT (obj_ac_am_hide_situation, AC_AM_HIDE_SITUATION)
-  //dwg_get_OBJECT (obj_ac_am_mapper_cache, AC_AM_MAPPER_CACHE)
-  //dwg_get_OBJECT (obj_ac_am_master_view_def, AC_AM_MASTER_VIEW_DEF)
-  //dwg_get_OBJECT (obj_ac_am_mvd_dep_mgr, AC_AM_MVD_DEP_MGR)
-  //dwg_get_OBJECT (obj_ac_am_override_filter, AC_AM_OVERRIDE_FILTER)
-  //dwg_get_OBJECT (obj_ac_am_props_override, AC_AM_PROPS_OVERRIDE)
-  //dwg_get_OBJECT (obj_ac_am_shaft_hide_situation, AC_AM_SHAFT_HIDE_SITUATION)
-  //dwg_get_OBJECT (obj_ac_am_stdp_view_def, AC_AM_STDP_VIEW_DEF)
   //dwg_get_OBJECT (obj_ac_am_transform_ghost, AC_AM_TRANSFORM_GHOST)
   //dwg_get_OBJECT (obj_adappl, ADAPPL)
-  //dwg_get_OBJECT (obj_aecc_alignment_design_check_set, AECC_ALIGNMENT_DESIGN_CHECK_SET)
-  //dwg_get_OBJECT (obj_aecc_alignment_label_set, AECC_ALIGNMENT_LABEL_SET)
-  //dwg_get_OBJECT (obj_aecc_alignment_label_set_ext, AECC_ALIGNMENT_LABEL_SET_EXT)
-  //dwg_get_OBJECT (obj_aecc_alignment_parcel_node, AECC_ALIGNMENT_PARCEL_NODE)
-  //dwg_get_OBJECT (obj_aecc_alignment_style, AECC_ALIGNMENT_STYLE)
-  //dwg_get_OBJECT (obj_aecc_appurtenance_style, AECC_APPURTENANCE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_assembly_style, AECC_ASSEMBLY_STYLE)
-  //dwg_get_OBJECT (obj_aecc_building_site_style, AECC_BUILDING_SITE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_cant_diagram_view_style, AECC_CANT_DIAGRAM_VIEW_STYLE)
-  //dwg_get_OBJECT (obj_aecc_catchment_style, AECC_CATCHMENT_STYLE)
-  //dwg_get_OBJECT (obj_aecc_class_node, AECC_CLASS_NODE)
-  //dwg_get_OBJECT (obj_aecc_contourview, AECC_CONTOURVIEW)
-  //dwg_get_OBJECT (obj_aecc_corridor_style, AECC_CORRIDOR_STYLE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment, AECC_DISP_REP_ALIGNMENT)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment_cant_label_group, AECC_DISP_REP_ALIGNMENT_CANT_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment_csv, AECC_DISP_REP_ALIGNMENT_CSV)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment_curve_label, AECC_DISP_REP_ALIGNMENT_CURVE_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment_designspeed_label_group, AECC_DISP_REP_ALIGNMENT_DESIGNSPEED_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment_geompt_label_group, AECC_DISP_REP_ALIGNMENT_GEOMPT_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment_indexed_pi_label, AECC_DISP_REP_ALIGNMENT_INDEXED_PI_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment_minor_station_label_group, AECC_DISP_REP_ALIGNMENT_MINOR_STATION_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment_pi_label, AECC_DISP_REP_ALIGNMENT_PI_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment_spiral_label, AECC_DISP_REP_ALIGNMENT_SPIRAL_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment_staequ_label_group, AECC_DISP_REP_ALIGNMENT_STAEQU_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment_station_label_group, AECC_DISP_REP_ALIGNMENT_STATION_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment_station_offset_label, AECC_DISP_REP_ALIGNMENT_STATION_OFFSET_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment_superelevation_label_group, AECC_DISP_REP_ALIGNMENT_SUPERELEVATION_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment_table, AECC_DISP_REP_ALIGNMENT_TABLE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment_tangent_label, AECC_DISP_REP_ALIGNMENT_TANGENT_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_alignment_vertical_geompt_labeling, AECC_DISP_REP_ALIGNMENT_VERTICAL_GEOMPT_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_appurtenance, AECC_DISP_REP_APPURTENANCE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_appurtenance_csv, AECC_DISP_REP_APPURTENANCE_CSV)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_appurtenance_labeling, AECC_DISP_REP_APPURTENANCE_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_appurtenance_profile_labeling, AECC_DISP_REP_APPURTENANCE_PROFILE_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_assembly, AECC_DISP_REP_ASSEMBLY)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_auto_corridor_feature_line, AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_auto_corridor_feature_line_profile, AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE_PROFILE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_auto_corridor_feature_line_section, AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE_SECTION)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_auto_feature_line, AECC_DISP_REP_AUTO_FEATURE_LINE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_auto_feature_line_csv, AECC_DISP_REP_AUTO_FEATURE_LINE_CSV)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_auto_feature_line_profile, AECC_DISP_REP_AUTO_FEATURE_LINE_PROFILE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_auto_feature_line_section, AECC_DISP_REP_AUTO_FEATURE_LINE_SECTION)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_buildingsite, AECC_DISP_REP_BUILDINGSITE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_buildingutil_connector, AECC_DISP_REP_BUILDINGUTIL_CONNECTOR)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_cant_diagram_view, AECC_DISP_REP_CANT_DIAGRAM_VIEW)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_catchment_area, AECC_DISP_REP_CATCHMENT_AREA)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_catchment_area_label, AECC_DISP_REP_CATCHMENT_AREA_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_corridor, AECC_DISP_REP_CORRIDOR)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_crossing_pipe_profile_labeling, AECC_DISP_REP_CROSSING_PIPE_PROFILE_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_crossing_pressure_pipe_profile_labeling, AECC_DISP_REP_CROSSING_PRESSURE_PIPE_PROFILE_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_csvstationslider, AECC_DISP_REP_CSVSTATIONSLIDER)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_face, AECC_DISP_REP_FACE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_feature, AECC_DISP_REP_FEATURE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_feature_label, AECC_DISP_REP_FEATURE_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_feature_line, AECC_DISP_REP_FEATURE_LINE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_feature_line_csv, AECC_DISP_REP_FEATURE_LINE_CSV)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_feature_line_profile, AECC_DISP_REP_FEATURE_LINE_PROFILE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_feature_line_section, AECC_DISP_REP_FEATURE_LINE_SECTION)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_fitting, AECC_DISP_REP_FITTING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_fitting_csv, AECC_DISP_REP_FITTING_CSV)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_fitting_labeling, AECC_DISP_REP_FITTING_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_fitting_profile_labeling, AECC_DISP_REP_FITTING_PROFILE_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_flow_segment_label, AECC_DISP_REP_FLOW_SEGMENT_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_general_segment_label, AECC_DISP_REP_GENERAL_SEGMENT_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_grading, AECC_DISP_REP_GRADING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_graph, AECC_DISP_REP_GRAPH)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_graphprofile_networkpart, AECC_DISP_REP_GRAPHPROFILE_NETWORKPART)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_graphprofile_pressurepart, AECC_DISP_REP_GRAPHPROFILE_PRESSUREPART)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_grid_surface, AECC_DISP_REP_GRID_SURFACE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_grid_surface_csv, AECC_DISP_REP_GRID_SURFACE_CSV)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_horgeometry_band_label_group, AECC_DISP_REP_HORGEOMETRY_BAND_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_hydro_region, AECC_DISP_REP_HYDRO_REGION)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_interference_check, AECC_DISP_REP_INTERFERENCE_CHECK)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_interference_part, AECC_DISP_REP_INTERFERENCE_PART)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_interference_part_section, AECC_DISP_REP_INTERFERENCE_PART_SECTION)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_intersection, AECC_DISP_REP_INTERSECTION)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_intersection_location_labeling, AECC_DISP_REP_INTERSECTION_LOCATION_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_labeling, AECC_DISP_REP_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_legend_table, AECC_DISP_REP_LEGEND_TABLE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_line_between_points_label, AECC_DISP_REP_LINE_BETWEEN_POINTS_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_lotline_csv, AECC_DISP_REP_LOTLINE_CSV)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_masshaulline, AECC_DISP_REP_MASSHAULLINE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_mass_haul_view, AECC_DISP_REP_MASS_HAUL_VIEW)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_matchline_labeling, AECC_DISP_REP_MATCHLINE_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_match_line, AECC_DISP_REP_MATCH_LINE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_material_section, AECC_DISP_REP_MATERIAL_SECTION)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_network, AECC_DISP_REP_NETWORK)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_note_label, AECC_DISP_REP_NOTE_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_offset_elev_label, AECC_DISP_REP_OFFSET_ELEV_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_parcel_boundary, AECC_DISP_REP_PARCEL_BOUNDARY)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_parcel_face_label, AECC_DISP_REP_PARCEL_FACE_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_parcel_segment, AECC_DISP_REP_PARCEL_SEGMENT)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_parcel_segment_label, AECC_DISP_REP_PARCEL_SEGMENT_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_parcel_segment_table, AECC_DISP_REP_PARCEL_SEGMENT_TABLE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_parcel_table, AECC_DISP_REP_PARCEL_TABLE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_pipe, AECC_DISP_REP_PIPE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_pipenetwork_band_label_group, AECC_DISP_REP_PIPENETWORK_BAND_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_pipe_csv, AECC_DISP_REP_PIPE_CSV)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_pipe_labeling, AECC_DISP_REP_PIPE_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_pipe_profile_labeling, AECC_DISP_REP_PIPE_PROFILE_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_pipe_section_labeling, AECC_DISP_REP_PIPE_SECTION_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_pipe_table, AECC_DISP_REP_PIPE_TABLE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_point_ent, AECC_DISP_REP_POINT_ENT)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_point_group, AECC_DISP_REP_POINT_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_point_table, AECC_DISP_REP_POINT_TABLE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_pressurepipenetwork, AECC_DISP_REP_PRESSUREPIPENETWORK)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_pressure_part_table, AECC_DISP_REP_PRESSURE_PART_TABLE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_pressure_pipe, AECC_DISP_REP_PRESSURE_PIPE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_pressure_pipe_csv, AECC_DISP_REP_PRESSURE_PIPE_CSV)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_pressure_pipe_labeling, AECC_DISP_REP_PRESSURE_PIPE_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_pressure_pipe_profile_labeling, AECC_DISP_REP_PRESSURE_PIPE_PROFILE_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_pressure_pipe_section_labeling, AECC_DISP_REP_PRESSURE_PIPE_SECTION_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_profile, AECC_DISP_REP_PROFILE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_profiledata_band_label_group, AECC_DISP_REP_PROFILEDATA_BAND_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_profile_projection, AECC_DISP_REP_PROFILE_PROJECTION)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_profile_projection_label, AECC_DISP_REP_PROFILE_PROJECTION_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_profile_view, AECC_DISP_REP_PROFILE_VIEW)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_profile_view_depth_label, AECC_DISP_REP_PROFILE_VIEW_DEPTH_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_quantity_takeoff_aggregate_earthwork_table, AECC_DISP_REP_QUANTITY_TAKEOFF_AGGREGATE_EARTHWORK_TABLE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_right_of_way, AECC_DISP_REP_RIGHT_OF_WAY)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_sampleline_labeling, AECC_DISP_REP_SAMPLELINE_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_sample_line, AECC_DISP_REP_SAMPLE_LINE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_sample_line_group, AECC_DISP_REP_SAMPLE_LINE_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_section, AECC_DISP_REP_SECTION)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_sectionaldata_band_label_group, AECC_DISP_REP_SECTIONALDATA_BAND_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_sectiondata_band_label_group, AECC_DISP_REP_SECTIONDATA_BAND_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_sectionsegment_band_label_group, AECC_DISP_REP_SECTIONSEGMENT_BAND_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_section_corridor, AECC_DISP_REP_SECTION_CORRIDOR)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_section_corridor_point_label_group, AECC_DISP_REP_SECTION_CORRIDOR_POINT_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_section_gradebreak_label_group, AECC_DISP_REP_SECTION_GRADEBREAK_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_section_minor_offset_label_group, AECC_DISP_REP_SECTION_MINOR_OFFSET_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_section_offset_label_group, AECC_DISP_REP_SECTION_OFFSET_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_section_pipenetwork, AECC_DISP_REP_SECTION_PIPENETWORK)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_section_pressurepipenetwork, AECC_DISP_REP_SECTION_PRESSUREPIPENETWORK)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_section_projection, AECC_DISP_REP_SECTION_PROJECTION)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_section_projection_label, AECC_DISP_REP_SECTION_PROJECTION_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_section_segment_label_group, AECC_DISP_REP_SECTION_SEGMENT_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_section_view, AECC_DISP_REP_SECTION_VIEW)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_section_view_depth_label, AECC_DISP_REP_SECTION_VIEW_DEPTH_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_section_view_quantity_takeoff_table, AECC_DISP_REP_SECTION_VIEW_QUANTITY_TAKEOFF_TABLE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_sheet, AECC_DISP_REP_SHEET)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_spanning_pipe_labeling, AECC_DISP_REP_SPANNING_PIPE_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_spanning_pipe_profile_labeling, AECC_DISP_REP_SPANNING_PIPE_PROFILE_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_station_elev_label, AECC_DISP_REP_STATION_ELEV_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_structure, AECC_DISP_REP_STRUCTURE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_structure_csv, AECC_DISP_REP_STRUCTURE_CSV)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_structure_labeling, AECC_DISP_REP_STRUCTURE_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_structure_profile_labeling, AECC_DISP_REP_STRUCTURE_PROFILE_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_structure_section_labeling, AECC_DISP_REP_STRUCTURE_SECTION_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_subassembly, AECC_DISP_REP_SUBASSEMBLY)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_superelevation_band_label_group, AECC_DISP_REP_SUPERELEVATION_BAND_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_superelevation_diagram_view, AECC_DISP_REP_SUPERELEVATION_DIAGRAM_VIEW)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_surface_contour_label_group, AECC_DISP_REP_SURFACE_CONTOUR_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_surface_elevation_label, AECC_DISP_REP_SURFACE_ELEVATION_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_surface_slope_label, AECC_DISP_REP_SURFACE_SLOPE_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_survey_figure_label_group, AECC_DISP_REP_SURVEY_FIGURE_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_svfigure, AECC_DISP_REP_SVFIGURE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_svfigure_csv, AECC_DISP_REP_SVFIGURE_CSV)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_svfigure_profile, AECC_DISP_REP_SVFIGURE_PROFILE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_svfigure_section, AECC_DISP_REP_SVFIGURE_SECTION)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_svfigure_segment_label, AECC_DISP_REP_SVFIGURE_SEGMENT_LABEL)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_svnetwork, AECC_DISP_REP_SVNETWORK)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_tangent_intersection_table, AECC_DISP_REP_TANGENT_INTERSECTION_TABLE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_tin_surface, AECC_DISP_REP_TIN_SURFACE)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_tin_surface_csv, AECC_DISP_REP_TIN_SURFACE_CSV)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_valignment_crestcurve_label_group, AECC_DISP_REP_VALIGNMENT_CRESTCURVE_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_valignment_csv, AECC_DISP_REP_VALIGNMENT_CSV)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_valignment_hageompt_label_group, AECC_DISP_REP_VALIGNMENT_HAGEOMPT_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_valignment_line_label_group, AECC_DISP_REP_VALIGNMENT_LINE_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_valignment_minor_station_label_group, AECC_DISP_REP_VALIGNMENT_MINOR_STATION_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_valignment_pvi_label_group, AECC_DISP_REP_VALIGNMENT_PVI_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_valignment_sagcurve_label_group, AECC_DISP_REP_VALIGNMENT_SAGCURVE_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_valignment_station_label_group, AECC_DISP_REP_VALIGNMENT_STATION_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_verticalgeometry_band_label_group, AECC_DISP_REP_VERTICALGEOMETRY_BAND_LABEL_GROUP)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_viewframe_labeling, AECC_DISP_REP_VIEWFRAME_LABELING)
-  //dwg_get_OBJECT (obj_aecc_disp_rep_view_frame, AECC_DISP_REP_VIEW_FRAME)
-  //dwg_get_OBJECT (obj_aecc_featureline_style, AECC_FEATURELINE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_feature_style, AECC_FEATURE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_fitting_style, AECC_FITTING_STYLE)
-  //dwg_get_OBJECT (obj_aecc_format_manager_object, AECC_FORMAT_MANAGER_OBJECT)
-  //dwg_get_OBJECT (obj_aecc_gradeview, AECC_GRADEVIEW)
-  //dwg_get_OBJECT (obj_aecc_grading_criteria, AECC_GRADING_CRITERIA)
-  //dwg_get_OBJECT (obj_aecc_grading_criteria_set, AECC_GRADING_CRITERIA_SET)
-  //dwg_get_OBJECT (obj_aecc_grading_group, AECC_GRADING_GROUP)
-  //dwg_get_OBJECT (obj_aecc_grading_style, AECC_GRADING_STYLE)
-  //dwg_get_OBJECT (obj_aecc_import_storm_sewer_defaults, AECC_IMPORT_STORM_SEWER_DEFAULTS)
-  //dwg_get_OBJECT (obj_aecc_interference_style, AECC_INTERFERENCE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_intersection_style, AECC_INTERSECTION_STYLE)
-  //dwg_get_OBJECT (obj_aecc_label_collector_style, AECC_LABEL_COLLECTOR_STYLE)
-  //dwg_get_OBJECT (obj_aecc_label_node, AECC_LABEL_NODE)
-  //dwg_get_OBJECT (obj_aecc_label_radial_line_style, AECC_LABEL_RADIAL_LINE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_label_text_iterator_curve_or_spiral_style, AECC_LABEL_TEXT_ITERATOR_CURVE_OR_SPIRAL_STYLE)
-  //dwg_get_OBJECT (obj_aecc_label_text_iterator_style, AECC_LABEL_TEXT_ITERATOR_STYLE)
-  //dwg_get_OBJECT (obj_aecc_label_text_style, AECC_LABEL_TEXT_STYLE)
-  //dwg_get_OBJECT (obj_aecc_label_vector_arrow_style, AECC_LABEL_VECTOR_ARROW_STYLE)
-  //dwg_get_OBJECT (obj_aecc_legend_table_style, AECC_LEGEND_TABLE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_mass_haul_line_style, AECC_MASS_HAUL_LINE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_mass_haul_view_style, AECC_MASS_HAUL_VIEW_STYLE)
-  //dwg_get_OBJECT (obj_aecc_matchline_style, AECC_MATCHLINE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_material_style, AECC_MATERIAL_STYLE)
-  //dwg_get_OBJECT (obj_aecc_network_part_catalog_def_node, AECC_NETWORK_PART_CATALOG_DEF_NODE)
-  //dwg_get_OBJECT (obj_aecc_network_part_family_item, AECC_NETWORK_PART_FAMILY_ITEM)
-  //dwg_get_OBJECT (obj_aecc_network_part_list, AECC_NETWORK_PART_LIST)
-  //dwg_get_OBJECT (obj_aecc_network_rule, AECC_NETWORK_RULE)
-  //dwg_get_OBJECT (obj_aecc_parcel_node, AECC_PARCEL_NODE)
-  //dwg_get_OBJECT (obj_aecc_parcel_style, AECC_PARCEL_STYLE)
-  //dwg_get_OBJECT (obj_aecc_part_size_filter, AECC_PART_SIZE_FILTER)
-  //dwg_get_OBJECT (obj_aecc_pipe_rules, AECC_PIPE_RULES)
-  //dwg_get_OBJECT (obj_aecc_pipe_style, AECC_PIPE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_pipe_style_extension, AECC_PIPE_STYLE_EXTENSION)
-  //dwg_get_OBJECT (obj_aecc_pointcloud_style, AECC_POINTCLOUD_STYLE)
-  //dwg_get_OBJECT (obj_aecc_pointview, AECC_POINTVIEW)
-  //dwg_get_OBJECT (obj_aecc_point_style, AECC_POINT_STYLE)
-  //dwg_get_OBJECT (obj_aecc_pressure_part_list, AECC_PRESSURE_PART_LIST)
-  //dwg_get_OBJECT (obj_aecc_pressure_pipe_style, AECC_PRESSURE_PIPE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_profilesectionentity_style, AECC_PROFILESECTIONENTITY_STYLE)
-  //dwg_get_OBJECT (obj_aecc_profile_design_check_set, AECC_PROFILE_DESIGN_CHECK_SET)
-  //dwg_get_OBJECT (obj_aecc_profile_label_set, AECC_PROFILE_LABEL_SET)
-  //dwg_get_OBJECT (obj_aecc_profile_style, AECC_PROFILE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_profile_view_band_style_set, AECC_PROFILE_VIEW_BAND_STYLE_SET)
-  //dwg_get_OBJECT (obj_aecc_profile_view_data_band_style, AECC_PROFILE_VIEW_DATA_BAND_STYLE)
-  //dwg_get_OBJECT (obj_aecc_profile_view_horizontal_geometry_band_style, AECC_PROFILE_VIEW_HORIZONTAL_GEOMETRY_BAND_STYLE)
-  //dwg_get_OBJECT (obj_aecc_profile_view_pipe_network_band_style, AECC_PROFILE_VIEW_PIPE_NETWORK_BAND_STYLE)
-  //dwg_get_OBJECT (obj_aecc_profile_view_sectional_data_band_style, AECC_PROFILE_VIEW_SECTIONAL_DATA_BAND_STYLE)
-  //dwg_get_OBJECT (obj_aecc_profile_view_style, AECC_PROFILE_VIEW_STYLE)
-  //dwg_get_OBJECT (obj_aecc_profile_view_superelevation_diagram_band_style, AECC_PROFILE_VIEW_SUPERELEVATION_DIAGRAM_BAND_STYLE)
-  //dwg_get_OBJECT (obj_aecc_profile_view_vertical_geometry_band_style, AECC_PROFILE_VIEW_VERTICAL_GEOMETRY_BAND_STYLE)
-  //dwg_get_OBJECT (obj_aecc_quantity_takeoff_criteria, AECC_QUANTITY_TAKEOFF_CRITERIA)
-  //dwg_get_OBJECT (obj_aecc_roadwaylink_style, AECC_ROADWAYLINK_STYLE)
-  //dwg_get_OBJECT (obj_aecc_roadwaymarker_style, AECC_ROADWAYMARKER_STYLE)
-  //dwg_get_OBJECT (obj_aecc_roadwayshape_style, AECC_ROADWAYSHAPE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_roadway_style_set, AECC_ROADWAY_STYLE_SET)
-  //dwg_get_OBJECT (obj_aecc_root_settings_node, AECC_ROOT_SETTINGS_NODE)
-  //dwg_get_OBJECT (obj_aecc_sample_line_group_style, AECC_SAMPLE_LINE_GROUP_STYLE)
-  //dwg_get_OBJECT (obj_aecc_sample_line_style, AECC_SAMPLE_LINE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_section_label_set, AECC_SECTION_LABEL_SET)
-  //dwg_get_OBJECT (obj_aecc_section_style, AECC_SECTION_STYLE)
-  //dwg_get_OBJECT (obj_aecc_section_view_band_style_set, AECC_SECTION_VIEW_BAND_STYLE_SET)
-  //dwg_get_OBJECT (obj_aecc_section_view_data_band_style, AECC_SECTION_VIEW_DATA_BAND_STYLE)
-  //dwg_get_OBJECT (obj_aecc_section_view_road_surface_band_style, AECC_SECTION_VIEW_ROAD_SURFACE_BAND_STYLE)
-  //dwg_get_OBJECT (obj_aecc_section_view_style, AECC_SECTION_VIEW_STYLE)
-  //dwg_get_OBJECT (obj_aecc_settings_node, AECC_SETTINGS_NODE)
-  //dwg_get_OBJECT (obj_aecc_sheet_style, AECC_SHEET_STYLE)
-  //dwg_get_OBJECT (obj_aecc_slope_pattern_style, AECC_SLOPE_PATTERN_STYLE)
-  //dwg_get_OBJECT (obj_aecc_station_format_style, AECC_STATION_FORMAT_STYLE)
-  //dwg_get_OBJECT (obj_aecc_structure_rules, AECC_STRUCTURE_RULES)
-  //dwg_get_OBJECT (obj_aecc_stucture_style, AECC_STUCTURE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_superelevation_diagram_view_style, AECC_SUPERELEVATION_DIAGRAM_VIEW_STYLE)
-  //dwg_get_OBJECT (obj_aecc_surface_style, AECC_SURFACE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_svfigure_style, AECC_SVFIGURE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_svnetwork_style, AECC_SVNETWORK_STYLE)
-  //dwg_get_OBJECT (obj_aecc_table_style, AECC_TABLE_STYLE)
-  //dwg_get_OBJECT (obj_aecc_tag_manager, AECC_TAG_MANAGER)
-  //dwg_get_OBJECT (obj_aecc_tree_node, AECC_TREE_NODE)
-  //dwg_get_OBJECT (obj_aecc_user_defined_attribute_classification, AECC_USER_DEFINED_ATTRIBUTE_CLASSIFICATION)
-  //dwg_get_OBJECT (obj_aecc_valignment_style_extension, AECC_VALIGNMENT_STYLE_EXTENSION)
-  //dwg_get_OBJECT (obj_aecc_view_frame_style, AECC_VIEW_FRAME_STYLE)
-  //dwg_get_OBJECT (obj_aecs_disp_props_member, AECS_DISP_PROPS_MEMBER)
-  //dwg_get_OBJECT (obj_aecs_disp_props_member_logical, AECS_DISP_PROPS_MEMBER_LOGICAL)
-  //dwg_get_OBJECT (obj_aecs_disp_props_member_plan, AECS_DISP_PROPS_MEMBER_PLAN)
-  //dwg_get_OBJECT (obj_aecs_disp_props_member_plan_sketch, AECS_DISP_PROPS_MEMBER_PLAN_SKETCH)
-  //dwg_get_OBJECT (obj_aecs_disp_props_member_projected, AECS_DISP_PROPS_MEMBER_PROJECTED)
-  //dwg_get_OBJECT (obj_aecs_disp_rep_member_elevation_design, AECS_DISP_REP_MEMBER_ELEVATION_DESIGN)
-  //dwg_get_OBJECT (obj_aecs_disp_rep_member_elevation_detail, AECS_DISP_REP_MEMBER_ELEVATION_DETAIL)
-  //dwg_get_OBJECT (obj_aecs_disp_rep_member_logical, AECS_DISP_REP_MEMBER_LOGICAL)
-  //dwg_get_OBJECT (obj_aecs_disp_rep_member_model_design, AECS_DISP_REP_MEMBER_MODEL_DESIGN)
-  //dwg_get_OBJECT (obj_aecs_disp_rep_member_model_detail, AECS_DISP_REP_MEMBER_MODEL_DETAIL)
-  //dwg_get_OBJECT (obj_aecs_disp_rep_member_plan_design, AECS_DISP_REP_MEMBER_PLAN_DESIGN)
-  //dwg_get_OBJECT (obj_aecs_disp_rep_member_plan_detail, AECS_DISP_REP_MEMBER_PLAN_DETAIL)
-  //dwg_get_OBJECT (obj_aecs_disp_rep_member_plan_sketch, AECS_DISP_REP_MEMBER_PLAN_SKETCH)
-  //dwg_get_OBJECT (obj_aecs_member_node_shape, AECS_MEMBER_NODE_SHAPE)
-  //dwg_get_OBJECT (obj_aecs_member_style, AECS_MEMBER_STYLE)
-  //dwg_get_OBJECT (obj_aec_2dsection_style, AEC_2DSECTION_STYLE)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepbdgelevlineplan100, AEC_AECDBDISPREPBDGELEVLINEPLAN100)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepbdgelevlineplan50, AEC_AECDBDISPREPBDGELEVLINEPLAN50)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepbdgsectionlineplan100, AEC_AECDBDISPREPBDGSECTIONLINEPLAN100)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepbdgsectionlineplan50, AEC_AECDBDISPREPBDGSECTIONLINEPLAN50)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepceilinggridplan100, AEC_AECDBDISPREPCEILINGGRIDPLAN100)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepceilinggridplan50, AEC_AECDBDISPREPCEILINGGRIDPLAN50)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepcolumngridplan100, AEC_AECDBDISPREPCOLUMNGRIDPLAN100)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepcolumngridplan50, AEC_AECDBDISPREPCOLUMNGRIDPLAN50)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepcurtainwalllayoutplan100, AEC_AECDBDISPREPCURTAINWALLLAYOUTPLAN100)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepcurtainwalllayoutplan50, AEC_AECDBDISPREPCURTAINWALLLAYOUTPLAN50)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepcurtainwallunitplan100, AEC_AECDBDISPREPCURTAINWALLUNITPLAN100)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepcurtainwallunitplan50, AEC_AECDBDISPREPCURTAINWALLUNITPLAN50)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepmvblockrefplan100, AEC_AECDBDISPREPMVBLOCKREFPLAN100)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepmvblockrefplan50, AEC_AECDBDISPREPMVBLOCKREFPLAN50)
-  //dwg_get_OBJECT (obj_aec_aecdbdispreproofplan100, AEC_AECDBDISPREPROOFPLAN100)
-  //dwg_get_OBJECT (obj_aec_aecdbdispreproofplan50, AEC_AECDBDISPREPROOFPLAN50)
-  //dwg_get_OBJECT (obj_aec_aecdbdispreproofslabplan100, AEC_AECDBDISPREPROOFSLABPLAN100)
-  //dwg_get_OBJECT (obj_aec_aecdbdispreproofslabplan50, AEC_AECDBDISPREPROOFSLABPLAN50)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepslabplan100, AEC_AECDBDISPREPSLABPLAN100)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepslabplan50, AEC_AECDBDISPREPSLABPLAN50)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepspaceplan100, AEC_AECDBDISPREPSPACEPLAN100)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepspaceplan50, AEC_AECDBDISPREPSPACEPLAN50)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepwallplan100, AEC_AECDBDISPREPWALLPLAN100)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepwallplan50, AEC_AECDBDISPREPWALLPLAN50)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepwindowassemblyplan100, AEC_AECDBDISPREPWINDOWASSEMBLYPLAN100)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepwindowassemblyplan50, AEC_AECDBDISPREPWINDOWASSEMBLYPLAN50)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepzone100, AEC_AECDBDISPREPZONE100)
-  //dwg_get_OBJECT (obj_aec_aecdbdisprepzone50, AEC_AECDBDISPREPZONE50)
-  //dwg_get_OBJECT (obj_aec_aecdbzonedef, AEC_AECDBZONEDEF)
-  //dwg_get_OBJECT (obj_aec_aecdbzonestyle, AEC_AECDBZONESTYLE)
-  //dwg_get_OBJECT (obj_aec_anchor_openingbase_to_wall, AEC_ANCHOR_OPENINGBASE_TO_WALL)
-  //dwg_get_OBJECT (obj_aec_classification_def, AEC_CLASSIFICATION_DEF)
-  //dwg_get_OBJECT (obj_aec_classification_system_def, AEC_CLASSIFICATION_SYSTEM_DEF)
-  //dwg_get_OBJECT (obj_aec_cleanup_group_def, AEC_CLEANUP_GROUP_DEF)
-  //dwg_get_OBJECT (obj_aec_curtain_wall_layout_style, AEC_CURTAIN_WALL_LAYOUT_STYLE)
-  //dwg_get_OBJECT (obj_aec_curtain_wall_unit_style, AEC_CURTAIN_WALL_UNIT_STYLE)
-  //dwg_get_OBJECT (obj_aec_cvsectionview, AEC_CVSECTIONVIEW)
-  //dwg_get_OBJECT (obj_aec_db_disp_rep_dim_group_plan, AEC_DB_DISP_REP_DIM_GROUP_PLAN)
-  //dwg_get_OBJECT (obj_aec_db_disp_rep_dim_group_plan100, AEC_DB_DISP_REP_DIM_GROUP_PLAN100)
-  //dwg_get_OBJECT (obj_aec_db_disp_rep_dim_group_plan50, AEC_DB_DISP_REP_DIM_GROUP_PLAN50)
-  //dwg_get_OBJECT (obj_aec_dim_style, AEC_DIM_STYLE)
-  //dwg_get_OBJECT (obj_aec_displaytheme_style, AEC_DISPLAYTHEME_STYLE)
-  //dwg_get_OBJECT (obj_aec_disprepaecdbdisprepmasselemplan100, AEC_DISPREPAECDBDISPREPMASSELEMPLAN100)
-  //dwg_get_OBJECT (obj_aec_disprepaecdbdisprepmasselemplan50, AEC_DISPREPAECDBDISPREPMASSELEMPLAN50)
-  //dwg_get_OBJECT (obj_aec_disprepaecdbdisprepmassgroupplan100, AEC_DISPREPAECDBDISPREPMASSGROUPPLAN100)
-  //dwg_get_OBJECT (obj_aec_disprepaecdbdisprepmassgroupplan50, AEC_DISPREPAECDBDISPREPMASSGROUPPLAN50)
-  //dwg_get_OBJECT (obj_aec_disprepaecdbdisprepopeningplan100, AEC_DISPREPAECDBDISPREPOPENINGPLAN100)
-  //dwg_get_OBJECT (obj_aec_disprepaecdbdisprepopeningplan50, AEC_DISPREPAECDBDISPREPOPENINGPLAN50)
-  //dwg_get_OBJECT (obj_aec_disprepaecdbdisprepopeningplanreflected, AEC_DISPREPAECDBDISPREPOPENINGPLANREFLECTED)
-  //dwg_get_OBJECT (obj_aec_disprepaecdbdisprepopeningsillplan, AEC_DISPREPAECDBDISPREPOPENINGSILLPLAN)
-  //dwg_get_OBJECT (obj_aec_dispropsmasselemplancommon, AEC_DISPROPSMASSELEMPLANCOMMON)
-  //dwg_get_OBJECT (obj_aec_dispropsmassgroupplancommon, AEC_DISPROPSMASSGROUPPLANCOMMON)
-  //dwg_get_OBJECT (obj_aec_dispropsopeningplancommon, AEC_DISPROPSOPENINGPLANCOMMON)
-  //dwg_get_OBJECT (obj_aec_dispropsopeningplancommonhatched, AEC_DISPROPSOPENINGPLANCOMMONHATCHED)
-  //dwg_get_OBJECT (obj_aec_dispropsopeningsillplan, AEC_DISPROPSOPENINGSILLPLAN)
-  //dwg_get_OBJECT (obj_aec_disp_props_2d_section, AEC_DISP_PROPS_2D_SECTION)
-  //dwg_get_OBJECT (obj_aec_disp_props_clip_volume, AEC_DISP_PROPS_CLIP_VOLUME)
-  //dwg_get_OBJECT (obj_aec_disp_props_clip_volume_result, AEC_DISP_PROPS_CLIP_VOLUME_RESULT)
-  //dwg_get_OBJECT (obj_aec_disp_props_dim, AEC_DISP_PROPS_DIM)
-  //dwg_get_OBJECT (obj_aec_disp_props_displaytheme, AEC_DISP_PROPS_DISPLAYTHEME)
-  //dwg_get_OBJECT (obj_aec_disp_props_door, AEC_DISP_PROPS_DOOR)
-  //dwg_get_OBJECT (obj_aec_disp_props_door_nominal, AEC_DISP_PROPS_DOOR_NOMINAL)
-  //dwg_get_OBJECT (obj_aec_disp_props_door_plan_100, AEC_DISP_PROPS_DOOR_PLAN_100)
-  //dwg_get_OBJECT (obj_aec_disp_props_door_plan_50, AEC_DISP_PROPS_DOOR_PLAN_50)
-  //dwg_get_OBJECT (obj_aec_disp_props_door_threshold_plan, AEC_DISP_PROPS_DOOR_THRESHOLD_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_props_door_threshold_symbol_plan, AEC_DISP_PROPS_DOOR_THRESHOLD_SYMBOL_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_props_editinplaceprofile_model, AEC_DISP_PROPS_EDITINPLACEPROFILE_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_props_ent, AEC_DISP_PROPS_ENT)
-  //dwg_get_OBJECT (obj_aec_disp_props_ent_ref, AEC_DISP_PROPS_ENT_REF)
-  //dwg_get_OBJECT (obj_aec_disp_props_grid_assembly_model, AEC_DISP_PROPS_GRID_ASSEMBLY_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_props_grid_assembly_plan, AEC_DISP_PROPS_GRID_ASSEMBLY_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_props_layout_curve, AEC_DISP_PROPS_LAYOUT_CURVE)
-  //dwg_get_OBJECT (obj_aec_disp_props_layout_grid2d, AEC_DISP_PROPS_LAYOUT_GRID2D)
-  //dwg_get_OBJECT (obj_aec_disp_props_layout_grid3d, AEC_DISP_PROPS_LAYOUT_GRID3D)
-  //dwg_get_OBJECT (obj_aec_disp_props_maskblock, AEC_DISP_PROPS_MASKBLOCK)
-  //dwg_get_OBJECT (obj_aec_disp_props_mass_elem_model, AEC_DISP_PROPS_MASS_ELEM_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_props_mass_group, AEC_DISP_PROPS_MASS_GROUP)
-  //dwg_get_OBJECT (obj_aec_disp_props_material, AEC_DISP_PROPS_MATERIAL)
-  //dwg_get_OBJECT (obj_aec_disp_props_opening, AEC_DISP_PROPS_OPENING)
-  //dwg_get_OBJECT (obj_aec_disp_props_polygon_model, AEC_DISP_PROPS_POLYGON_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_props_polygon_truecolour, AEC_DISP_PROPS_POLYGON_TRUECOLOUR)
-  //dwg_get_OBJECT (obj_aec_disp_props_railing_model, AEC_DISP_PROPS_RAILING_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_props_railing_plan, AEC_DISP_PROPS_RAILING_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_props_roof, AEC_DISP_PROPS_ROOF)
-  //dwg_get_OBJECT (obj_aec_disp_props_roofslab, AEC_DISP_PROPS_ROOFSLAB)
-  //dwg_get_OBJECT (obj_aec_disp_props_roofslab_plan, AEC_DISP_PROPS_ROOFSLAB_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_props_schedule_table, AEC_DISP_PROPS_SCHEDULE_TABLE)
-  //dwg_get_OBJECT (obj_aec_disp_props_slab, AEC_DISP_PROPS_SLAB)
-  //dwg_get_OBJECT (obj_aec_disp_props_slab_plan, AEC_DISP_PROPS_SLAB_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_props_slice, AEC_DISP_PROPS_SLICE)
-  //dwg_get_OBJECT (obj_aec_disp_props_space_decomposed, AEC_DISP_PROPS_SPACE_DECOMPOSED)
-  //dwg_get_OBJECT (obj_aec_disp_props_space_model, AEC_DISP_PROPS_SPACE_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_props_space_plan, AEC_DISP_PROPS_SPACE_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_props_stair_model, AEC_DISP_PROPS_STAIR_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_props_stair_plan, AEC_DISP_PROPS_STAIR_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_props_stair_plan_overlapping, AEC_DISP_PROPS_STAIR_PLAN_OVERLAPPING)
-  //dwg_get_OBJECT (obj_aec_disp_props_wall_graph, AEC_DISP_PROPS_WALL_GRAPH)
-  //dwg_get_OBJECT (obj_aec_disp_props_wall_model, AEC_DISP_PROPS_WALL_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_props_wall_plan, AEC_DISP_PROPS_WALL_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_props_wall_schem, AEC_DISP_PROPS_WALL_SCHEM)
-  //dwg_get_OBJECT (obj_aec_disp_props_window, AEC_DISP_PROPS_WINDOW)
-  //dwg_get_OBJECT (obj_aec_disp_props_window_assembly_sill_plan, AEC_DISP_PROPS_WINDOW_ASSEMBLY_SILL_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_props_window_nominal, AEC_DISP_PROPS_WINDOW_NOMINAL)
-  //dwg_get_OBJECT (obj_aec_disp_props_window_plan_100, AEC_DISP_PROPS_WINDOW_PLAN_100)
-  //dwg_get_OBJECT (obj_aec_disp_props_window_plan_50, AEC_DISP_PROPS_WINDOW_PLAN_50)
-  //dwg_get_OBJECT (obj_aec_disp_props_window_sill_plan, AEC_DISP_PROPS_WINDOW_SILL_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_props_zone, AEC_DISP_PROPS_ZONE)
-  //dwg_get_OBJECT (obj_aec_disp_rep_2d_section, AEC_DISP_REP_2D_SECTION)
-  //dwg_get_OBJECT (obj_aec_disp_rep_anchor, AEC_DISP_REP_ANCHOR)
-  //dwg_get_OBJECT (obj_aec_disp_rep_anchor_bub_to_grid, AEC_DISP_REP_ANCHOR_BUB_TO_GRID)
-  //dwg_get_OBJECT (obj_aec_disp_rep_anchor_bub_to_grid_model, AEC_DISP_REP_ANCHOR_BUB_TO_GRID_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_anchor_bub_to_grid_rcp, AEC_DISP_REP_ANCHOR_BUB_TO_GRID_RCP)
-  //dwg_get_OBJECT (obj_aec_disp_rep_anchor_ent_to_node, AEC_DISP_REP_ANCHOR_ENT_TO_NODE)
-  //dwg_get_OBJECT (obj_aec_disp_rep_anchor_ext_tag_to_ent, AEC_DISP_REP_ANCHOR_EXT_TAG_TO_ENT)
-  //dwg_get_OBJECT (obj_aec_disp_rep_anchor_tag_to_ent, AEC_DISP_REP_ANCHOR_TAG_TO_ENT)
-  //dwg_get_OBJECT (obj_aec_disp_rep_bdg_elevline_model, AEC_DISP_REP_BDG_ELEVLINE_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_bdg_elevline_plan, AEC_DISP_REP_BDG_ELEVLINE_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_bdg_elevline_rcp, AEC_DISP_REP_BDG_ELEVLINE_RCP)
-  //dwg_get_OBJECT (obj_aec_disp_rep_bdg_sectionline_model, AEC_DISP_REP_BDG_SECTIONLINE_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_bdg_sectionline_plan, AEC_DISP_REP_BDG_SECTIONLINE_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_bdg_sectionline_rcp, AEC_DISP_REP_BDG_SECTIONLINE_RCP)
-  //dwg_get_OBJECT (obj_aec_disp_rep_bdg_section_model, AEC_DISP_REP_BDG_SECTION_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_bdg_section_subdiv, AEC_DISP_REP_BDG_SECTION_SUBDIV)
-  //dwg_get_OBJECT (obj_aec_disp_rep_ceiling_grid, AEC_DISP_REP_CEILING_GRID)
-  //dwg_get_OBJECT (obj_aec_disp_rep_ceiling_grid_model, AEC_DISP_REP_CEILING_GRID_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_ceiling_grid_rcp, AEC_DISP_REP_CEILING_GRID_RCP)
-  //dwg_get_OBJECT (obj_aec_disp_rep_clip_volume_model, AEC_DISP_REP_CLIP_VOLUME_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_clip_volume_plan, AEC_DISP_REP_CLIP_VOLUME_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_clip_volume_result, AEC_DISP_REP_CLIP_VOLUME_RESULT)
-  //dwg_get_OBJECT (obj_aec_disp_rep_clip_volume_result_subdiv, AEC_DISP_REP_CLIP_VOLUME_RESULT_SUBDIV)
-  //dwg_get_OBJECT (obj_aec_disp_rep_column_grid, AEC_DISP_REP_COLUMN_GRID)
-  //dwg_get_OBJECT (obj_aec_disp_rep_column_grid_model, AEC_DISP_REP_COLUMN_GRID_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_column_grid_rcp, AEC_DISP_REP_COLUMN_GRID_RCP)
+  //dwg_get_OBJECT (obj_aecidbcolor, AECIDBCOLOR)
+  //dwg_get_OBJECT (obj_aecidbcolormap, AECIDBCOLORMAP)
+  //dwg_get_OBJECT (obj_aecidbembeddedimagedata, AECIDBEMBEDDEDIMAGEDATA)
+  //dwg_get_OBJECT (obj_aecidbembeddedrasterimage, AECIDBEMBEDDEDRASTERIMAGE)
+  //dwg_get_OBJECT (obj_aecidbembeddedrasterimagedef, AECIDBEMBEDDEDRASTERIMAGEDEF)
+  //dwg_get_OBJECT (obj_aecidbrasterimagedef, AECIDBRASTERIMAGEDEF)
   //dwg_get_OBJECT (obj_aec_disp_rep_col_block, AEC_DISP_REP_COL_BLOCK)
   //dwg_get_OBJECT (obj_aec_disp_rep_col_circarc2d, AEC_DISP_REP_COL_CIRCARC2D)
   //dwg_get_OBJECT (obj_aec_disp_rep_col_concoincident, AEC_DISP_REP_COL_CONCOINCIDENT)
@@ -1119,155 +1944,19 @@ dwg_get_OBJECT (obj_assocarrayrectangularparameters, ASSOCARRAYRECTANGULARPARAME
   //dwg_get_OBJECT (obj_aec_disp_rep_col_profile, AEC_DISP_REP_COL_PROFILE)
   //dwg_get_OBJECT (obj_aec_disp_rep_col_workplane, AEC_DISP_REP_COL_WORKPLANE)
   //dwg_get_OBJECT (obj_aec_disp_rep_col_workplane_ref, AEC_DISP_REP_COL_WORKPLANE_REF)
-  //dwg_get_OBJECT (obj_aec_disp_rep_config, AEC_DISP_REP_CONFIG)
-  //dwg_get_OBJECT (obj_aec_disp_rep_curtain_wall_layout_model, AEC_DISP_REP_CURTAIN_WALL_LAYOUT_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_curtain_wall_layout_plan, AEC_DISP_REP_CURTAIN_WALL_LAYOUT_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_curtain_wall_unit_model, AEC_DISP_REP_CURTAIN_WALL_UNIT_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_curtain_wall_unit_plan, AEC_DISP_REP_CURTAIN_WALL_UNIT_PLAN)
   //dwg_get_OBJECT (obj_aec_disp_rep_dcm_dimradius, AEC_DISP_REP_DCM_DIMRADIUS)
-  //dwg_get_OBJECT (obj_aec_disp_rep_displaytheme, AEC_DISP_REP_DISPLAYTHEME)
-  //dwg_get_OBJECT (obj_aec_disp_rep_door_elev, AEC_DISP_REP_DOOR_ELEV)
-  //dwg_get_OBJECT (obj_aec_disp_rep_door_model, AEC_DISP_REP_DOOR_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_door_nominal, AEC_DISP_REP_DOOR_NOMINAL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_door_plan, AEC_DISP_REP_DOOR_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_door_plan_50, AEC_DISP_REP_DOOR_PLAN_50)
-  //dwg_get_OBJECT (obj_aec_disp_rep_door_plan_hekto, AEC_DISP_REP_DOOR_PLAN_HEKTO)
-  //dwg_get_OBJECT (obj_aec_disp_rep_door_rcp, AEC_DISP_REP_DOOR_RCP)
-  //dwg_get_OBJECT (obj_aec_disp_rep_door_threshold_plan, AEC_DISP_REP_DOOR_THRESHOLD_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_door_threshold_symbol_plan, AEC_DISP_REP_DOOR_THRESHOLD_SYMBOL_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_editinplaceprofile, AEC_DISP_REP_EDITINPLACEPROFILE)
-  //dwg_get_OBJECT (obj_aec_disp_rep_ent_ref, AEC_DISP_REP_ENT_REF)
-  //dwg_get_OBJECT (obj_aec_disp_rep_layout_curve, AEC_DISP_REP_LAYOUT_CURVE)
-  //dwg_get_OBJECT (obj_aec_disp_rep_layout_grid2d, AEC_DISP_REP_LAYOUT_GRID2D)
-  //dwg_get_OBJECT (obj_aec_disp_rep_layout_grid3d, AEC_DISP_REP_LAYOUT_GRID3D)
-  //dwg_get_OBJECT (obj_aec_disp_rep_maskblock_ref, AEC_DISP_REP_MASKBLOCK_REF)
-  //dwg_get_OBJECT (obj_aec_disp_rep_maskblock_ref_rcp, AEC_DISP_REP_MASKBLOCK_REF_RCP)
-  //dwg_get_OBJECT (obj_aec_disp_rep_mass_elem_model, AEC_DISP_REP_MASS_ELEM_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_mass_elem_rcp, AEC_DISP_REP_MASS_ELEM_RCP)
-  //dwg_get_OBJECT (obj_aec_disp_rep_mass_elem_schem, AEC_DISP_REP_MASS_ELEM_SCHEM)
-  //dwg_get_OBJECT (obj_aec_disp_rep_mass_group_model, AEC_DISP_REP_MASS_GROUP_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_mass_group_plan, AEC_DISP_REP_MASS_GROUP_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_mass_group_rcp, AEC_DISP_REP_MASS_GROUP_RCP)
-  //dwg_get_OBJECT (obj_aec_disp_rep_material, AEC_DISP_REP_MATERIAL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_mvblock_ref, AEC_DISP_REP_MVBLOCK_REF)
-  //dwg_get_OBJECT (obj_aec_disp_rep_mvblock_ref_model, AEC_DISP_REP_MVBLOCK_REF_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_mvblock_ref_rcp, AEC_DISP_REP_MVBLOCK_REF_RCP)
-  //dwg_get_OBJECT (obj_aec_disp_rep_opening, AEC_DISP_REP_OPENING)
-  //dwg_get_OBJECT (obj_aec_disp_rep_opening_model, AEC_DISP_REP_OPENING_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_polygon_model, AEC_DISP_REP_POLYGON_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_polygon_truecolour, AEC_DISP_REP_POLYGON_TRUECOLOUR)
-  //dwg_get_OBJECT (obj_aec_disp_rep_railing_model, AEC_DISP_REP_RAILING_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_railing_plan, AEC_DISP_REP_RAILING_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_railing_plan_100, AEC_DISP_REP_RAILING_PLAN_100)
-  //dwg_get_OBJECT (obj_aec_disp_rep_railing_plan_50, AEC_DISP_REP_RAILING_PLAN_50)
-  //dwg_get_OBJECT (obj_aec_disp_rep_roofslab_model, AEC_DISP_REP_ROOFSLAB_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_roofslab_plan, AEC_DISP_REP_ROOFSLAB_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_roof_model, AEC_DISP_REP_ROOF_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_roof_plan, AEC_DISP_REP_ROOF_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_roof_rcp, AEC_DISP_REP_ROOF_RCP)
-  //dwg_get_OBJECT (obj_aec_disp_rep_schedule_table, AEC_DISP_REP_SCHEDULE_TABLE)
-  //dwg_get_OBJECT (obj_aec_disp_rep_set, AEC_DISP_REP_SET)
-  //dwg_get_OBJECT (obj_aec_disp_rep_slab_model, AEC_DISP_REP_SLAB_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_slab_plan, AEC_DISP_REP_SLAB_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_slice, AEC_DISP_REP_SLICE)
-  //dwg_get_OBJECT (obj_aec_disp_rep_space_decomposed, AEC_DISP_REP_SPACE_DECOMPOSED)
-  //dwg_get_OBJECT (obj_aec_disp_rep_space_model, AEC_DISP_REP_SPACE_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_space_plan, AEC_DISP_REP_SPACE_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_space_rcp, AEC_DISP_REP_SPACE_RCP)
-  //dwg_get_OBJECT (obj_aec_disp_rep_space_volume, AEC_DISP_REP_SPACE_VOLUME)
-  //dwg_get_OBJECT (obj_aec_disp_rep_stair_model, AEC_DISP_REP_STAIR_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_stair_plan, AEC_DISP_REP_STAIR_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_stair_plan_100, AEC_DISP_REP_STAIR_PLAN_100)
-  //dwg_get_OBJECT (obj_aec_disp_rep_stair_plan_50, AEC_DISP_REP_STAIR_PLAN_50)
-  //dwg_get_OBJECT (obj_aec_disp_rep_stair_plan_overlapping, AEC_DISP_REP_STAIR_PLAN_OVERLAPPING)
-  //dwg_get_OBJECT (obj_aec_disp_rep_stair_rcp, AEC_DISP_REP_STAIR_RCP)
-  //dwg_get_OBJECT (obj_aec_disp_rep_wall_graph, AEC_DISP_REP_WALL_GRAPH)
-  //dwg_get_OBJECT (obj_aec_disp_rep_wall_model, AEC_DISP_REP_WALL_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_wall_plan, AEC_DISP_REP_WALL_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_wall_rcp, AEC_DISP_REP_WALL_RCP)
-  //dwg_get_OBJECT (obj_aec_disp_rep_wall_schem, AEC_DISP_REP_WALL_SCHEM)
-  //dwg_get_OBJECT (obj_aec_disp_rep_windowassembly_sill_plan, AEC_DISP_REP_WINDOWASSEMBLY_SILL_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_window_assembly_model, AEC_DISP_REP_WINDOW_ASSEMBLY_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_window_assembly_plan, AEC_DISP_REP_WINDOW_ASSEMBLY_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_window_elev, AEC_DISP_REP_WINDOW_ELEV)
-  //dwg_get_OBJECT (obj_aec_disp_rep_window_model, AEC_DISP_REP_WINDOW_MODEL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_window_nominal, AEC_DISP_REP_WINDOW_NOMINAL)
-  //dwg_get_OBJECT (obj_aec_disp_rep_window_plan, AEC_DISP_REP_WINDOW_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_window_plan_100, AEC_DISP_REP_WINDOW_PLAN_100)
-  //dwg_get_OBJECT (obj_aec_disp_rep_window_plan_50, AEC_DISP_REP_WINDOW_PLAN_50)
-  //dwg_get_OBJECT (obj_aec_disp_rep_window_rcp, AEC_DISP_REP_WINDOW_RCP)
-  //dwg_get_OBJECT (obj_aec_disp_rep_window_sill_plan, AEC_DISP_REP_WINDOW_SILL_PLAN)
-  //dwg_get_OBJECT (obj_aec_disp_rep_zone, AEC_DISP_REP_ZONE)
-  //dwg_get_OBJECT (obj_aec_disp_rops_railing_plan_100, AEC_DISP_ROPS_RAILING_PLAN_100)
-  //dwg_get_OBJECT (obj_aec_disp_rops_railing_plan_50, AEC_DISP_ROPS_RAILING_PLAN_50)
-  //dwg_get_OBJECT (obj_aec_disp_rops_stair_plan_100, AEC_DISP_ROPS_STAIR_PLAN_100)
-  //dwg_get_OBJECT (obj_aec_disp_rops_stair_plan_50, AEC_DISP_ROPS_STAIR_PLAN_50)
-  //dwg_get_OBJECT (obj_aec_door_style, AEC_DOOR_STYLE)
-  //dwg_get_OBJECT (obj_aec_endcap_style, AEC_ENDCAP_STYLE)
-  //dwg_get_OBJECT (obj_aec_frame_def, AEC_FRAME_DEF)
-  //dwg_get_OBJECT (obj_aec_layerkey_style, AEC_LAYERKEY_STYLE)
-  //dwg_get_OBJECT (obj_aec_list_def, AEC_LIST_DEF)
-  //dwg_get_OBJECT (obj_aec_maskblock_def, AEC_MASKBLOCK_DEF)
-  //dwg_get_OBJECT (obj_aec_mass_elem_style, AEC_MASS_ELEM_STYLE)
-  //dwg_get_OBJECT (obj_aec_material_def, AEC_MATERIAL_DEF)
-  //dwg_get_OBJECT (obj_aec_mvblock_def, AEC_MVBLOCK_DEF)
-  //dwg_get_OBJECT (obj_aec_mvblock_ref, AEC_MVBLOCK_REF)
   //dwg_get_OBJECT (obj_aec_notification_tracker, AEC_NOTIFICATION_TRACKER)
-  //dwg_get_OBJECT (obj_aec_polygon, AEC_POLYGON)
-  //dwg_get_OBJECT (obj_aec_polygon_style, AEC_POLYGON_STYLE)
-  //dwg_get_OBJECT (obj_aec_property_set_def, AEC_PROPERTY_SET_DEF)
-  //dwg_get_OBJECT (obj_aec_railing_style, AEC_RAILING_STYLE)
   //dwg_get_OBJECT (obj_aec_refedit_status_tracker, AEC_REFEDIT_STATUS_TRACKER)
-  //dwg_get_OBJECT (obj_aec_roofslabedge_style, AEC_ROOFSLABEDGE_STYLE)
-  //dwg_get_OBJECT (obj_aec_roofslab_style, AEC_ROOFSLAB_STYLE)
-  //dwg_get_OBJECT (obj_aec_schedule_data_format, AEC_SCHEDULE_DATA_FORMAT)
-  //dwg_get_OBJECT (obj_aec_slabedge_style, AEC_SLABEDGE_STYLE)
-  //dwg_get_OBJECT (obj_aec_slab_style, AEC_SLAB_STYLE)
-  //dwg_get_OBJECT (obj_aec_space_styles, AEC_SPACE_STYLES)
-  //dwg_get_OBJECT (obj_aec_stair_style, AEC_STAIR_STYLE)
-  //dwg_get_OBJECT (obj_aec_stair_winder_style, AEC_STAIR_WINDER_STYLE)
-  //dwg_get_OBJECT (obj_aec_stair_winder_type_balanced, AEC_STAIR_WINDER_TYPE_BALANCED)
-  //dwg_get_OBJECT (obj_aec_stair_winder_type_manual, AEC_STAIR_WINDER_TYPE_MANUAL)
-  //dwg_get_OBJECT (obj_aec_stair_winder_type_single_point, AEC_STAIR_WINDER_TYPE_SINGLE_POINT)
   //dwg_get_OBJECT (obj_aec_vars_aecbbldsrv, AEC_VARS_AECBBLDSRV)
-  //dwg_get_OBJECT (obj_aec_vars_archbase, AEC_VARS_ARCHBASE)
-  //dwg_get_OBJECT (obj_aec_vars_dwg_setup, AEC_VARS_DWG_SETUP)
-  //dwg_get_OBJECT (obj_aec_vars_munich, AEC_VARS_MUNICH)
-  //dwg_get_OBJECT (obj_aec_vars_structurebase, AEC_VARS_STRUCTUREBASE)
-  //dwg_get_OBJECT (obj_aec_wallmod_style, AEC_WALLMOD_STYLE)
-  //dwg_get_OBJECT (obj_aec_wall_style, AEC_WALL_STYLE)
-  //dwg_get_OBJECT (obj_aec_window_assembly_style, AEC_WINDOW_ASSEMBLY_STYLE)
-  //dwg_get_OBJECT (obj_aec_window_style, AEC_WINDOW_STYLE)
   //dwg_get_OBJECT (obj_alignmentgripentity, ALIGNMENTGRIPENTITY)
-  //dwg_get_OBJECT (obj_amcontextmgr, AMCONTEXTMGR)
   //dwg_get_OBJECT (obj_amdtadmenustate, AMDTADMENUSTATE)
   //dwg_get_OBJECT (obj_amdtammenustate, AMDTAMMENUSTATE)
   //dwg_get_OBJECT (obj_amdtbrowserdbtab, AMDTBROWSERDBTAB)
   //dwg_get_OBJECT (obj_amdtdmmenustate, AMDTDMMENUSTATE)
-  //dwg_get_OBJECT (obj_amdtedgestandarddin, AMDTEDGESTANDARDDIN)
-  //dwg_get_OBJECT (obj_amdtedgestandarddin13715, AMDTEDGESTANDARDDIN13715)
-  //dwg_get_OBJECT (obj_amdtedgestandardiso, AMDTEDGESTANDARDISO)
-  //dwg_get_OBJECT (obj_amdtedgestandardiso13715, AMDTEDGESTANDARDISO13715)
-  //dwg_get_OBJECT (obj_amdtformulaupdatedispatcher, AMDTFORMULAUPDATEDISPATCHER)
-  //dwg_get_OBJECT (obj_amdtinternalreactor, AMDTINTERNALREACTOR)
   //dwg_get_OBJECT (obj_amdtmcommenustate, AMDTMCOMMENUSTATE)
   //dwg_get_OBJECT (obj_amdtmenustatemgr, AMDTMENUSTATEMGR)
-  //dwg_get_OBJECT (obj_amdtnote, AMDTNOTE)
-  //dwg_get_OBJECT (obj_amdtnotetemplatedb, AMDTNOTETEMPLATEDB)
-  //dwg_get_OBJECT (obj_amdtsectionsym, AMDTSECTIONSYM)
-  //dwg_get_OBJECT (obj_amdtsectionsymlabel, AMDTSECTIONSYMLABEL)
-  //dwg_get_OBJECT (obj_amdtsysattr, AMDTSYSATTR)
-  //dwg_get_OBJECT (obj_amgobjpropcfg, AMGOBJPROPCFG)
-  //dwg_get_OBJECT (obj_amgsettingsobj, AMGSETTINGSOBJ)
-  //dwg_get_OBJECT (obj_amimaster, AMIMASTER)
-  //dwg_get_OBJECT (obj_am_drawing_mgr, AM_DRAWING_MGR)
-  //dwg_get_OBJECT (obj_am_dwgmgr_name, AM_DWGMGR_NAME)
-  //dwg_get_OBJECT (obj_am_dwg_document, AM_DWG_DOCUMENT)
-  //dwg_get_OBJECT (obj_am_dwg_sheet, AM_DWG_SHEET)
-  //dwg_get_OBJECT (obj_am_viewdimparmap, AM_VIEWDIMPARMAP)
   //dwg_get_OBJECT (obj_binrecord, BINRECORD)
   //dwg_get_OBJECT (obj_camscatalogappobject, CAMSCATALOGAPPOBJECT)
-  //dwg_get_OBJECT (obj_camsstructbtnstate, CAMSSTRUCTBTNSTATE)
   //dwg_get_OBJECT (obj_catalogstate, CATALOGSTATE)
   //dwg_get_OBJECT (obj_cbrowserappobject, CBROWSERAPPOBJECT)
   //dwg_get_OBJECT (obj_depmgr, DEPMGR)
@@ -1296,14 +1985,12 @@ dwg_get_OBJECT (obj_assocarrayrectangularparameters, ASSOCARRAYRECTANGULARPARAME
   //dwg_get_OBJECT (obj_ird_obj_record, IRD_OBJ_RECORD)
   //dwg_get_OBJECT (obj_mapfsmrvobject, MAPFSMRVOBJECT)
   //dwg_get_OBJECT (obj_mapgwsundoobject, MAPGWSUNDOOBJECT)
-  //dwg_get_OBJECT (obj_mapiammoudle, MAPIAMMOUDLE)
   //dwg_get_OBJECT (obj_mapmetadataobject, MAPMETADATAOBJECT)
   //dwg_get_OBJECT (obj_mapresourcemanagerobject, MAPRESOURCEMANAGEROBJECT)
   //dwg_get_OBJECT (obj_moveactionentity, MOVEACTIONENTITY)
   //dwg_get_OBJECT (obj_mcdbcontainer2, McDbContainer2)
   //dwg_get_OBJECT (obj_mcdbmarker, McDbMarker)
   //dwg_get_OBJECT (obj_namedappl, NAMEDAPPL)
-  //dwg_get_OBJECT (obj_newstdpartparlist, NEWSTDPARTPARLIST)
   //dwg_get_OBJECT (obj_npocollection, NPOCOLLECTION)
   //dwg_get_OBJECT (obj_objcloner, OBJCLONER)
   //dwg_get_OBJECT (obj_parammgr, PARAMMGR)
@@ -1311,7 +1998,6 @@ dwg_get_OBJECT (obj_assocarrayrectangularparameters, ASSOCARRAYRECTANGULARPARAME
   //dwg_get_OBJECT (obj_pillar, PILLAR)
   //dwg_get_OBJECT (obj_rotateactionentity, ROTATEACTIONENTITY)
   //dwg_get_OBJECT (obj_scaleactionentity, SCALEACTIONENTITY)
-  //dwg_get_OBJECT (obj_stdpart2d, STDPART2D)
   //dwg_get_OBJECT (obj_stretchactionentity, STRETCHACTIONENTITY)
   //dwg_get_OBJECT (obj_tch_arrow, TCH_ARROW)
   //dwg_get_OBJECT (obj_tch_axis_label, TCH_AXIS_LABEL)
@@ -1357,6 +2043,7 @@ dwg_get_OBJECT (obj_assocarrayrectangularparameters, ASSOCARRAYRECTANGULARPARAME
 DWG_GETALL_ENTITY (_3DFACE)
 DWG_GETALL_ENTITY (_3DLINE)
 DWG_GETALL_ENTITY (_3DSOLID)
+DWG_GETALL_ENTITY (ACIDBLOCKREFERENCE)
 DWG_GETALL_ENTITY (ARC)
 DWG_GETALL_ENTITY (ARC_DIMENSION)
 DWG_GETALL_ENTITY (ATTDEF)
@@ -1373,6 +2060,7 @@ DWG_GETALL_ENTITY (DIMENSION_DIAMETER)
 DWG_GETALL_ENTITY (DIMENSION_LINEAR)
 DWG_GETALL_ENTITY (DIMENSION_ORDINATE)
 DWG_GETALL_ENTITY (DIMENSION_RADIUS)
+DWG_GETALL_ENTITY (DRAWINGVIEW)
 DWG_GETALL_ENTITY (DWFUNDERLAY)
 DWG_GETALL_ENTITY (ELLIPSE)
 DWG_GETALL_ENTITY (ENDBLK)
@@ -1408,6 +2096,7 @@ DWG_GETALL_ENTITY (SEQEND)
 DWG_GETALL_ENTITY (SHAPE)
 DWG_GETALL_ENTITY (SOLID)
 DWG_GETALL_ENTITY (SPLINE)
+DWG_GETALL_ENTITY (TABLE)
 DWG_GETALL_ENTITY (TEXT)
 DWG_GETALL_ENTITY (TOLERANCE)
 DWG_GETALL_ENTITY (TRACE)
@@ -1421,34 +2110,300 @@ DWG_GETALL_ENTITY (VIEWPORT)
 DWG_GETALL_ENTITY (WIPEOUT)
 DWG_GETALL_ENTITY (XLINE)
 /* unstable */
+DWG_GETALL_ENTITY (ACIDCOMPLEXENTITY)
+DWG_GETALL_ENTITY (ACIDVIEWARC)
+DWG_GETALL_ENTITY (ACIDVIEWCIRCLE)
+DWG_GETALL_ENTITY (ACIDVIEWELLIPSE)
+DWG_GETALL_ENTITY (ACIDVIEWLINE)
+DWG_GETALL_ENTITY (ACIDVIEWSPLINE)
+DWG_GETALL_ENTITY (ACMBALLOON)
+DWG_GETALL_ENTITY (ACMPARTLIST)
+DWG_GETALL_ENTITY (ACMSURFSYM)
+DWG_GETALL_ENTITY (AEC_DOOR)
+DWG_GETALL_ENTITY (AEC_POLYGON)
+DWG_GETALL_ENTITY (AEC_WALL)
+DWG_GETALL_ENTITY (AEC_WINDOW)
+DWG_GETALL_ENTITY (ARCALIGNEDTEXT)
+DWG_GETALL_ENTITY (EXTRUDEDSURFACE)
 DWG_GETALL_ENTITY (HELIX)
 DWG_GETALL_ENTITY (LARGE_RADIAL_DIMENSION)
 DWG_GETALL_ENTITY (LAYOUTPRINTCONFIG)
+DWG_GETALL_ENTITY (LOFTEDSURFACE)
+DWG_GETALL_ENTITY (NURBSURFACE)
 DWG_GETALL_ENTITY (PLANESURFACE)
 DWG_GETALL_ENTITY (POINTCLOUD)
 DWG_GETALL_ENTITY (POINTCLOUDEX)
-DWG_GETALL_ENTITY (TABLE)
+DWG_GETALL_ENTITY (REVOLVEDSURFACE)
+DWG_GETALL_ENTITY (STDPART2D)
+DWG_GETALL_ENTITY (SURFACE)
+DWG_GETALL_ENTITY (SWEPTSURFACE)
+DWG_GETALL_ENTITY (VIEWREPBLOCKREFERENCE)
+DWG_GETALL_ENTITY (VIEWREPIMAGE)
 /* debugging */
+DWG_GETALL_ENTITY (ACAMCOMPENT)
+DWG_GETALL_ENTITY (ACAMCOMPENTCLONE)
+DWG_GETALL_ENTITY (ACAMGHOLECHARTCOMPLETETABLE)
+DWG_GETALL_ENTITY (ACAMGHOLECHARTORIGIN)
+DWG_GETALL_ENTITY (ACAMGHOLECHARTOVERVIEWTABLE)
+DWG_GETALL_ENTITY (ACAMGHOLECHARTPOINT)
+DWG_GETALL_ENTITY (ACDMVIEWGEOM)
+DWG_GETALL_ENTITY (ACDMVWEDARC)
+DWG_GETALL_ENTITY (ACDMVWEDCIRC)
+DWG_GETALL_ENTITY (ACDMVWEDELLIPSE)
+DWG_GETALL_ENTITY (ACDMVWEDLINE)
+DWG_GETALL_ENTITY (ACDMVWEDSPLINE)
+DWG_GETALL_ENTITY (ACMDATUMID)
+DWG_GETALL_ENTITY (ACMDATUMTARGET)
+DWG_GETALL_ENTITY (ACMFCFRAME)
+DWG_GETALL_ENTITY (ACMFEATID)
+DWG_GETALL_ENTITY (ACMJOINT)
+DWG_GETALL_ENTITY (ACMPARTREF)
+DWG_GETALL_ENTITY (ACMTAPERSYM)
+DWG_GETALL_ENTITY (ACMWELDSYM)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT_CANT_LABEL_GROUP)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT_CURVE_LABEL)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT_DESIGNSPEED_LABELING)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT_GEOMPOINT_LABELING)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT_INDEXED_PI_LABEL)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT_LABELING)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT_MINOR_STATION_LABELING)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT_PI_LABEL)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT_PI_LABELING)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT_SPIRAL_LABEL)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT_STAEQU_LABELING)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT_STATION_LABELING)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT_SUPERELEVATION_LABEL_GROUP)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT_TABLE)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT_TANGENT_LABEL)
+DWG_GETALL_ENTITY (AECC_ALIGNMENT_VAGEOMPOINT_LABELING)
+DWG_GETALL_ENTITY (AECC_APPURTENANCE)
+DWG_GETALL_ENTITY (AECC_APPURTENANCE_LABEL)
+DWG_GETALL_ENTITY (AECC_APPURTENANCE_PROFILE_LABEL)
+DWG_GETALL_ENTITY (AECC_ASSEMBLY)
+DWG_GETALL_ENTITY (AECC_AUTO_CORRIDOR_FEATURE_LINE)
+DWG_GETALL_ENTITY (AECC_AUTO_FEATURE_LABELING)
+DWG_GETALL_ENTITY (AECC_AUTO_FEATURE_LINE)
+DWG_GETALL_ENTITY (AECC_CANT_BAND_LABELGROUP)
+DWG_GETALL_ENTITY (AECC_CANT_DIAGRAM_VIEW)
+DWG_GETALL_ENTITY (AECC_CIVILBASESTATE)
+DWG_GETALL_ENTITY (AECC_COGO_BAND_LABELGROUP)
+DWG_GETALL_ENTITY (AECC_COGO_POINT)
+DWG_GETALL_ENTITY (AECC_CONTOUR)
+DWG_GETALL_ENTITY (AECC_CORRIDOR)
+DWG_GETALL_ENTITY (AECC_CROSSING_PRESSURE_PIPE_PROFILE_LABEL)
+DWG_GETALL_ENTITY (AECC_CROSSING__PIPE_PROFILE_LABEL)
+DWG_GETALL_ENTITY (AECC_CURVE_TABLE)
+DWG_GETALL_ENTITY (AECC_DISTANCE_BAND_LABELGROUP)
+DWG_GETALL_ENTITY (AECC_ENTITY)
+DWG_GETALL_ENTITY (AECC_FEATURE)
+DWG_GETALL_ENTITY (AECC_FEATURE_LABEL)
+DWG_GETALL_ENTITY (AECC_FEATURE_LINE)
+DWG_GETALL_ENTITY (AECC_FITTING)
+DWG_GETALL_ENTITY (AECC_FITTING_LABEL)
+DWG_GETALL_ENTITY (AECC_FITTING_PROFILE_LABEL)
+DWG_GETALL_ENTITY (AECC_GENERAL_NOTE_LABEL)
+DWG_GETALL_ENTITY (AECC_GENERAL_SEGMENT_LABEL)
+DWG_GETALL_ENTITY (AECC_GEO)
+DWG_GETALL_ENTITY (AECC_GEO_AEC)
+DWG_GETALL_ENTITY (AECC_GRADING)
+DWG_GETALL_ENTITY (AECC_GRAPH)
+DWG_GETALL_ENTITY (AECC_GRAPH_PROFILE_NETWORK_PART)
+DWG_GETALL_ENTITY (AECC_GRAPH_PROFILE_PRESSURE_PART)
+DWG_GETALL_ENTITY (AECC_GRAPH_SECTION_VIEW)
+DWG_GETALL_ENTITY (AECC_GRID_SURFACE)
+DWG_GETALL_ENTITY (AECC_HORIZONTALGEOMETRYBAND_LABELGROUP)
+DWG_GETALL_ENTITY (AECC_INTERFERENCE)
+DWG_GETALL_ENTITY (AECC_INTERFERENCE_CHECK)
+DWG_GETALL_ENTITY (AECC_INTERSECTION)
+DWG_GETALL_ENTITY (AECC_INTERSECTION_BASE)
+DWG_GETALL_ENTITY (AECC_INTERSECTION_LOCATION_LABEL)
+DWG_GETALL_ENTITY (AECC_LABEL)
+DWG_GETALL_ENTITY (AECC_LABELING)
+DWG_GETALL_ENTITY (AECC_LEGEND_TABLE)
+DWG_GETALL_ENTITY (AECC_LINE_TABLE)
+DWG_GETALL_ENTITY (AECC_MASSHAULLINE)
+DWG_GETALL_ENTITY (AECC_MASS_HAUL_VIEW)
+DWG_GETALL_ENTITY (AECC_MATCHLINE)
+DWG_GETALL_ENTITY (AECC_MATCHLINE_LABEL_GROUP)
+DWG_GETALL_ENTITY (AECC_NETWORK)
+DWG_GETALL_ENTITY (AECC_NETWORK_BASE)
+DWG_GETALL_ENTITY (AECC_NETWORK_PART)
+DWG_GETALL_ENTITY (AECC_NETWORK_PART_CONNECTOR)
+DWG_GETALL_ENTITY (AECC_OFFSET_ELEVATION_LABEL)
+DWG_GETALL_ENTITY (AECC_PARCEL)
+DWG_GETALL_ENTITY (AECC_PARCEL_FACE_LABEL)
+DWG_GETALL_ENTITY (AECC_PARCEL_SEGMENT)
+DWG_GETALL_ENTITY (AECC_PARCEL_SEGMENT_LABEL)
+DWG_GETALL_ENTITY (AECC_PARCEL_SEGMENT_TABLE)
+DWG_GETALL_ENTITY (AECC_PARCEL_TABLE)
+DWG_GETALL_ENTITY (AECC_PART_PROFILE_LABEL)
+DWG_GETALL_ENTITY (AECC_PART_SECTION_LABEL)
+DWG_GETALL_ENTITY (AECC_PIPE)
+DWG_GETALL_ENTITY (AECC_PIPE_LABEL)
+DWG_GETALL_ENTITY (AECC_PIPE_PROFILE_LABEL)
+DWG_GETALL_ENTITY (AECC_PIPE_SECTION_LABEL)
+DWG_GETALL_ENTITY (AECC_PIPE_STRUCTURE_TABLE)
+DWG_GETALL_ENTITY (AECC_PLANPROD)
+DWG_GETALL_ENTITY (AECC_POINT)
+DWG_GETALL_ENTITY (AECC_POINT_GROUP)
+DWG_GETALL_ENTITY (AECC_POINT_TABLE)
+DWG_GETALL_ENTITY (AECC_PPRESSURENETWORKBAND_LABELGROUP)
+DWG_GETALL_ENTITY (AECC_PRESSUREPART_LABEL)
+DWG_GETALL_ENTITY (AECC_PRESSUREPIPE)
+DWG_GETALL_ENTITY (AECC_PRESSUREPIPES_NETWORK)
+DWG_GETALL_ENTITY (AECC_PRESSUREPIPE_LABEL)
+DWG_GETALL_ENTITY (AECC_PRESSURE_PART)
+DWG_GETALL_ENTITY (AECC_PRESSURE_PART_SECTION_LABEL)
+DWG_GETALL_ENTITY (AECC_PRESSURE_PART_TABLE)
+DWG_GETALL_ENTITY (AECC_PRESSURE_PIPE_PROFILE_LABEL)
+DWG_GETALL_ENTITY (AECC_PRESSURE_PIPE_SECTION_LABEL)
+DWG_GETALL_ENTITY (AECC_PROFILE)
+DWG_GETALL_ENTITY (AECC_PROFILEBAND_LABELGROUP)
+DWG_GETALL_ENTITY (AECC_PROFILEDATABAND_LABELGROUP)
+DWG_GETALL_ENTITY (AECC_PROFILEPROJECTION_LABEL)
+DWG_GETALL_ENTITY (AECC_PROFILE_CROSSING)
+DWG_GETALL_ENTITY (AECC_PROFILE_CROSSING_LABEL)
+DWG_GETALL_ENTITY (AECC_PROFILE_PROJECTION)
+DWG_GETALL_ENTITY (AECC_PROFILE_VIEW)
+DWG_GETALL_ENTITY (AECC_PROFILE_VIEW_DEPTH_LABEL)
+DWG_GETALL_ENTITY (AECC_QUANTITY_TAKEOFF_AGGREGATE_TABLE)
+DWG_GETALL_ENTITY (AECC_QUANTITY_TAKEOFF_MATERIAL_SECTION)
+DWG_GETALL_ENTITY (AECC_ROADWAYSTATE)
+DWG_GETALL_ENTITY (AECC_RUNTIMESTATE)
+DWG_GETALL_ENTITY (AECC_SAMPLELINE_LABELING)
+DWG_GETALL_ENTITY (AECC_SAMPLE_LINE)
+DWG_GETALL_ENTITY (AECC_SAMPLE_LINE_GROUP)
+DWG_GETALL_ENTITY (AECC_SECTION)
+DWG_GETALL_ENTITY (AECC_SECTIONBAND_LABELGROUP)
+DWG_GETALL_ENTITY (AECC_SECTIONDATABAND_LABELGROUP)
+DWG_GETALL_ENTITY (AECC_SECTIONSEGMENTBAND_LABELGROUP)
+DWG_GETALL_ENTITY (AECC_SECTION_CORRIDOR)
+DWG_GETALL_ENTITY (AECC_SECTION_CROSSING_LABEL)
+DWG_GETALL_ENTITY (AECC_SECTION_GRADEBREAK_LABEL_GROUP)
+DWG_GETALL_ENTITY (AECC_SECTION_LABEL_GROUP)
+DWG_GETALL_ENTITY (AECC_SECTION_MINOR_OFFSET_LABEL_GROUP)
+DWG_GETALL_ENTITY (AECC_SECTION_OFFSET_LABEL_GROUP)
+DWG_GETALL_ENTITY (AECC_SECTION_PIPE_NETWORK)
+DWG_GETALL_ENTITY (AECC_SECTION_PRESSUREPIPE_NETWORK)
+DWG_GETALL_ENTITY (AECC_SECTION_PROJECTION)
+DWG_GETALL_ENTITY (AECC_SECTION_PROJECTION_LABEL)
+DWG_GETALL_ENTITY (AECC_SECTION_SEGMENT_LABEL_GROUP)
+DWG_GETALL_ENTITY (AECC_SECTION_VIEW_DEPTH_LABEL)
+DWG_GETALL_ENTITY (AECC_SECTION_VIEW_QUANTITY_TAKEOFF_TABLE)
+DWG_GETALL_ENTITY (AECC_SHEET)
+DWG_GETALL_ENTITY (AECC_SPANNING_PIPE_LABEL)
+DWG_GETALL_ENTITY (AECC_SPANNING_PIPE_PROFILE_LABEL)
+DWG_GETALL_ENTITY (AECC_SPEED_BAND_LABELGROUP)
+DWG_GETALL_ENTITY (AECC_STATION_ELEVATION_LABEL)
+DWG_GETALL_ENTITY (AECC_STATION_OFFSET_LABEL)
+DWG_GETALL_ENTITY (AECC_STRUCTURE)
+DWG_GETALL_ENTITY (AECC_STRUCTURE_LABEL)
+DWG_GETALL_ENTITY (AECC_STRUCTURE_PROFILE_LABEL)
+DWG_GETALL_ENTITY (AECC_STRUCTURE_SECTION_LABEL)
+DWG_GETALL_ENTITY (AECC_SUBASSEMBLY)
+DWG_GETALL_ENTITY (AECC_SUPERELEVATIONBAND_LABELGROUP)
+DWG_GETALL_ENTITY (AECC_SUPERELEVATION_DIAGRAM_VIEW)
+DWG_GETALL_ENTITY (AECC_SURFACE)
+DWG_GETALL_ENTITY (AECC_SURFACE_CONTOUR_LABELING)
+DWG_GETALL_ENTITY (AECC_SURFACE_ELEVATION_LABEL)
+DWG_GETALL_ENTITY (AECC_SURFACE_SLOPE_LABEL)
+DWG_GETALL_ENTITY (AECC_SURVERY_FIGURE_LABEL)
+DWG_GETALL_ENTITY (AECC_SVFIGURE)
+DWG_GETALL_ENTITY (AECC_SVFIGURE_SEGMENT_LABEL)
+DWG_GETALL_ENTITY (AECC_SVNETWORK)
+DWG_GETALL_ENTITY (AECC_TABLE)
+DWG_GETALL_ENTITY (AECC_TIN_SURFACE)
+DWG_GETALL_ENTITY (AECC_VALIGNMENT_CRESTCURVE_LABEL_GROUP)
+DWG_GETALL_ENTITY (AECC_VALIGNMENT_LABELGROUP)
+DWG_GETALL_ENTITY (AECC_VALIGNMENT_LABELING)
+DWG_GETALL_ENTITY (AECC_VALIGNMENT_LINE_LABEL_GROUP)
+DWG_GETALL_ENTITY (AECC_VALIGNMENT_MINOR_STATION_LABELGROUP)
+DWG_GETALL_ENTITY (AECC_VALIGNMENT_PVI_LABEL_GROUP)
+DWG_GETALL_ENTITY (AECC_VALIGNMENT_SAGCURVE_LABEL_GROUP)
+DWG_GETALL_ENTITY (AECC_VALIGNMENT_STATION_LABEL_GROUP)
+DWG_GETALL_ENTITY (AECC_VERTICALGEOMETRYBAND_LABELGROUP)
+DWG_GETALL_ENTITY (AECC_VIEWFRAME)
+DWG_GETALL_ENTITY (AECC_VIEWFRAME_LABEL_GROUP)
+DWG_GETALL_ENTITY (AECS_MEMBER)
+DWG_GETALL_ENTITY (AEC_2D_SECTION)
+DWG_GETALL_ENTITY (AEC_AREA)
+DWG_GETALL_ENTITY (AEC_AREAGROUP)
+DWG_GETALL_ENTITY (AEC_BDG_ELEVLINE)
+DWG_GETALL_ENTITY (AEC_BDG_SECTION)
+DWG_GETALL_ENTITY (AEC_BDG_SECTIONLINE)
+DWG_GETALL_ENTITY (AEC_BLOCK_REF)
+DWG_GETALL_ENTITY (AEC_CAMERA)
+DWG_GETALL_ENTITY (AEC_CEILING_GRID)
+DWG_GETALL_ENTITY (AEC_CELL_LAYOUT_TOOL)
+DWG_GETALL_ENTITY (AEC_CLIP_VOLUME)
+DWG_GETALL_ENTITY (AEC_CLIP_VOLUME_RESULT)
+DWG_GETALL_ENTITY (AEC_COLUMN_GRID)
+DWG_GETALL_ENTITY (AEC_CURTAIN_WALL_LAYOUT)
+DWG_GETALL_ENTITY (AEC_CURTAIN_WALL_UNIT)
+DWG_GETALL_ENTITY (AEC_DIMENSION_GROUP)
+DWG_GETALL_ENTITY (AEC_DISPLAYTHEME)
+DWG_GETALL_ENTITY (AEC_ENTITY)
+DWG_GETALL_ENTITY (AEC_ENT_REF)
+DWG_GETALL_ENTITY (AEC_GEO)
+DWG_GETALL_ENTITY (AEC_GRID_ASSEMBLY)
+DWG_GETALL_ENTITY (AEC_LAYOUT_CURVE)
+DWG_GETALL_ENTITY (AEC_LAYOUT_GRID2D)
+DWG_GETALL_ENTITY (AEC_LAYOUT_GRID3D)
+DWG_GETALL_ENTITY (AEC_LAYOUT_TOOL)
+DWG_GETALL_ENTITY (AEC_MASKBLOCK_REF)
+DWG_GETALL_ENTITY (AEC_MASS_ELEM)
+DWG_GETALL_ENTITY (AEC_MASS_GROUP)
+DWG_GETALL_ENTITY (AEC_MVBLOCK_REF)
+DWG_GETALL_ENTITY (AEC_OPENFILLER)
+DWG_GETALL_ENTITY (AEC_OPENING)
+DWG_GETALL_ENTITY (AEC_OPENINGBASE)
+DWG_GETALL_ENTITY (AEC_POINT)
+DWG_GETALL_ENTITY (AEC_RAILING)
+DWG_GETALL_ENTITY (AEC_ROOF)
+DWG_GETALL_ENTITY (AEC_ROOFSLAB)
+DWG_GETALL_ENTITY (AEC_SCHEDULE_TABLE)
+DWG_GETALL_ENTITY (AEC_SLAB)
+DWG_GETALL_ENTITY (AEC_SLABBASE)
+DWG_GETALL_ENTITY (AEC_SLICE)
+DWG_GETALL_ENTITY (AEC_SPACE)
+DWG_GETALL_ENTITY (AEC_SPACE_BOUNDARY)
+DWG_GETALL_ENTITY (AEC_STAIR)
+DWG_GETALL_ENTITY (AEC_VOLUME_LAYOUT_TOOL)
+DWG_GETALL_ENTITY (AEC_WINDOW_ASSEMBLY)
+DWG_GETALL_ENTITY (AEC_ZONE)
 DWG_GETALL_ENTITY (ALIGNMENTPARAMETERENTITY)
-DWG_GETALL_ENTITY (ARCALIGNEDTEXT)
+DWG_GETALL_ENTITY (AMDTACMWBLOCKBOMENTITY)
+DWG_GETALL_ENTITY (AMDTANNOTATIONLABEL)
+DWG_GETALL_ENTITY (AMDTDETAILSYM)
+DWG_GETALL_ENTITY (AMDTDETAILSYMLABEL)
+DWG_GETALL_ENTITY (AMDTEDGESYM)
+DWG_GETALL_ENTITY (AMDTNOTE)
+DWG_GETALL_ENTITY (AMDTSECTIONSYM)
+DWG_GETALL_ENTITY (AMDTSECTIONSYMLABEL)
+DWG_GETALL_ENTITY (AMGCAMSYMDIAGRAM)
+DWG_GETALL_ENTITY (AMGCAMSYMFLATCAM)
+DWG_GETALL_ENTITY (AMGCAMSYMFOLLOWER)
+DWG_GETALL_ENTITY (AMGCAMSYMTABLE)
+DWG_GETALL_ENTITY (ASSOCEXTERNALPERSSUBENTIDHOLDER)
+DWG_GETALL_ENTITY (ASSOCPROJECTEDENTITYPERSSUBENTIDHOLDER)
+DWG_GETALL_ENTITY (ASSOCVIEWREPPROVISIONALPERSSUBENTIDMANAGER)
 DWG_GETALL_ENTITY (BASEPOINTPARAMETERENTITY)
-DWG_GETALL_ENTITY (EXTRUDEDSURFACE)
+DWG_GETALL_ENTITY (DETAILBOUNDARY)
 DWG_GETALL_ENTITY (FLIPGRIPENTITY)
 DWG_GETALL_ENTITY (FLIPPARAMETERENTITY)
+DWG_GETALL_ENTITY (GEOMAPIMAGE)
 DWG_GETALL_ENTITY (GEOPOSITIONMARKER)
 DWG_GETALL_ENTITY (LINEARGRIPENTITY)
 DWG_GETALL_ENTITY (LINEARPARAMETERENTITY)
-DWG_GETALL_ENTITY (LOFTEDSURFACE)
 DWG_GETALL_ENTITY (MPOLYGON)
 DWG_GETALL_ENTITY (NAVISWORKSMODEL)
-DWG_GETALL_ENTITY (NURBSURFACE)
 DWG_GETALL_ENTITY (POINTPARAMETERENTITY)
 DWG_GETALL_ENTITY (POLARGRIPENTITY)
-DWG_GETALL_ENTITY (REVOLVEDSURFACE)
 DWG_GETALL_ENTITY (ROTATIONGRIPENTITY)
 DWG_GETALL_ENTITY (ROTATIONPARAMETERENTITY)
 DWG_GETALL_ENTITY (RTEXT)
-DWG_GETALL_ENTITY (SWEPTSURFACE)
+DWG_GETALL_ENTITY (SECTIONLINE)
 DWG_GETALL_ENTITY (VISIBILITYGRIPENTITY)
 DWG_GETALL_ENTITY (VISIBILITYPARAMETERENTITY)
 DWG_GETALL_ENTITY (XYGRIPENTITY)
@@ -1478,8 +2433,13 @@ DWG_GETALL_OBJECT (ACSH_WEDGE_CLASS)
 DWG_GETALL_OBJECT (ALDIMOBJECTCONTEXTDATA)
 DWG_GETALL_OBJECT (APPID)
 DWG_GETALL_OBJECT (APPID_CONTROL)
+DWG_GETALL_OBJECT (ASSOC2DCONSTRAINTGROUP)
+DWG_GETALL_OBJECT (ASSOCDEPENDENCY)
+DWG_GETALL_OBJECT (ASSOCDIMDEPENDENCYBODY)
 DWG_GETALL_OBJECT (ASSOCGEOMDEPENDENCY)
 DWG_GETALL_OBJECT (ASSOCNETWORK)
+DWG_GETALL_OBJECT (ASSOCVALUEDEPENDENCY)
+DWG_GETALL_OBJECT (ASSOCVARIABLE)
 DWG_GETALL_OBJECT (BLKREFOBJECTCONTEXTDATA)
 DWG_GETALL_OBJECT (BLOCKALIGNMENTGRIP)
 DWG_GETALL_OBJECT (BLOCKALIGNMENTPARAMETER)
@@ -1488,12 +2448,16 @@ DWG_GETALL_OBJECT (BLOCKFLIPACTION)
 DWG_GETALL_OBJECT (BLOCKFLIPGRIP)
 DWG_GETALL_OBJECT (BLOCKFLIPPARAMETER)
 DWG_GETALL_OBJECT (BLOCKGRIPLOCATIONCOMPONENT)
+DWG_GETALL_OBJECT (BLOCKHORIZONTALCONSTRAINTPARAMETER)
 DWG_GETALL_OBJECT (BLOCKLINEARGRIP)
 DWG_GETALL_OBJECT (BLOCKLOOKUPGRIP)
 DWG_GETALL_OBJECT (BLOCKMOVEACTION)
+DWG_GETALL_OBJECT (BLOCKPARAMDEPENDENCYBODY)
+DWG_GETALL_OBJECT (BLOCKREPRESENTATION)
 DWG_GETALL_OBJECT (BLOCKROTATEACTION)
 DWG_GETALL_OBJECT (BLOCKROTATIONGRIP)
 DWG_GETALL_OBJECT (BLOCKSCALEACTION)
+DWG_GETALL_OBJECT (BLOCKVERTICALCONSTRAINTPARAMETER)
 DWG_GETALL_OBJECT (BLOCKVISIBILITYGRIP)
 DWG_GETALL_OBJECT (BLOCK_CONTROL)
 DWG_GETALL_OBJECT (BLOCK_HEADER)
@@ -1507,6 +2471,7 @@ DWG_GETALL_OBJECT (DIMSTYLE)
 DWG_GETALL_OBJECT (DIMSTYLE_CONTROL)
 DWG_GETALL_OBJECT (DUMMY)
 DWG_GETALL_OBJECT (DYNAMICBLOCKPURGEPREVENTER)
+DWG_GETALL_OBJECT (EVALUATION_GRAPH)
 DWG_GETALL_OBJECT (FIELD)
 DWG_GETALL_OBJECT (FIELDLIST)
 DWG_GETALL_OBJECT (GEODATA)
@@ -1524,6 +2489,7 @@ DWG_GETALL_OBJECT (LEADEROBJECTCONTEXTDATA)
 DWG_GETALL_OBJECT (LONG_TRANSACTION)
 DWG_GETALL_OBJECT (LTYPE)
 DWG_GETALL_OBJECT (LTYPE_CONTROL)
+DWG_GETALL_OBJECT (MATERIAL)
 DWG_GETALL_OBJECT (MLEADERSTYLE)
 DWG_GETALL_OBJECT (MLINESTYLE)
 DWG_GETALL_OBJECT (MTEXTOBJECTCONTEXTDATA)
@@ -1539,7 +2505,9 @@ DWG_GETALL_OBJECT (SPATIAL_FILTER)
 DWG_GETALL_OBJECT (STYLE)
 DWG_GETALL_OBJECT (STYLE_CONTROL)
 DWG_GETALL_OBJECT (SUN)
+DWG_GETALL_OBJECT (SYMODELSPACEVIEWSELSET)
 DWG_GETALL_OBJECT (TABLEGEOMETRY)
+DWG_GETALL_OBJECT (TABLESTYLE)
 DWG_GETALL_OBJECT (TEXTOBJECTCONTEXTDATA)
 DWG_GETALL_OBJECT (UCS)
 DWG_GETALL_OBJECT (UCS_CONTROL)
@@ -1558,22 +2526,733 @@ DWG_GETALL_OBJECT (PDFDEFINITION)
 DWG_GETALL_OBJECT (DGNDEFINITION)
 DWG_GETALL_OBJECT (DWFDEFINITION)
 /* unstable */
+DWG_GETALL_OBJECT (ACAMCOMP)
+DWG_GETALL_OBJECT (ACAMCOMPDEF)
+DWG_GETALL_OBJECT (ACAMCOMPDEFMGR)
+DWG_GETALL_OBJECT (ACAMGBOMSTANDARDANSI)
+DWG_GETALL_OBJECT (ACAMGBOMSTANDARDCSN)
+DWG_GETALL_OBJECT (ACAMGBOMSTANDARDDIN)
+DWG_GETALL_OBJECT (ACAMGBOMSTANDARDISO)
+DWG_GETALL_OBJECT (ACAMGDIMSTD)
+DWG_GETALL_OBJECT (ACAMGHOLECHARTSTANDARDCSN)
+DWG_GETALL_OBJECT (ACAMGHOLECHARTSTANDARDDIN)
+DWG_GETALL_OBJECT (ACAMGHOLECHARTSTANDARDISO)
+DWG_GETALL_OBJECT (ACAMGLAYSTD)
+DWG_GETALL_OBJECT (ACAMGRCOMPDEF)
+DWG_GETALL_OBJECT (ACAMGTITLESTD)
+DWG_GETALL_OBJECT (ACAMPROJECT)
+DWG_GETALL_OBJECT (ACAMSHAFTCOMPDEF)
+DWG_GETALL_OBJECT (ACAMSTDPCOMPDEF)
+DWG_GETALL_OBJECT (ACCMCONTEXT)
+DWG_GETALL_OBJECT (ACDBCIRCARCRES)
+DWG_GETALL_OBJECT (ACDBDIMENSIONRES)
+DWG_GETALL_OBJECT (ACDBLINERES)
+DWG_GETALL_OBJECT (ACDBSTDPARTRES_ARC)
+DWG_GETALL_OBJECT (ACDBSTDPARTRES_LINE)
+DWG_GETALL_OBJECT (ACGREFMASTER)
+DWG_GETALL_OBJECT (ACIDINTERNALVERSION)
+DWG_GETALL_OBJECT (ACIDMAPPINGS)
+DWG_GETALL_OBJECT (ACIDOBJECTTONOTIFY)
+DWG_GETALL_OBJECT (ACIDSTREAM)
+DWG_GETALL_OBJECT (ACIDVERSION)
+DWG_GETALL_OBJECT (ACIMINTSYSVAR)
+DWG_GETALL_OBJECT (ACIMREALSYSVAR)
+DWG_GETALL_OBJECT (ACIMSTRSYSVAR)
+DWG_GETALL_OBJECT (ACIMSYSVARMAN)
+DWG_GETALL_OBJECT (ACMANOOTATIONVIEWSTANDARDANSI)
+DWG_GETALL_OBJECT (ACMANOOTATIONVIEWSTANDARDCSN)
+DWG_GETALL_OBJECT (ACMANOOTATIONVIEWSTANDARDDIN)
+DWG_GETALL_OBJECT (ACMANOOTATIONVIEWSTANDARDISO)
+DWG_GETALL_OBJECT (ACMBOM)
+DWG_GETALL_OBJECT (ACMBOMROW)
+DWG_GETALL_OBJECT (ACMBOMROWSTRUCT)
+DWG_GETALL_OBJECT (ACMCENTERLINESTANDARDANSI)
+DWG_GETALL_OBJECT (ACMCENTERLINESTANDARDCSN)
+DWG_GETALL_OBJECT (ACMCENTERLINESTANDARDDIN)
+DWG_GETALL_OBJECT (ACMCENTERLINESTANDARDISO)
+DWG_GETALL_OBJECT (ACMDATADICTIONARY)
+DWG_GETALL_OBJECT (ACMDATAENTRYBLOCK)
+DWG_GETALL_OBJECT (ACMDATUMSTANDARDANSI)
+DWG_GETALL_OBJECT (ACMDATUMSTANDARDCSN)
+DWG_GETALL_OBJECT (ACMDATUMSTANDARDDIN)
+DWG_GETALL_OBJECT (ACMDATUMSTANDARDDIN2008)
+DWG_GETALL_OBJECT (ACMDATUMSTANDARDISO)
+DWG_GETALL_OBJECT (ACMDETAILSTANDARDANSI)
+DWG_GETALL_OBJECT (ACMDETAILSTANDARDCSN)
+DWG_GETALL_OBJECT (ACMDETAILSTANDARDCUSTOM)
+DWG_GETALL_OBJECT (ACMDETAILSTANDARDDIN)
+DWG_GETALL_OBJECT (ACMDETAILSTANDARDISO)
+DWG_GETALL_OBJECT (ACMFCFSTANDARDANSI)
+DWG_GETALL_OBJECT (ACMFCFSTANDARDCSN)
+DWG_GETALL_OBJECT (ACMFCFSTANDARDDIN)
+DWG_GETALL_OBJECT (ACMFCFSTANDARDDIN2008)
+DWG_GETALL_OBJECT (ACMFCFSTANDARDISO)
+DWG_GETALL_OBJECT (ACMFCFSTANDARDISO2004)
+DWG_GETALL_OBJECT (ACMIDSTANDARDANSI)
+DWG_GETALL_OBJECT (ACMIDSTANDARDCSN)
+DWG_GETALL_OBJECT (ACMIDSTANDARDDIN)
+DWG_GETALL_OBJECT (ACMIDSTANDARDDIN2012)
+DWG_GETALL_OBJECT (ACMIDSTANDARDISO)
+DWG_GETALL_OBJECT (ACMIDSTANDARDISO2004)
+DWG_GETALL_OBJECT (ACMNOTESTANDARDANSI)
+DWG_GETALL_OBJECT (ACMNOTESTANDARDCSN)
+DWG_GETALL_OBJECT (ACMNOTESTANDARDDIN)
+DWG_GETALL_OBJECT (ACMNOTESTANDARDISO)
+DWG_GETALL_OBJECT (ACMSECTIONSYMSTANDARDANSI)
+DWG_GETALL_OBJECT (ACMSECTIONSYMSTANDARDCSN2002)
+DWG_GETALL_OBJECT (ACMSECTIONSYMSTANDARDCUSTOM)
+DWG_GETALL_OBJECT (ACMSECTIONSYMSTANDARDDIN)
+DWG_GETALL_OBJECT (ACMSECTIONSYMSTANDARDISO)
+DWG_GETALL_OBJECT (ACMSECTIONSYMSTANDARDISO2001)
+DWG_GETALL_OBJECT (ACMSTANDARDANSI)
+DWG_GETALL_OBJECT (ACMSTANDARDCSN)
+DWG_GETALL_OBJECT (ACMSTANDARDDIN)
+DWG_GETALL_OBJECT (ACMSTANDARDISO)
+DWG_GETALL_OBJECT (ACMTAPERSTANDARDANSI)
+DWG_GETALL_OBJECT (ACMTAPERSTANDARDCSN)
+DWG_GETALL_OBJECT (ACMTAPERSTANDARDDIN)
+DWG_GETALL_OBJECT (ACMTAPERSTANDARDISO)
+DWG_GETALL_OBJECT (ACMTHREADLINESTANDARDANSI)
+DWG_GETALL_OBJECT (ACMTHREADLINESTANDARDCSN)
+DWG_GETALL_OBJECT (ACMTHREADLINESTANDARDDIN)
+DWG_GETALL_OBJECT (ACMTHREADLINESTANDARDISO)
+DWG_GETALL_OBJECT (ACMWELDINGSTANDARDANSI)
+DWG_GETALL_OBJECT (ACMWELDINGSTANDARDCSN)
+DWG_GETALL_OBJECT (ACMWELDINGSTANDARDDIN)
+DWG_GETALL_OBJECT (ACMWELDINGSTANDARDISO)
+DWG_GETALL_OBJECT (ACMWELDSTANDARDDIN2014)
+DWG_GETALL_OBJECT (ACRFATTGENMGR)
+DWG_GETALL_OBJECT (ACRFINSADJ)
+DWG_GETALL_OBJECT (ACRFMCADAPIATTHOLDER)
+DWG_GETALL_OBJECT (ACRFOBJATTMGR)
 DWG_GETALL_OBJECT (ACSH_BREP_CLASS)
 DWG_GETALL_OBJECT (ACSH_CHAMFER_CLASS)
+DWG_GETALL_OBJECT (ACSH_EXTRUSION_CLASS)
+DWG_GETALL_OBJECT (ACSH_LOFT_CLASS)
 DWG_GETALL_OBJECT (ACSH_PYRAMID_CLASS)
-DWG_GETALL_OBJECT (ASSOC2DCONSTRAINTGROUP)
+DWG_GETALL_OBJECT (ACSH_REVOLVE_CLASS)
+DWG_GETALL_OBJECT (ACSH_SUBENT_COLOR_CLASS)
+DWG_GETALL_OBJECT (ACSH_SUBENT_MATERIAL_CLASS)
+DWG_GETALL_OBJECT (ACSH_SWEEP_CLASS)
+DWG_GETALL_OBJECT (AC_AM_2D_XREF_MGR)
+DWG_GETALL_OBJECT (AC_AM_COMP_VIEW_DEF)
+DWG_GETALL_OBJECT (AC_AM_COMP_VIEW_INST)
+DWG_GETALL_OBJECT (AC_AM_HIDE_SITUATION)
+DWG_GETALL_OBJECT (AC_AM_MAPPER_CACHE)
+DWG_GETALL_OBJECT (AC_AM_MASTER_VIEW_DEF)
+DWG_GETALL_OBJECT (AC_AM_MVD_DEP_MGR)
+DWG_GETALL_OBJECT (AC_AM_OVERRIDE_FILTER)
+DWG_GETALL_OBJECT (AC_AM_PROPS_OVERRIDE)
+DWG_GETALL_OBJECT (AC_AM_SHAFT_HIDE_SITUATION)
+DWG_GETALL_OBJECT (AC_AM_STDP_VIEW_DEF)
+DWG_GETALL_OBJECT (AECC_ALIGNMENT_DESIGN_CHECK_SET)
+DWG_GETALL_OBJECT (AECC_ALIGNMENT_LABEL_SET)
+DWG_GETALL_OBJECT (AECC_ALIGNMENT_LABEL_SET_EXT)
+DWG_GETALL_OBJECT (AECC_ALIGNMENT_PARCEL_NODE)
+DWG_GETALL_OBJECT (AECC_ALIGNMENT_STYLE)
+DWG_GETALL_OBJECT (AECC_APPURTENANCE_STYLE)
+DWG_GETALL_OBJECT (AECC_ASSEMBLY_STYLE)
+DWG_GETALL_OBJECT (AECC_BUILDING_SITE_STYLE)
+DWG_GETALL_OBJECT (AECC_CANT_DIAGRAM_VIEW_STYLE)
+DWG_GETALL_OBJECT (AECC_CATCHMENT_STYLE)
+DWG_GETALL_OBJECT (AECC_CLASS_FOLDER_NODE)
+DWG_GETALL_OBJECT (AECC_CLASS_NODE)
+DWG_GETALL_OBJECT (AECC_CONTOURVIEW)
+DWG_GETALL_OBJECT (AECC_CORRIDOR_STYLE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_CANT_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_CSV)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_CURVE_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_DESIGNSPEED_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_GEOMPT_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_INDEXED_PI_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_MINOR_STATION_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_PI_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_SPIRAL_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_STAEQU_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_STATION_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_STATION_OFFSET_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_SUPERELEVATION_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_TABLE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_TANGENT_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_VERTICAL_GEOMPT_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_APPURTENANCE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_APPURTENANCE_CSV)
+DWG_GETALL_OBJECT (AECC_DISP_REP_APPURTENANCE_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_APPURTENANCE_PROFILE_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_ASSEMBLY)
+DWG_GETALL_OBJECT (AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE_PROFILE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE_SECTION)
+DWG_GETALL_OBJECT (AECC_DISP_REP_AUTO_FEATURE_LINE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_AUTO_FEATURE_LINE_CSV)
+DWG_GETALL_OBJECT (AECC_DISP_REP_AUTO_FEATURE_LINE_PROFILE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_AUTO_FEATURE_LINE_SECTION)
+DWG_GETALL_OBJECT (AECC_DISP_REP_BUILDINGSITE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_BUILDINGUTIL_CONNECTOR)
+DWG_GETALL_OBJECT (AECC_DISP_REP_CANT_DIAGRAM_VIEW)
+DWG_GETALL_OBJECT (AECC_DISP_REP_CATCHMENT_AREA)
+DWG_GETALL_OBJECT (AECC_DISP_REP_CATCHMENT_AREA_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_CORRIDOR)
+DWG_GETALL_OBJECT (AECC_DISP_REP_CROSSING_PIPE_PROFILE_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_CROSSING_PRESSURE_PIPE_PROFILE_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_CSVSTATIONSLIDER)
+DWG_GETALL_OBJECT (AECC_DISP_REP_FACE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_FEATURE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_FEATURE_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_FEATURE_LINE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_FEATURE_LINE_CSV)
+DWG_GETALL_OBJECT (AECC_DISP_REP_FEATURE_LINE_PROFILE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_FEATURE_LINE_SECTION)
+DWG_GETALL_OBJECT (AECC_DISP_REP_FITTING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_FITTING_CSV)
+DWG_GETALL_OBJECT (AECC_DISP_REP_FITTING_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_FITTING_PROFILE_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_FLOW_SEGMENT_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_GENERAL_SEGMENT_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_GRADING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_GRAPH)
+DWG_GETALL_OBJECT (AECC_DISP_REP_GRAPHPROFILE_NETWORKPART)
+DWG_GETALL_OBJECT (AECC_DISP_REP_GRAPHPROFILE_PRESSUREPART)
+DWG_GETALL_OBJECT (AECC_DISP_REP_GRID_SURFACE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_GRID_SURFACE_CSV)
+DWG_GETALL_OBJECT (AECC_DISP_REP_HORGEOMETRY_BAND_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_HYDRO_REGION)
+DWG_GETALL_OBJECT (AECC_DISP_REP_INTERFERENCE_CHECK)
+DWG_GETALL_OBJECT (AECC_DISP_REP_INTERFERENCE_PART)
+DWG_GETALL_OBJECT (AECC_DISP_REP_INTERFERENCE_PART_SECTION)
+DWG_GETALL_OBJECT (AECC_DISP_REP_INTERSECTION)
+DWG_GETALL_OBJECT (AECC_DISP_REP_INTERSECTION_LOCATION_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_LEGEND_TABLE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_LINE_BETWEEN_POINTS_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_LOTLINE_CSV)
+DWG_GETALL_OBJECT (AECC_DISP_REP_MASSHAULLINE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_MASS_HAUL_VIEW)
+DWG_GETALL_OBJECT (AECC_DISP_REP_MATCHLINE_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_MATCH_LINE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_MATERIAL_SECTION)
+DWG_GETALL_OBJECT (AECC_DISP_REP_NETWORK)
+DWG_GETALL_OBJECT (AECC_DISP_REP_NOTE_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_OFFSET_ELEV_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PARCEL_BOUNDARY)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PARCEL_FACE_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PARCEL_SEGMENT)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PARCEL_SEGMENT_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PARCEL_SEGMENT_TABLE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PARCEL_TABLE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PIPE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PIPENETWORK_BAND_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PIPE_CSV)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PIPE_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PIPE_PROFILE_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PIPE_SECTION_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PIPE_TABLE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_POINT_ENT)
+DWG_GETALL_OBJECT (AECC_DISP_REP_POINT_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_POINT_TABLE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PRESSUREPIPENETWORK)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PRESSURE_PART_TABLE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PRESSURE_PIPE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PRESSURE_PIPE_CSV)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PRESSURE_PIPE_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PRESSURE_PIPE_PROFILE_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PRESSURE_PIPE_SECTION_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PROFILE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PROFILEDATA_BAND_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PROFILE_CROSSING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PROFILE_CROSSING_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PROFILE_PROJECTION)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PROFILE_PROJECTION_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PROFILE_VIEW)
+DWG_GETALL_OBJECT (AECC_DISP_REP_PROFILE_VIEW_DEPTH_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_QUANTITY_TAKEOFF_AGGREGATE_EARTHWORK_TABLE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_REHAB_WARNING_MARKER)
+DWG_GETALL_OBJECT (AECC_DISP_REP_RIGHT_OF_WAY)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SAMPLELINE_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SAMPLE_LINE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SAMPLE_LINE_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTIONALDATA_BAND_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTIONDATA_BAND_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTIONSEGMENT_BAND_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_CORRIDOR)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_CORRIDOR_POINT_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_CROSSING_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_GRADEBREAK_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_MINOR_OFFSET_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_OFFSET_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_PIPENETWORK)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_PRESSUREPIPENETWORK)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_PROJECTION)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_PROJECTION_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_SEGMENT_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_VIEW)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_VIEW_DEPTH_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_VIEW_QUANTITY_TAKEOFF_TABLE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SHEET)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SPANNING_PIPE_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SPANNING_PIPE_PROFILE_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_STATION_ELEV_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_STRUCTURE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_STRUCTURE_CSV)
+DWG_GETALL_OBJECT (AECC_DISP_REP_STRUCTURE_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_STRUCTURE_PROFILE_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_STRUCTURE_SECTION_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SUBASSEMBLY)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SUPERELEVATION_BAND_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SUPERELEVATION_DIAGRAM_VIEW)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SURFACE_CONTOUR_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SURFACE_ELEVATION_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SURFACE_SLOPE_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SURVEY_FIGURE_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SVFIGURE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SVFIGURE_CSV)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SVFIGURE_PROFILE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SVFIGURE_SECTION)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SVFIGURE_SEGMENT_LABEL)
+DWG_GETALL_OBJECT (AECC_DISP_REP_SVNETWORK)
+DWG_GETALL_OBJECT (AECC_DISP_REP_TANGENT_INTERSECTION_TABLE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_TIN_SURFACE)
+DWG_GETALL_OBJECT (AECC_DISP_REP_TIN_SURFACE_CSV)
+DWG_GETALL_OBJECT (AECC_DISP_REP_VALIGNMENT_CRESTCURVE_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_VALIGNMENT_CSV)
+DWG_GETALL_OBJECT (AECC_DISP_REP_VALIGNMENT_HAGEOMPT_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_VALIGNMENT_LINE_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_VALIGNMENT_MINOR_STATION_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_VALIGNMENT_PVI_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_VALIGNMENT_SAGCURVE_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_VALIGNMENT_STATION_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_VERTICALGEOMETRY_BAND_LABEL_GROUP)
+DWG_GETALL_OBJECT (AECC_DISP_REP_VIEWFRAME_LABELING)
+DWG_GETALL_OBJECT (AECC_DISP_REP_VIEW_FRAME)
+DWG_GETALL_OBJECT (AECC_FEATURELINE_STYLE)
+DWG_GETALL_OBJECT (AECC_FEATURE_STYLE)
+DWG_GETALL_OBJECT (AECC_FITTING_STYLE)
+DWG_GETALL_OBJECT (AECC_FORMAT_MANAGER_OBJECT)
+DWG_GETALL_OBJECT (AECC_GRADEVIEW)
+DWG_GETALL_OBJECT (AECC_GRADING_CRITERIA)
+DWG_GETALL_OBJECT (AECC_GRADING_CRITERIA_SET)
+DWG_GETALL_OBJECT (AECC_GRADING_GROUP)
+DWG_GETALL_OBJECT (AECC_GRADING_STYLE)
+DWG_GETALL_OBJECT (AECC_IMPORT_STORM_SEWER_DEFAULTS)
+DWG_GETALL_OBJECT (AECC_INTERFERENCE_STYLE)
+DWG_GETALL_OBJECT (AECC_INTERSECTION_STYLE)
+DWG_GETALL_OBJECT (AECC_LABEL_NODE)
+DWG_GETALL_OBJECT (AECC_LABEL_RADIAL_LINE_STYLE)
+DWG_GETALL_OBJECT (AECC_LABEL_TEXT_ITERATOR_CURVE_OR_SPIRAL_STYLE)
+DWG_GETALL_OBJECT (AECC_LABEL_TEXT_ITERATOR_STYLE)
+DWG_GETALL_OBJECT (AECC_LABEL_VECTOR_ARROW_STYLE)
+DWG_GETALL_OBJECT (AECC_LEGEND_TABLE_STYLE)
+DWG_GETALL_OBJECT (AECC_MASS_HAUL_LINE_STYLE)
+DWG_GETALL_OBJECT (AECC_MASS_HAUL_VIEW_STYLE)
+DWG_GETALL_OBJECT (AECC_MATCHLINE_STYLE)
+DWG_GETALL_OBJECT (AECC_MATERIAL_STYLE)
+DWG_GETALL_OBJECT (AECC_NETWORK_PART_CATALOG_DEF_NODE)
+DWG_GETALL_OBJECT (AECC_NETWORK_PART_FAMILY_ITEM)
+DWG_GETALL_OBJECT (AECC_NETWORK_PART_LIST)
+DWG_GETALL_OBJECT (AECC_NETWORK_RULE)
+DWG_GETALL_OBJECT (AECC_PARCEL_NODE)
+DWG_GETALL_OBJECT (AECC_PARCEL_STYLE)
+DWG_GETALL_OBJECT (AECC_PART_PROPERTY_MAPPINGS)
+DWG_GETALL_OBJECT (AECC_PART_SIZE_FILTER)
+DWG_GETALL_OBJECT (AECC_PIPE_RULES)
+DWG_GETALL_OBJECT (AECC_PIPE_STYLE)
+DWG_GETALL_OBJECT (AECC_PIPE_STYLE_EXTENSION)
+DWG_GETALL_OBJECT (AECC_POINTCLOUD_STYLE)
+DWG_GETALL_OBJECT (AECC_POINTVIEW)
+DWG_GETALL_OBJECT (AECC_POINT_STYLE)
+DWG_GETALL_OBJECT (AECC_PRESSURE_PART_LIST)
+DWG_GETALL_OBJECT (AECC_PRESSURE_PIPE_STYLE)
+DWG_GETALL_OBJECT (AECC_PROFILESECTIONENTITY_STYLE)
+DWG_GETALL_OBJECT (AECC_PROFILE_DESIGN_CHECK_SET)
+DWG_GETALL_OBJECT (AECC_PROFILE_LABEL_SET)
+DWG_GETALL_OBJECT (AECC_PROFILE_STYLE)
+DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_BAND_STYLE_SET)
+DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_CANT_BAND_STYLE)
+DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_DATA_BAND_STYLE)
+DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_HORIZONTAL_GEOMETRY_BAND_STYLE)
+DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_PIPE_NETWORK_BAND_STYLE)
+DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_PRESSURE_NETWORK_BAND_STYLE)
+DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_SECTIONAL_DATA_BAND_STYLE)
+DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_STYLE)
+DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_SUPERELEVATION_DIAGRAM_BAND_STYLE)
+DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_VERTICAL_GEOMETRY_BAND_STYLE)
+DWG_GETALL_OBJECT (AECC_QUANTITY_TAKEOFF_CRITERIA)
+DWG_GETALL_OBJECT (AECC_ROADWAYLINK_STYLE)
+DWG_GETALL_OBJECT (AECC_ROADWAYMARKER_STYLE)
+DWG_GETALL_OBJECT (AECC_ROADWAYSHAPE_STYLE)
+DWG_GETALL_OBJECT (AECC_ROADWAY_STYLE_SET)
+DWG_GETALL_OBJECT (AECC_ROOT_SETTINGS_NODE)
+DWG_GETALL_OBJECT (AECC_SAMPLE_LINE_GROUP_STYLE)
+DWG_GETALL_OBJECT (AECC_SAMPLE_LINE_STYLE)
+DWG_GETALL_OBJECT (AECC_SECTION_LABEL_SET)
+DWG_GETALL_OBJECT (AECC_SECTION_STYLE)
+DWG_GETALL_OBJECT (AECC_SECTION_VIEW_BAND_STYLE_SET)
+DWG_GETALL_OBJECT (AECC_SECTION_VIEW_DATA_BAND_STYLE)
+DWG_GETALL_OBJECT (AECC_SECTION_VIEW_ROAD_SURFACE_BAND_STYLE)
+DWG_GETALL_OBJECT (AECC_SECTION_VIEW_STYLE)
+DWG_GETALL_OBJECT (AECC_SETTINGS_NODE)
+DWG_GETALL_OBJECT (AECC_SHEET_STYLE)
+DWG_GETALL_OBJECT (AECC_SLOPE_PATTERN_STYLE)
+DWG_GETALL_OBJECT (AECC_STATION_FORMAT_STYLE)
+DWG_GETALL_OBJECT (AECC_STRUCTURE_RULES)
+DWG_GETALL_OBJECT (AECC_STUCTURE_STYLE)
+DWG_GETALL_OBJECT (AECC_SUPERELEVATION_DIAGRAM_VIEW_STYLE)
+DWG_GETALL_OBJECT (AECC_SURFACE_STYLE)
+DWG_GETALL_OBJECT (AECC_SVFIGURE_STYLE)
+DWG_GETALL_OBJECT (AECC_SVNETWORK_STYLE)
+DWG_GETALL_OBJECT (AECC_TABLE_STYLE)
+DWG_GETALL_OBJECT (AECC_TAG_MANAGER)
+DWG_GETALL_OBJECT (AECC_TREE_NODE)
+DWG_GETALL_OBJECT (AECC_USER_DEFINED_ATTRIBUTE_CLASSIFICATION)
+DWG_GETALL_OBJECT (AECC_VALIGNMENT_STYLE_EXTENSION)
+DWG_GETALL_OBJECT (AECC_VIEW_FRAME_STYLE)
+DWG_GETALL_OBJECT (AECS_DISP_PROPS_MEMBER)
+DWG_GETALL_OBJECT (AECS_DISP_PROPS_MEMBER_LOGICAL)
+DWG_GETALL_OBJECT (AECS_DISP_PROPS_MEMBER_PLAN)
+DWG_GETALL_OBJECT (AECS_DISP_PROPS_MEMBER_PLAN_SKETCH)
+DWG_GETALL_OBJECT (AECS_DISP_PROPS_MEMBER_PROJECTED)
+DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_ELEVATION_DESIGN)
+DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_ELEVATION_DETAIL)
+DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_LOGICAL)
+DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_MODEL_DESIGN)
+DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_MODEL_DETAIL)
+DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_PLAN_DESIGN)
+DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_PLAN_DETAIL)
+DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_PLAN_SKETCH)
+DWG_GETALL_OBJECT (AECS_MEMBER_NODE_SHAPE)
+DWG_GETALL_OBJECT (AECS_MEMBER_STYLE)
+DWG_GETALL_OBJECT (AEC_2DSECTION_STYLE)
+DWG_GETALL_OBJECT (AEC_AECDBAREAGROUPSTYLE)
+DWG_GETALL_OBJECT (AEC_AECDBAREAPROPOSALNAMES)
+DWG_GETALL_OBJECT (AEC_AECDBAREASTYLE)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPAREA100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPAREA50)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPAREAGROUP100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPAREAGROUP50)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPBDGELEVLINEPLAN100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPBDGELEVLINEPLAN50)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPBDGSECTIONLINEPLAN100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPBDGSECTIONLINEPLAN50)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPCEILINGGRIDPLAN100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPCEILINGGRIDPLAN50)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPCOLUMNGRIDPLAN100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPCOLUMNGRIDPLAN50)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPCURTAINWALLLAYOUTPLAN100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPCURTAINWALLLAYOUTPLAN50)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPCURTAINWALLLAYOUTXSECTION)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPCURTAINWALLUNITPLAN100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPCURTAINWALLUNITPLAN50)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPCURTAINWALLUNITXSECTION)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPDOORXSECTION)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPMASSELEMXSECTION)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPMEMBERXSECTION)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPMVBLOCKREFPLAN100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPMVBLOCKREFPLAN50)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPROOFPLAN100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPROOFPLAN50)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPROOFSLABPLAN100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPROOFSLABPLAN50)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPROOFSLABXSECTION)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPROOFXSECTION)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPSLABPLAN100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPSLABPLAN50)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPSLABXSECTION)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPSPACEBOUNDARYPLAN100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPSPACEBOUNDARYPLAN50)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPSPACEBOUNDARYXSECTION)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPSPACEPLAN100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPSPACEPLAN50)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPSPACEXSECTION)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPWALLPLAN100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPWALLPLAN50)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPWINDOWASSEMBLYPLAN100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPWINDOWASSEMBLYPLAN50)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPWINDOWASSEMBLYXSECTION)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPWINDOWXSECTION)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPZONE100)
+DWG_GETALL_OBJECT (AEC_AECDBDISPREPZONE50)
+DWG_GETALL_OBJECT (AEC_AECDBZONEDEF)
+DWG_GETALL_OBJECT (AEC_AECDBZONESTYLE)
+DWG_GETALL_OBJECT (AEC_ANCHOR_OPENINGBASE_TO_WALL)
+DWG_GETALL_OBJECT (AEC_CLASSIFICATION_DEF)
+DWG_GETALL_OBJECT (AEC_CLASSIFICATION_SYSTEM_DEF)
+DWG_GETALL_OBJECT (AEC_CLEANUP_GROUP_DEF)
+DWG_GETALL_OBJECT (AEC_CURTAIN_WALL_LAYOUT_STYLE)
+DWG_GETALL_OBJECT (AEC_CURTAIN_WALL_UNIT_STYLE)
+DWG_GETALL_OBJECT (AEC_CVSECTIONVIEW)
+DWG_GETALL_OBJECT (AEC_DB_DISP_REP_DIM_GROUP_PLAN)
+DWG_GETALL_OBJECT (AEC_DB_DISP_REP_DIM_GROUP_PLAN100)
+DWG_GETALL_OBJECT (AEC_DB_DISP_REP_DIM_GROUP_PLAN50)
+DWG_GETALL_OBJECT (AEC_DC_CONTENT)
+DWG_GETALL_OBJECT (AEC_DIM_STYLE)
+DWG_GETALL_OBJECT (AEC_DISPLAYTHEME_STYLE)
+DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPMASSELEMPLAN100)
+DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPMASSELEMPLAN50)
+DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPMASSGROUPPLAN100)
+DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPMASSGROUPPLAN50)
+DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGPLAN100)
+DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGPLAN50)
+DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGPLANREFLECTED)
+DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGSILLPLAN)
+DWG_GETALL_OBJECT (AEC_DISPREPMASSGROUPXSECTION)
+DWG_GETALL_OBJECT (AEC_DISPREPRAILINGXSECTION)
+DWG_GETALL_OBJECT (AEC_DISPREPSTAIRXSECTION)
+DWG_GETALL_OBJECT (AEC_DISPREPWALLXSECTION)
+DWG_GETALL_OBJECT (AEC_DISPROPSMASSELEMPLANCOMMON)
+DWG_GETALL_OBJECT (AEC_DISPROPSMASSGROUPPLANCOMMON)
+DWG_GETALL_OBJECT (AEC_DISPROPSOPENINGPLANCOMMON)
+DWG_GETALL_OBJECT (AEC_DISPROPSOPENINGPLANCOMMONHATCHED)
+DWG_GETALL_OBJECT (AEC_DISPROPSOPENINGSILLPLAN)
+DWG_GETALL_OBJECT (AEC_DISPROPSXSECTIONCOMMON)
+DWG_GETALL_OBJECT (AEC_DISPROPSXSECTIONWALL)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_2D_SECTION)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_AREA)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_AREAGROUP)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_AREA_DECOMPOSED)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_CAMERA)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_CLIP_VOLUME)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_CLIP_VOLUME_RESULT)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_DIM)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_DISPLAYTHEME)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_DOOR)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_DOOR_NOMINAL)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_DOOR_PLAN_100)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_DOOR_PLAN_50)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_DOOR_THRESHOLD_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_DOOR_THRESHOLD_SYMBOL_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_EDITINPLACEPROFILE_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_ENT)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_ENT_REF)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_GRID_ASSEMBLY_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_GRID_ASSEMBLY_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_LAYOUT_CURVE)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_LAYOUT_GRID2D)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_LAYOUT_GRID3D)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_MASKBLOCK)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_MASS_ELEM_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_MASS_GROUP)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_MATERIAL)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_OPENING)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_POLYGON_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_POLYGON_TRUECOLOUR)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_RAILING_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_RAILING_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_ROOF)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_ROOFSLAB)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_ROOFSLAB_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_SCHEDULE_TABLE)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_SLAB)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_SLAB_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_SLICE)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_SPACE_BOUNDARY)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_SPACE_DECOMPOSED)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_SPACE_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_SPACE_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_STAIR_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_STAIR_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_STAIR_PLAN_OVERLAPPING)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_WALL)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_WALL_GRAPH)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_WALL_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_WALL_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_WALL_SCHEM)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_WINDOW)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_WINDOW_ASSEMBLY_SILL_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_WINDOW_NOMINAL)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_WINDOW_PLAN_100)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_WINDOW_PLAN_50)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_WINDOW_SILL_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_PROPS_ZONE)
+DWG_GETALL_OBJECT (AEC_DISP_REP_2D_SECTION)
+DWG_GETALL_OBJECT (AEC_DISP_REP_ANCHOR)
+DWG_GETALL_OBJECT (AEC_DISP_REP_ANCHOR_BUB_TO_GRID)
+DWG_GETALL_OBJECT (AEC_DISP_REP_ANCHOR_BUB_TO_GRID_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_ANCHOR_BUB_TO_GRID_RCP)
+DWG_GETALL_OBJECT (AEC_DISP_REP_ANCHOR_ENT_TO_NODE)
+DWG_GETALL_OBJECT (AEC_DISP_REP_ANCHOR_EXT_TAG_TO_ENT)
+DWG_GETALL_OBJECT (AEC_DISP_REP_ANCHOR_TAG_TO_ENT)
+DWG_GETALL_OBJECT (AEC_DISP_REP_AREA)
+DWG_GETALL_OBJECT (AEC_DISP_REP_AREAGROUP)
+DWG_GETALL_OBJECT (AEC_DISP_REP_AREA_DECOMPOSED)
+DWG_GETALL_OBJECT (AEC_DISP_REP_BDG_ELEVLINE_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_BDG_ELEVLINE_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_BDG_ELEVLINE_RCP)
+DWG_GETALL_OBJECT (AEC_DISP_REP_BDG_SECTIONLINE_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_BDG_SECTIONLINE_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_BDG_SECTIONLINE_RCP)
+DWG_GETALL_OBJECT (AEC_DISP_REP_BDG_SECTION_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_BDG_SECTION_SUBDIV)
+DWG_GETALL_OBJECT (AEC_DISP_REP_CAMERA)
+DWG_GETALL_OBJECT (AEC_DISP_REP_CEILING_GRID)
+DWG_GETALL_OBJECT (AEC_DISP_REP_CEILING_GRID_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_CEILING_GRID_RCP)
+DWG_GETALL_OBJECT (AEC_DISP_REP_CLIP_VOLUME_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_CLIP_VOLUME_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_CLIP_VOLUME_RESULT)
+DWG_GETALL_OBJECT (AEC_DISP_REP_CLIP_VOLUME_RESULT_SUBDIV)
+DWG_GETALL_OBJECT (AEC_DISP_REP_COLUMN_GRID)
+DWG_GETALL_OBJECT (AEC_DISP_REP_COLUMN_GRID_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_COLUMN_GRID_RCP)
+DWG_GETALL_OBJECT (AEC_DISP_REP_CONFIG)
+DWG_GETALL_OBJECT (AEC_DISP_REP_CURTAIN_WALL_LAYOUT_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_CURTAIN_WALL_LAYOUT_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_CURTAIN_WALL_UNIT_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_CURTAIN_WALL_UNIT_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_DISPLAYTHEME)
+DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_ELEV)
+DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_NOMINAL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_PLAN_50)
+DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_PLAN_HEKTO)
+DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_RCP)
+DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_THRESHOLD_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_THRESHOLD_SYMBOL_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_EDITINPLACEPROFILE)
+DWG_GETALL_OBJECT (AEC_DISP_REP_ENT_REF)
+DWG_GETALL_OBJECT (AEC_DISP_REP_LAYOUT_CURVE)
+DWG_GETALL_OBJECT (AEC_DISP_REP_LAYOUT_GRID2D)
+DWG_GETALL_OBJECT (AEC_DISP_REP_LAYOUT_GRID3D)
+DWG_GETALL_OBJECT (AEC_DISP_REP_MASKBLOCK_REF)
+DWG_GETALL_OBJECT (AEC_DISP_REP_MASKBLOCK_REF_RCP)
+DWG_GETALL_OBJECT (AEC_DISP_REP_MASS_ELEM_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_MASS_ELEM_RCP)
+DWG_GETALL_OBJECT (AEC_DISP_REP_MASS_ELEM_SCHEM)
+DWG_GETALL_OBJECT (AEC_DISP_REP_MASS_GROUP_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_MASS_GROUP_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_MASS_GROUP_RCP)
+DWG_GETALL_OBJECT (AEC_DISP_REP_MATERIAL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_MVBLOCK_REF)
+DWG_GETALL_OBJECT (AEC_DISP_REP_MVBLOCK_REF_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_MVBLOCK_REF_RCP)
+DWG_GETALL_OBJECT (AEC_DISP_REP_OPENING)
+DWG_GETALL_OBJECT (AEC_DISP_REP_OPENING_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_POLYGON_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_POLYGON_TRUECOLOUR)
+DWG_GETALL_OBJECT (AEC_DISP_REP_RAILING_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_RAILING_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_RAILING_PLAN_100)
+DWG_GETALL_OBJECT (AEC_DISP_REP_RAILING_PLAN_50)
+DWG_GETALL_OBJECT (AEC_DISP_REP_ROOFSLAB_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_ROOFSLAB_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_ROOF_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_ROOF_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_ROOF_RCP)
+DWG_GETALL_OBJECT (AEC_DISP_REP_SCHEDULE_TABLE)
+DWG_GETALL_OBJECT (AEC_DISP_REP_SET)
+DWG_GETALL_OBJECT (AEC_DISP_REP_SLAB_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_SLAB_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_SLICE)
+DWG_GETALL_OBJECT (AEC_DISP_REP_SPACE_BOUNDARY_DIAGRAM)
+DWG_GETALL_OBJECT (AEC_DISP_REP_SPACE_BOUNDARY_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_SPACE_BOUNDARY_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_SPACE_BOUNDARY_SCHEM)
+DWG_GETALL_OBJECT (AEC_DISP_REP_SPACE_DECOMPOSED)
+DWG_GETALL_OBJECT (AEC_DISP_REP_SPACE_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_SPACE_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_SPACE_RCP)
+DWG_GETALL_OBJECT (AEC_DISP_REP_SPACE_VOLUME)
+DWG_GETALL_OBJECT (AEC_DISP_REP_STAIR_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_STAIR_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_STAIR_PLAN_100)
+DWG_GETALL_OBJECT (AEC_DISP_REP_STAIR_PLAN_50)
+DWG_GETALL_OBJECT (AEC_DISP_REP_STAIR_PLAN_OVERLAPPING)
+DWG_GETALL_OBJECT (AEC_DISP_REP_STAIR_RCP)
+DWG_GETALL_OBJECT (AEC_DISP_REP_WALL_GRAPH)
+DWG_GETALL_OBJECT (AEC_DISP_REP_WALL_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_WALL_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_WALL_RCP)
+DWG_GETALL_OBJECT (AEC_DISP_REP_WALL_SCHEM)
+DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOWASSEMBLY_SILL_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_ASSEMBLY_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_ASSEMBLY_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_ELEV)
+DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_MODEL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_NOMINAL)
+DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_PLAN_100)
+DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_PLAN_50)
+DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_RCP)
+DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_SILL_PLAN)
+DWG_GETALL_OBJECT (AEC_DISP_REP_ZONE)
+DWG_GETALL_OBJECT (AEC_DISP_ROPS_RAILING_PLAN_100)
+DWG_GETALL_OBJECT (AEC_DISP_ROPS_RAILING_PLAN_50)
+DWG_GETALL_OBJECT (AEC_DISP_ROPS_RAILING_PLAN_COMMON)
+DWG_GETALL_OBJECT (AEC_DISP_ROPS_STAIR_PLAN_100)
+DWG_GETALL_OBJECT (AEC_DISP_ROPS_STAIR_PLAN_50)
+DWG_GETALL_OBJECT (AEC_DOOR_STYLE)
+DWG_GETALL_OBJECT (AEC_ENDCAP_STYLE)
+DWG_GETALL_OBJECT (AEC_FRAME_DEF)
+DWG_GETALL_OBJECT (AEC_LAYERKEY_STYLE)
+DWG_GETALL_OBJECT (AEC_LIST_DEF)
+DWG_GETALL_OBJECT (AEC_LIST_ITEM)
+DWG_GETALL_OBJECT (AEC_MASKBLOCK_DEF)
+DWG_GETALL_OBJECT (AEC_MASS_ELEM_STYLE)
+DWG_GETALL_OBJECT (AEC_MATERIAL_DEF)
+DWG_GETALL_OBJECT (AEC_MVBLOCK_DEF)
+DWG_GETALL_OBJECT (AEC_POLYGON_STYLE)
+DWG_GETALL_OBJECT (AEC_PROFILE_DEF)
+DWG_GETALL_OBJECT (AEC_PROPERTY_SET_DEF)
+DWG_GETALL_OBJECT (AEC_RAILING_STYLE)
+DWG_GETALL_OBJECT (AEC_ROOFSLABEDGE_STYLE)
+DWG_GETALL_OBJECT (AEC_ROOFSLAB_STYLE)
+DWG_GETALL_OBJECT (AEC_SCHEDULE_DATA_FORMAT)
+DWG_GETALL_OBJECT (AEC_SCHEDULE_TABLE_STYLE)
+DWG_GETALL_OBJECT (AEC_SLABEDGE_STYLE)
+DWG_GETALL_OBJECT (AEC_SLAB_STYLE)
+DWG_GETALL_OBJECT (AEC_SPACE_STYLES)
+DWG_GETALL_OBJECT (AEC_STAIR_STYLE)
+DWG_GETALL_OBJECT (AEC_STAIR_WINDER_STYLE)
+DWG_GETALL_OBJECT (AEC_STAIR_WINDER_TYPE_BALANCED)
+DWG_GETALL_OBJECT (AEC_STAIR_WINDER_TYPE_MANUAL)
+DWG_GETALL_OBJECT (AEC_STAIR_WINDER_TYPE_SINGLE_POINT)
+DWG_GETALL_OBJECT (AEC_STDSIZE_OPENINGS)
+DWG_GETALL_OBJECT (AEC_TEXT_NOTE)
+DWG_GETALL_OBJECT (AEC_VARS_ARCHBASE)
+DWG_GETALL_OBJECT (AEC_VARS_DWG_SETUP)
+DWG_GETALL_OBJECT (AEC_VARS_MUNICH)
+DWG_GETALL_OBJECT (AEC_VARS_STRUCTUREBASE)
+DWG_GETALL_OBJECT (AEC_WALLMOD_STYLE)
+DWG_GETALL_OBJECT (AEC_WALL_STYLE)
+DWG_GETALL_OBJECT (AEC_WINDOW_ASSEMBLY_STYLE)
+DWG_GETALL_OBJECT (AEC_WINDOW_STYLE)
+DWG_GETALL_OBJECT (AMCONTEXTMGR)
+DWG_GETALL_OBJECT (AMDTEDGESTANDARDDIN)
+DWG_GETALL_OBJECT (AMDTEDGESTANDARDDIN13715)
+DWG_GETALL_OBJECT (AMDTEDGESTANDARDISO)
+DWG_GETALL_OBJECT (AMDTEDGESTANDARDISO13715)
+DWG_GETALL_OBJECT (AMDTFORMULAUPDATEDISPATCHER)
+DWG_GETALL_OBJECT (AMDTNOTETEMPLATEDB)
+DWG_GETALL_OBJECT (AMDTSYSATTR)
+DWG_GETALL_OBJECT (AMGOBJPROPCFG)
+DWG_GETALL_OBJECT (AMGSETTINGSOBJ)
+DWG_GETALL_OBJECT (AMIMASTER)
+DWG_GETALL_OBJECT (AM_DRAWING_MGR)
+DWG_GETALL_OBJECT (AM_DWGMGR_NAME)
+DWG_GETALL_OBJECT (AM_DWG_DOCUMENT)
+DWG_GETALL_OBJECT (AM_DWG_SHEET)
+DWG_GETALL_OBJECT (AM_VIEWDIMPARMAP)
+DWG_GETALL_OBJECT (ANGDIMOBJECTCONTEXTDATA)
+DWG_GETALL_OBJECT (ASSOC3POINTANGULARDIMACTIONBODY)
 DWG_GETALL_OBJECT (ASSOCACTION)
 DWG_GETALL_OBJECT (ASSOCACTIONPARAM)
+DWG_GETALL_OBJECT (ASSOCALIGNEDDIMACTIONBODY)
 DWG_GETALL_OBJECT (ASSOCARRAYACTIONBODY)
 DWG_GETALL_OBJECT (ASSOCASMBODYACTIONPARAM)
 DWG_GETALL_OBJECT (ASSOCBLENDSURFACEACTIONBODY)
+DWG_GETALL_OBJECT (ASSOCBOOLOPERACTIONBODY)
+DWG_GETALL_OBJECT (ASSOCCLONEANDPOSITIONENTITYACTIONBODY)
 DWG_GETALL_OBJECT (ASSOCCOMPOUNDACTIONPARAM)
-DWG_GETALL_OBJECT (ASSOCDEPENDENCY)
-DWG_GETALL_OBJECT (ASSOCDIMDEPENDENCYBODY)
+DWG_GETALL_OBJECT (ASSOCCOORDSYSTEMACTIONPARAM)
+DWG_GETALL_OBJECT (ASSOCEDGEACTIONPARAM)
 DWG_GETALL_OBJECT (ASSOCEXTENDSURFACEACTIONBODY)
 DWG_GETALL_OBJECT (ASSOCEXTRUDEDSURFACEACTIONBODY)
 DWG_GETALL_OBJECT (ASSOCFACEACTIONPARAM)
 DWG_GETALL_OBJECT (ASSOCFILLETSURFACEACTIONBODY)
+DWG_GETALL_OBJECT (ASSOCIMPLIEDSURFACEORSOLIDACTIONBODY)
+DWG_GETALL_OBJECT (ASSOCINVENTORPERSSUBENTIDMANAGER)
 DWG_GETALL_OBJECT (ASSOCLOFTEDSURFACEACTIONBODY)
 DWG_GETALL_OBJECT (ASSOCNETWORKSURFACEACTIONBODY)
 DWG_GETALL_OBJECT (ASSOCOBJECTACTIONPARAM)
@@ -1581,56 +3260,85 @@ DWG_GETALL_OBJECT (ASSOCOFFSETSURFACEACTIONBODY)
 DWG_GETALL_OBJECT (ASSOCOSNAPPOINTREFACTIONPARAM)
 DWG_GETALL_OBJECT (ASSOCPATCHSURFACEACTIONBODY)
 DWG_GETALL_OBJECT (ASSOCPATHACTIONPARAM)
+DWG_GETALL_OBJECT (ASSOCPERSSUBENTMANAGER)
 DWG_GETALL_OBJECT (ASSOCPLANESURFACEACTIONBODY)
 DWG_GETALL_OBJECT (ASSOCPOINTREFACTIONPARAM)
+DWG_GETALL_OBJECT (ASSOCPOSITIONENTITYACTIONBODY)
 DWG_GETALL_OBJECT (ASSOCREVOLVEDSURFACEACTIONBODY)
+DWG_GETALL_OBJECT (ASSOCSWEPTSURFACEACTIONBODY)
+DWG_GETALL_OBJECT (ASSOCTRIMMINGBODYACTIONPARAM)
+DWG_GETALL_OBJECT (ASSOCTRIMMINGPATHACTIONPARAM)
 DWG_GETALL_OBJECT (ASSOCTRIMSURFACEACTIONBODY)
-DWG_GETALL_OBJECT (ASSOCVALUEDEPENDENCY)
-DWG_GETALL_OBJECT (ASSOCVARIABLE)
 DWG_GETALL_OBJECT (ASSOCVERTEXACTIONPARAM)
+DWG_GETALL_OBJECT (ASSOCVIEWBORDERACTIONPARAM)
+DWG_GETALL_OBJECT (ASSOCVIEWLABELACTIONPARAM)
+DWG_GETALL_OBJECT (ASSOCVIEWREPACTIONPARAM)
+DWG_GETALL_OBJECT (ASSOCVIEWREPHATCHACTIONPARAM)
+DWG_GETALL_OBJECT (ASSOCVIEWREPHATCHMANAGER)
+DWG_GETALL_OBJECT (ASSOCVIEWSTYLEACTIONPARAM)
+DWG_GETALL_OBJECT (ASSOCVIEWSYMBOLACTIONPARAM)
 DWG_GETALL_OBJECT (BLOCKALIGNEDCONSTRAINTPARAMETER)
 DWG_GETALL_OBJECT (BLOCKANGULARCONSTRAINTPARAMETER)
 DWG_GETALL_OBJECT (BLOCKARRAYACTION)
 DWG_GETALL_OBJECT (BLOCKDIAMETRICCONSTRAINTPARAMETER)
-DWG_GETALL_OBJECT (BLOCKHORIZONTALCONSTRAINTPARAMETER)
 DWG_GETALL_OBJECT (BLOCKLINEARCONSTRAINTPARAMETER)
 DWG_GETALL_OBJECT (BLOCKLINEARPARAMETER)
 DWG_GETALL_OBJECT (BLOCKLOOKUPACTION)
 DWG_GETALL_OBJECT (BLOCKLOOKUPPARAMETER)
-DWG_GETALL_OBJECT (BLOCKPARAMDEPENDENCYBODY)
 DWG_GETALL_OBJECT (BLOCKPOINTPARAMETER)
 DWG_GETALL_OBJECT (BLOCKPOLARGRIP)
 DWG_GETALL_OBJECT (BLOCKPOLARPARAMETER)
 DWG_GETALL_OBJECT (BLOCKPOLARSTRETCHACTION)
 DWG_GETALL_OBJECT (BLOCKRADIALCONSTRAINTPARAMETER)
-DWG_GETALL_OBJECT (BLOCKREPRESENTATION)
 DWG_GETALL_OBJECT (BLOCKROTATIONPARAMETER)
 DWG_GETALL_OBJECT (BLOCKSTRETCHACTION)
 DWG_GETALL_OBJECT (BLOCKUSERPARAMETER)
-DWG_GETALL_OBJECT (BLOCKVERTICALCONSTRAINTPARAMETER)
 DWG_GETALL_OBJECT (BLOCKVISIBILITYPARAMETER)
 DWG_GETALL_OBJECT (BLOCKXYGRIP)
 DWG_GETALL_OBJECT (BLOCKXYPARAMETER)
+DWG_GETALL_OBJECT (BREAKDATA)
+DWG_GETALL_OBJECT (BREAKPOINTREF)
+DWG_GETALL_OBJECT (CAMSSTRUCTBTNSTATE)
 DWG_GETALL_OBJECT (DATALINK)
+DWG_GETALL_OBJECT (DATATABLE)
 DWG_GETALL_OBJECT (DBCOLOR)
-DWG_GETALL_OBJECT (EVALUATION_GRAPH)
+DWG_GETALL_OBJECT (DMDIMOBJECTCONTEXTDATA)
+DWG_GETALL_OBJECT (DYNAMICBLOCKPROXYNODE)
 DWG_GETALL_OBJECT (FCFOBJECTCONTEXTDATA)
+DWG_GETALL_OBJECT (FUSIONBULLETIN)
+DWG_GETALL_OBJECT (GEOMAPDEF)
 DWG_GETALL_OBJECT (GRADIENT_BACKGROUND)
 DWG_GETALL_OBJECT (GROUND_PLANE_BACKGROUND)
 DWG_GETALL_OBJECT (IBL_BACKGROUND)
+DWG_GETALL_OBJECT (IDWSTREAM)
+DWG_GETALL_OBJECT (IDWVERSION)
 DWG_GETALL_OBJECT (IMAGE_BACKGROUND)
 DWG_GETALL_OBJECT (LIGHTLIST)
-DWG_GETALL_OBJECT (MATERIAL)
+DWG_GETALL_OBJECT (LSCOMPOUNDCOMPONENT)
+DWG_GETALL_OBJECT (LSDEFINITION)
+DWG_GETALL_OBJECT (LSINTERNALCOMPONENT)
+DWG_GETALL_OBJECT (LSPOINTCOMPONENT)
+DWG_GETALL_OBJECT (LSSTROKEPATTERNCOMPONENT)
+DWG_GETALL_OBJECT (LSSYMBOLCOMPONENT)
 DWG_GETALL_OBJECT (MENTALRAYRENDERSETTINGS)
+DWG_GETALL_OBJECT (MLEADEROBJECTCONTEXTDATA)
+DWG_GETALL_OBJECT (MTEXTATTRIBUTEOBJECTCONTEXTDATA)
+DWG_GETALL_OBJECT (NEWSTDPARTPARLIST)
+DWG_GETALL_OBJECT (NOTETEMPLATEDATA)
 DWG_GETALL_OBJECT (OBJECT_PTR)
+DWG_GETALL_OBJECT (ORDDIMOBJECTCONTEXTDATA)
 DWG_GETALL_OBJECT (PARTIAL_VIEWING_INDEX)
+DWG_GETALL_OBJECT (PERSUBENTMGR)
 DWG_GETALL_OBJECT (POINTCLOUDCOLORMAP)
 DWG_GETALL_OBJECT (POINTCLOUDDEF)
 DWG_GETALL_OBJECT (POINTCLOUDDEFEX)
 DWG_GETALL_OBJECT (POINTCLOUDDEF_REACTOR)
 DWG_GETALL_OBJECT (POINTCLOUDDEF_REACTOR_EX)
 DWG_GETALL_OBJECT (PROXY_OBJECT)
+DWG_GETALL_OBJECT (RADIMOBJECTCONTEXTDATA)
 DWG_GETALL_OBJECT (RAPIDRTRENDERSETTINGS)
+DWG_GETALL_OBJECT (REDIRECTIONSSTREAM)
+DWG_GETALL_OBJECT (REFERENCEDATA)
 DWG_GETALL_OBJECT (RENDERENTRY)
 DWG_GETALL_OBJECT (RENDERGLOBAL)
 DWG_GETALL_OBJECT (RENDERSETTINGS)
@@ -1638,612 +3346,417 @@ DWG_GETALL_OBJECT (SECTION_SETTINGS)
 DWG_GETALL_OBJECT (SKYLIGHT_BACKGROUND)
 DWG_GETALL_OBJECT (SOLID_BACKGROUND)
 DWG_GETALL_OBJECT (SPATIAL_INDEX)
+DWG_GETALL_OBJECT (SYNERGYBULLETIN)
+DWG_GETALL_OBJECT (SYNERGYMAPPINGS)
 DWG_GETALL_OBJECT (TABLECONTENT)
-DWG_GETALL_OBJECT (TABLESTYLE)
+DWG_GETALL_OBJECT (VIEWREPCUTDEFINITION)
+DWG_GETALL_OBJECT (VIEWREPDETAILDEFINITION)
+DWG_GETALL_OBJECT (VIEWREPFUSIONSOURCE)
+DWG_GETALL_OBJECT (VIEWREPINVENTORSOURCE)
+DWG_GETALL_OBJECT (VIEWREPMODELPLANEDEF)
+DWG_GETALL_OBJECT (VIEWREPMODELSPACESOURCE)
+DWG_GETALL_OBJECT (VIEWREPORIENTATION)
+DWG_GETALL_OBJECT (VIEWREPORIENTATIONDEF)
+DWG_GETALL_OBJECT (VIEWREPPROJECTIONDEF)
+DWG_GETALL_OBJECT (VIEWREPSECTIONDEFINITION)
+DWG_GETALL_OBJECT (VIEWREPSOURCE)
+DWG_GETALL_OBJECT (VIEWREPSOURCEMGR)
+DWG_GETALL_OBJECT (VIEWREPSTANDARD)
 DWG_GETALL_OBJECT (ASSOCARRAYMODIFYPARAMETERS)
 DWG_GETALL_OBJECT (ASSOCARRAYPATHPARAMETERS)
 DWG_GETALL_OBJECT (ASSOCARRAYPOLARPARAMETERS)
 DWG_GETALL_OBJECT (ASSOCARRAYRECTANGULARPARAMETERS)
 #ifdef DEBUG_CLASSES
+  DWG_GETALL_OBJECT (ACAMCONTEXT)
+  DWG_GETALL_OBJECT (ACAMCONTEXTMODELER)
+  DWG_GETALL_OBJECT (ACAMGBOMSTANDARDBSI)
+  DWG_GETALL_OBJECT (ACAMGBOMSTANDARDGB)
+  DWG_GETALL_OBJECT (ACAMGBOMSTANDARDGOST)
+  DWG_GETALL_OBJECT (ACAMGBOMSTANDARDJIS)
+  DWG_GETALL_OBJECT (ACAMGFILTERDAT)
+  DWG_GETALL_OBJECT (ACAMGFILTEREDHOLECHART)
+  DWG_GETALL_OBJECT (ACAMGHOLECHARTSTANDARDANSI)
+  DWG_GETALL_OBJECT (ACAMGHOLECHARTSTANDARDBSI)
+  DWG_GETALL_OBJECT (ACAMGHOLECHARTSTANDARDGB)
+  DWG_GETALL_OBJECT (ACAMGHOLECHARTSTANDARDGOST)
+  DWG_GETALL_OBJECT (ACAMGHOLECHARTSTANDARDJIS)
+  DWG_GETALL_OBJECT (ACDBCYLINDERRES)
+  DWG_GETALL_OBJECT (ACDBDATTGTRES)
+  DWG_GETALL_OBJECT (ACDBELLIPSERES)
+  DWG_GETALL_OBJECT (ACDBFCFRES)
+  DWG_GETALL_OBJECT (ACDBNURBCURVERES)
+  DWG_GETALL_OBJECT (ACDBOPPOLYLINERES)
+  DWG_GETALL_OBJECT (ACDBPOINTRES)
+  DWG_GETALL_OBJECT (ACDBPOLYLINERES)
+  DWG_GETALL_OBJECT (ACDBRESOBJECT)
+  DWG_GETALL_OBJECT (ACDBSOLCIRCARCRES)
+  DWG_GETALL_OBJECT (ACDBSOLELLIPEDGERES)
+  DWG_GETALL_OBJECT (ACDBSOLLINEDGRES)
+  DWG_GETALL_OBJECT (ACDBSOLPLANERES)
+  DWG_GETALL_OBJECT (ACDBSOLSPLINEEDGERES)
+  DWG_GETALL_OBJECT (ACDMBODYINSTANCEDATA)
+  DWG_GETALL_OBJECT (ACDMDISPLAYATTRIBS)
+  DWG_GETALL_OBJECT (ACDMPARTVIEWDATA)
+  DWG_GETALL_OBJECT (ACGREFACADMASTER)
+  DWG_GETALL_OBJECT (ACIMDBLSTATICVAR)
+  DWG_GETALL_OBJECT (ACIMINTSTATICVAR)
+  DWG_GETALL_OBJECT (ACIMSTATICVAR)
+  DWG_GETALL_OBJECT (ACIMSTRSTATICVAR)
+  DWG_GETALL_OBJECT (ACMANOOTATIONVIEWSTANDARDBSI)
+  DWG_GETALL_OBJECT (ACMANOOTATIONVIEWSTANDARDGB)
+  DWG_GETALL_OBJECT (ACMANOOTATIONVIEWSTANDARDJIS)
+  DWG_GETALL_OBJECT (ACMCENTERLINESTANDARDBSI)
+  DWG_GETALL_OBJECT (ACMCENTERLINESTANDARDGB)
+  DWG_GETALL_OBJECT (ACMCENTERLINESTANDARDJIS)
+  DWG_GETALL_OBJECT (ACMDATAENTRY)
+  DWG_GETALL_OBJECT (ACMDATAENTRYPART)
+  DWG_GETALL_OBJECT (ACMDATUMSTANDARDBSI)
+  DWG_GETALL_OBJECT (ACMDATUMSTANDARDBSI2013)
+  DWG_GETALL_OBJECT (ACMDATUMSTANDARDCSN2013)
+  DWG_GETALL_OBJECT (ACMDATUMSTANDARDGB)
+  DWG_GETALL_OBJECT (ACMDATUMSTANDARDGOST)
+  DWG_GETALL_OBJECT (ACMDATUMSTANDARDISO2012)
+  DWG_GETALL_OBJECT (ACMDATUMSTANDARDJIS)
+  DWG_GETALL_OBJECT (ACMDETAILSTANDARDBSI)
+  DWG_GETALL_OBJECT (ACMDETAILSTANDARDGB)
+  DWG_GETALL_OBJECT (ACMDETAILSTANDARDGOST)
+  DWG_GETALL_OBJECT (ACMDETAILSTANDARDJIS)
+  DWG_GETALL_OBJECT (ACMDIMBREAKPERSREACTOR)
   DWG_GETALL_OBJECT (ACMECOMMANDHISTORY)
+  DWG_GETALL_OBJECT (ACMEDGRAPH)
+  DWG_GETALL_OBJECT (ACMEDGRNODE)
   DWG_GETALL_OBJECT (ACMESCOPE)
   DWG_GETALL_OBJECT (ACMESTATEMGR)
-  DWG_GETALL_OBJECT (ACSH_EXTRUSION_CLASS)
-  DWG_GETALL_OBJECT (ACSH_LOFT_CLASS)
-  DWG_GETALL_OBJECT (ACSH_REVOLVE_CLASS)
-  DWG_GETALL_OBJECT (ACSH_SWEEP_CLASS)
-  DWG_GETALL_OBJECT (ANGDIMOBJECTCONTEXTDATA)
+  DWG_GETALL_OBJECT (ACMFCFSTANDARDANSI82)
+  DWG_GETALL_OBJECT (ACMFCFSTANDARDBSI)
+  DWG_GETALL_OBJECT (ACMFCFSTANDARDBSI2013)
+  DWG_GETALL_OBJECT (ACMFCFSTANDARDCSN2013)
+  DWG_GETALL_OBJECT (ACMFCFSTANDARDGB)
+  DWG_GETALL_OBJECT (ACMFCFSTANDARDGB2008)
+  DWG_GETALL_OBJECT (ACMFCFSTANDARDGOST)
+  DWG_GETALL_OBJECT (ACMFCFSTANDARDISO2012)
+  DWG_GETALL_OBJECT (ACMFCFSTANDARDJIS)
+  DWG_GETALL_OBJECT (ACMFCFSTANDARDJIS98)
+  DWG_GETALL_OBJECT (ACMIDSTANDARDANSI82)
+  DWG_GETALL_OBJECT (ACMIDSTANDARDBSI)
+  DWG_GETALL_OBJECT (ACMIDSTANDARDBSI2013)
+  DWG_GETALL_OBJECT (ACMIDSTANDARDCSN2013)
+  DWG_GETALL_OBJECT (ACMIDSTANDARDDIN2008)
+  DWG_GETALL_OBJECT (ACMIDSTANDARDGB)
+  DWG_GETALL_OBJECT (ACMIDSTANDARDGB2008)
+  DWG_GETALL_OBJECT (ACMIDSTANDARDGOST)
+  DWG_GETALL_OBJECT (ACMIDSTANDARDISO2012)
+  DWG_GETALL_OBJECT (ACMIDSTANDARDJIS)
+  DWG_GETALL_OBJECT (ACMIDSTDJIS)
+  DWG_GETALL_OBJECT (ACMJOINTSTANDARDGOST)
+  DWG_GETALL_OBJECT (ACMMARKSTAMPSTANDARDGOST)
+  DWG_GETALL_OBJECT (ACMNOTESTANDARDBSI)
+  DWG_GETALL_OBJECT (ACMNOTESTANDARDGB)
+  DWG_GETALL_OBJECT (ACMNOTESTANDARDGOST)
+  DWG_GETALL_OBJECT (ACMNOTESTANDARDJIS)
+  DWG_GETALL_OBJECT (ACMPARAMPROPMGR)
+  DWG_GETALL_OBJECT (ACMPPTEMPLATEMGR)
+  DWG_GETALL_OBJECT (ACMPPVIEWDATAFILER)
+  DWG_GETALL_OBJECT (ACMSECTIONSYMSTANDARDBSI)
+  DWG_GETALL_OBJECT (ACMSECTIONSYMSTANDARDBSI2001)
+  DWG_GETALL_OBJECT (ACMSECTIONSYMSTANDARDCSN)
+  DWG_GETALL_OBJECT (ACMSECTIONSYMSTANDARDGB)
+  DWG_GETALL_OBJECT (ACMSECTIONSYMSTANDARDGB1998)
+  DWG_GETALL_OBJECT (ACMSECTIONSYMSTANDARDGOST)
+  DWG_GETALL_OBJECT (ACMSECTIONSYMSTANDARDJIS)
+  DWG_GETALL_OBJECT (ACMSTANDARDBSI)
+  DWG_GETALL_OBJECT (ACMSTANDARDGB)
+  DWG_GETALL_OBJECT (ACMSTANDARDGOST)
+  DWG_GETALL_OBJECT (ACMSTANDARDJIS)
+  DWG_GETALL_OBJECT (ACMSURFSTANDARDGB2006)
+  DWG_GETALL_OBJECT (ACMSURFTEXTSTANDARDANSI)
+  DWG_GETALL_OBJECT (ACMSURFTEXTSTANDARDBSI)
+  DWG_GETALL_OBJECT (ACMSURFTEXTSTANDARDBSI2002)
+  DWG_GETALL_OBJECT (ACMSURFTEXTSTANDARDCSN)
+  DWG_GETALL_OBJECT (ACMSURFTEXTSTANDARDDIN)
+  DWG_GETALL_OBJECT (ACMSURFTEXTSTANDARDDIN2002)
+  DWG_GETALL_OBJECT (ACMSURFTEXTSTANDARDGB)
+  DWG_GETALL_OBJECT (ACMSURFTEXTSTANDARDGOST)
+  DWG_GETALL_OBJECT (ACMSURFTEXTSTANDARDGOST2002)
+  DWG_GETALL_OBJECT (ACMSURFTEXTSTANDARDISO)
+  DWG_GETALL_OBJECT (ACMSURFTEXTSTANDARDISO2002)
+  DWG_GETALL_OBJECT (ACMSURFTEXTSTANDARDJIS)
+  DWG_GETALL_OBJECT (ACMSURFTEXTSTANDARDJIS2003)
+  DWG_GETALL_OBJECT (ACMTAPERSTANDARDBSI)
+  DWG_GETALL_OBJECT (ACMTAPERSTANDARDGB)
+  DWG_GETALL_OBJECT (ACMTAPERSTANDARDGOST)
+  DWG_GETALL_OBJECT (ACMTAPERSTANDARDJIS)
+  DWG_GETALL_OBJECT (ACMTHREADLINESTANDARDBSI)
+  DWG_GETALL_OBJECT (ACMTHREADLINESTANDARDGB)
+  DWG_GETALL_OBJECT (ACMTHREADLINESTANDARDJIS)
+  DWG_GETALL_OBJECT (ACMWELDINGSTANDARDBSI)
+  DWG_GETALL_OBJECT (ACMWELDINGSTANDARDGB)
+  DWG_GETALL_OBJECT (ACMWELDINGSTANDARDGOST)
+  DWG_GETALL_OBJECT (ACMWELDINGSTANDARDJIS)
+  DWG_GETALL_OBJECT (ACMWELDSTANDARDISO2013)
+  DWG_GETALL_OBJECT (ACMWELDSTANDARDISO2019)
+  DWG_GETALL_OBJECT (ACMWELDSTANDARDJIS2016)
+  DWG_GETALL_OBJECT (ACRFINSADJUSTERMGR)
+  DWG_GETALL_OBJECT (ACRFVPORTINSADJ)
+  DWG_GETALL_OBJECT (AC_AM_BASIC_VIEW)
+  DWG_GETALL_OBJECT (AC_AM_BASIC_VIEW_DEF)
+  DWG_GETALL_OBJECT (AC_AM_COMPLEX_HIDE_SITUATION)
+  DWG_GETALL_OBJECT (AC_AM_DETAIL_VIEW)
+  DWG_GETALL_OBJECT (AC_AM_DETAIL_VIEW_DEF)
+  DWG_GETALL_OBJECT (AECC_ANNOTATION)
+  DWG_GETALL_OBJECT (AECC_BAND_STYLE)
+  DWG_GETALL_OBJECT (AECC_BAND_STYLE_SET)
+  DWG_GETALL_OBJECT (AECC_CIVIL_VIEWPORT_CONFIG)
+  DWG_GETALL_OBJECT (AECC_CONTOUR_STYLE)
+  DWG_GETALL_OBJECT (AECC_CSV_VIEWPORT_CONFIG)
+  DWG_GETALL_OBJECT (AECC_DBMARKER_STYLE_BLOCK_MAP)
+  DWG_GETALL_OBJECT (AECC_DB_CFDBDATA)
+  DWG_GETALL_OBJECT (AECC_DB_CFDB_BOUNDED_VOL_SURFACE)
+  DWG_GETALL_OBJECT (AECC_DB_CFDB_VOLUME_SET)
+  DWG_GETALL_OBJECT (AECC_DB_CFDB_VOLUME_SURFACE)
+  DWG_GETALL_OBJECT (AECC_DB_FIXED_ARC_HLPT)
+  DWG_GETALL_OBJECT (AECC_DB_FIXED_PARABOLA_HLPT)
+  DWG_GETALL_OBJECT (AECC_DB_FIXED_PARABOLA_HLPTPATSPEAK)
+  DWG_GETALL_OBJECT (AECC_DB_FLOAT_TANGENT_GRADELEN)
+  DWG_GETALL_OBJECT (AECC_DICT_RECORD)
+  DWG_GETALL_OBJECT (AECC_DISP_REP)
+  DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_PI_LABELING)
+  DWG_GETALL_OBJECT (AECC_DISP_REP_CURVE_TABLE)
+  DWG_GETALL_OBJECT (AECC_DISP_REP_LINE_TABLE)
+  DWG_GETALL_OBJECT (AECC_DISP_REP_PRESSURE_PART_CSV)
+  DWG_GETALL_OBJECT (AECC_DISP_REP_SURFACE)
+  DWG_GETALL_OBJECT (AECC_ENTITYCIRCLEINFOS)
+  DWG_GETALL_OBJECT (AECC_ENTITYEXTENDPARAM)
+  DWG_GETALL_OBJECT (AECC_EXTERNAL_REFERENCE)
+  DWG_GETALL_OBJECT (AECC_EXTERNAL_REFERENCE_NODE)
+  DWG_GETALL_OBJECT (AECC_EXTRAPOLATE_SURFACE_OP_OBJECT)
+  DWG_GETALL_OBJECT (AECC_FCCL_INFOS)
+  DWG_GETALL_OBJECT (AECC_GRAPH_STYLE)
+  DWG_GETALL_OBJECT (AECC_LABEL_BLOCK_STYLE)
+  DWG_GETALL_OBJECT (AECC_LABEL_COLLECTOR_STYLE)
+  DWG_GETALL_OBJECT (AECC_LABEL_STYLE)
+  DWG_GETALL_OBJECT (AECC_LABEL_TEXT_PROPFIELDOBJECT_STYLE)
+  DWG_GETALL_OBJECT (AECC_LABEL_TEXT_STYLE)
+  DWG_GETALL_OBJECT (AECC_LABEL_TICK_STYLE)
+  DWG_GETALL_OBJECT (AECC_LOCAL_COORDINATE_SYSTEM)
+  DWG_GETALL_OBJECT (AECC_MAPCHECK)
+  DWG_GETALL_OBJECT (AECC_MARKER_STYLE)
+  DWG_GETALL_OBJECT (AECC_NAME_TEMPLATES_NODE)
+  DWG_GETALL_OBJECT (AECC_NAME_TEMPLATES_ROOT)
+  DWG_GETALL_OBJECT (AECC_NETWORK_PART_DEF)
+  DWG_GETALL_OBJECT (AECC_NETWORK_PART_RULES)
+  DWG_GETALL_OBJECT (AECC_NETWORK_PIPE_RUNS)
+  DWG_GETALL_OBJECT (AECC_NOTIFICATIONINFOS)
+  DWG_GETALL_OBJECT (AECC_OBJECT)
+  DWG_GETALL_OBJECT (AECC_PIPE_STYLE_BASE)
+  DWG_GETALL_OBJECT (AECC_POINTCLOUD_DATA)
+  DWG_GETALL_OBJECT (AECC_POINTCLOUD_DATA_IMPL)
+  DWG_GETALL_OBJECT (AECC_POINT_DESCRIPTION_KEY2)
+  DWG_GETALL_OBJECT (AECC_POINT_DESCRIPTION_KEY_SET)
+  DWG_GETALL_OBJECT (AECC_POINT_DESCRIPTION_KEY_SET_NODE)
+  DWG_GETALL_OBJECT (AECC_POINT_GROUP_NODE)
+  DWG_GETALL_OBJECT (AECC_POINT_NODE)
+  DWG_GETALL_OBJECT (AECC_POINT_PG)
+  DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_BAND_STYLE)
+  DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_COGO_BAND_STYLE)
+  DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_DISTANCE_BAND_STYLE)
+  DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_ROAD_DESIGN_BAND_STYLE)
+  DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_SPEED_BAND_STYLE)
+  DWG_GETALL_OBJECT (AECC_QUERY_STATEMENT)
+  DWG_GETALL_OBJECT (AECC_REGION_PERSISTENT_REACTOR)
+  DWG_GETALL_OBJECT (AECC_SECTION_VIEW_BAND_STYLE)
+  DWG_GETALL_OBJECT (AECC_STYLE)
+  DWG_GETALL_OBJECT (AECC_SUBASSEMBLY_STYLE)
+  DWG_GETALL_OBJECT (AECC_TREE_NODE_CLONE_HELPER)
+  DWG_GETALL_OBJECT (AECC_USED_PROPERTYSET_PATH_HOST)
+  DWG_GETALL_OBJECT (AECC_USER_DEFINED_ATTRIBUTE)
+  DWG_GETALL_OBJECT (AECC_VIEWPORT_CONFIG)
+  DWG_GETALL_OBJECT (AECC_VIEWPORT_NODE)
+  DWG_GETALL_OBJECT (AECC_XTREE_NODE)
+  DWG_GETALL_OBJECT (AECMX_DB_DISP_REP_DIM_GROUP)
+  DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER)
+  DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_MODEL)
+  DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_PLAN)
+  DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_PROJECTED)
+  DWG_GETALL_OBJECT (AEC_AECDBAREAGROUPDEF)
+  DWG_GETALL_OBJECT (AEC_AECDBAREAMODIFIER)
+  DWG_GETALL_OBJECT (AEC_AECSDBDISPREPMEMBERPLAN100)
+  DWG_GETALL_OBJECT (AEC_AECSDBDISPREPMEMBERPLAN50)
+  DWG_GETALL_OBJECT (AEC_ANCHOR)
+  DWG_GETALL_OBJECT (AEC_ANCHORTOREFFREETRANS)
+  DWG_GETALL_OBJECT (AEC_ANCHORTOREFFREETRANSOPENING)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_BUB_TO_COLGRID)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_ENT_TO_CURVE)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_ENT_TO_ENT)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_ENT_TO_GRID_ASSEMBLY)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_ENT_TO_LAYOUT_CELL)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_ENT_TO_LAYOUT_NODE)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_ENT_TO_LAYOUT_VOLUME)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_ENT_TO_SPACEBOUNDARY)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_ENT_TO_STAIR_LANDING)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_ENT_TO_WALL)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_EXTENDED_TAG_TO_ENT)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_FREE_RAILING_TO_STAIR)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_LEAD_ENT_TO_NODE)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_MVB_TO_UCS)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_POINT_TO_ENT)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_RAILING)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_RAILING_TO_STAIR)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_TAG_TO_ENT)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_TO_N_REF)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_TO_REF)
+  DWG_GETALL_OBJECT (AEC_ANCHOR_WINASSEMBLY_TO_WALL)
+  DWG_GETALL_OBJECT (AEC_BLOCK_REF_PATH)
+  DWG_GETALL_OBJECT (AEC_BLOCK_REF_PATH_DICT_REC)
+  DWG_GETALL_OBJECT (AEC_DICT_RECORD)
+  DWG_GETALL_OBJECT (AEC_DIMGROUP_OVERRIDE_CONTAINER)
+  DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPMASSELEMPLANCOMMON)
+  DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGPLANCOMMON)
+  DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGPLANCOMMONHATCHED)
+  DWG_GETALL_OBJECT (AEC_DISP_PROPS)
+  DWG_GETALL_OBJECT (AEC_DISP_PROPS_DOOR_PLAN_GER)
+  DWG_GETALL_OBJECT (AEC_DISP_PROPS_OPENINGBASE)
+  DWG_GETALL_OBJECT (AEC_DISP_PROPS_PROFILEBASED)
+  DWG_GETALL_OBJECT (AEC_DISP_REP)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_CLIP_VOLUME)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_CURTAIN_WALL_LAYOUT)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_CURTAIN_WALL_UNIT)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_GRID_ASSEMBLY)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_MASS_ELEM)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_MASS_GROUP)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_OPENINGBASE)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_POLYGON)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_PROFILEBASED)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_RAILING)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_RAILING_PLAN_COMMON)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_ROOF)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_ROOFSLAB)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_SLAB)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_SPACE)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_SPACE_BOUNDARY)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_STAIR)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_STAIR_PLAN_COMMON)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_WALL)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW)
+  DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_ASSEMBLY)
+  DWG_GETALL_OBJECT (AEC_DISP_ROPS_STAIR_PLAN_COMMON)
+  DWG_GETALL_OBJECT (AEC_GRID_ASSEMBLY_STYLE)
+  DWG_GETALL_OBJECT (AEC_OBJECT)
+  DWG_GETALL_OBJECT (AEC_OBJECT_GEOMETRY_VERSION_CONTAINER)
+  DWG_GETALL_OBJECT (AEC_PROP_SET_OVERRIDE_CONTAINER)
+  DWG_GETALL_OBJECT (AEC_REF_DOC)
+  DWG_GETALL_OBJECT (AEC_STAIR_WINDER_TYPE)
+  DWG_GETALL_OBJECT (AEC_VARS)
+  DWG_GETALL_OBJECT (AMDTEDGELIBOBJECT)
+  DWG_GETALL_OBJECT (AMDTEDGELIBRARY)
+  DWG_GETALL_OBJECT (AMDTEDGESTANDARDGB)
+  DWG_GETALL_OBJECT (AMDTEDGESTANDARDGOST)
+  DWG_GETALL_OBJECT (AMDTEDGESTANDARDGOST13715)
+  DWG_GETALL_OBJECT (AMDTEDGESTANDARDJIS)
+  DWG_GETALL_OBJECT (AMDTFCFLIBOBJECT)
+  DWG_GETALL_OBJECT (AMDTFCFLIBRARY)
+  DWG_GETALL_OBJECT (AMDTGROUPOBJECT)
+  DWG_GETALL_OBJECT (AMDTINTERNALREACTOR)
+  DWG_GETALL_OBJECT (AMDTITEMFILTER)
+  DWG_GETALL_OBJECT (AMDTITEMFILTERBALLOONEDONLY)
+  DWG_GETALL_OBJECT (AMDTITEMFILTERCUSTOM)
+  DWG_GETALL_OBJECT (AMDTITEMFILTERPARTS)
+  DWG_GETALL_OBJECT (AMDTITEMFILTERSTDPARTS)
+  DWG_GETALL_OBJECT (AMDTJOINTLIBOBJECT)
+  DWG_GETALL_OBJECT (AMDTJOINTLIBRARY)
+  DWG_GETALL_OBJECT (AMDTNAMEDATTR)
+  DWG_GETALL_OBJECT (AMDTRANGEFLTR)
+  DWG_GETALL_OBJECT (AMDTSHEETFLTR)
+  DWG_GETALL_OBJECT (AMDTSURFPROCESS)
+  DWG_GETALL_OBJECT (AMDTSURFTEXTLIBOBJECT)
+  DWG_GETALL_OBJECT (AMDTSURFTEXTLIBRARY)
+  DWG_GETALL_OBJECT (AMDTVIEWFLTR)
+  DWG_GETALL_OBJECT (AMDTWELDINGLIBOBJECT)
+  DWG_GETALL_OBJECT (AMDTWELDINGLIBRARY)
+  DWG_GETALL_OBJECT (AM_ADCIRCTRLINE)
+  DWG_GETALL_OBJECT (AM_ADLINCTRLINE)
+  DWG_GETALL_OBJECT (AM_BASE_VIEW)
+  DWG_GETALL_OBJECT (AM_BASE_VIEW_ORIENT)
+  DWG_GETALL_OBJECT (AM_CLDFLTS)
+  DWG_GETALL_OBJECT (AM_DWG_VIEWPORT)
+  DWG_GETALL_OBJECT (AM_GREF_AXIS)
+  DWG_GETALL_OBJECT (AM_GREF_PLANE)
+  DWG_GETALL_OBJECT (AM_ORTHO_VIEW)
+  DWG_GETALL_OBJECT (AM_ORTHO_VIEW_ORIENT)
+  DWG_GETALL_OBJECT (AM_VIEWDIMDIAMETER)
+  DWG_GETALL_OBJECT (AM_VIEWDIMLINEAR)
+  DWG_GETALL_OBJECT (AM_VIEW_DISPLAY)
+  DWG_GETALL_OBJECT (AM_VIEW_SELECT_FILTER)
+  DWG_GETALL_OBJECT (AM_VWNOTEADAPTER)
   DWG_GETALL_OBJECT (ANNOTSCALEOBJECTCONTEXTDATA)
-  DWG_GETALL_OBJECT (ASSOC3POINTANGULARDIMACTIONBODY)
-  DWG_GETALL_OBJECT (ASSOCALIGNEDDIMACTIONBODY)
   DWG_GETALL_OBJECT (ASSOCARRAYMODIFYACTIONBODY)
-  DWG_GETALL_OBJECT (ASSOCEDGEACTIONPARAM)
+  DWG_GETALL_OBJECT (ASSOCBALLOONACTIONBODY)
+  DWG_GETALL_OBJECT (ASSOCBENDIDACTIONBODY)
+  DWG_GETALL_OBJECT (ASSOCBENDNODEACTIONBODY)
+  DWG_GETALL_OBJECT (ASSOCBENDTABLEACTIONBODY)
   DWG_GETALL_OBJECT (ASSOCEDGECHAMFERACTIONBODY)
   DWG_GETALL_OBJECT (ASSOCEDGEFILLETACTIONBODY)
+  DWG_GETALL_OBJECT (ASSOCFDMLEADERACTIONBODY)
   DWG_GETALL_OBJECT (ASSOCMLEADERACTIONBODY)
   DWG_GETALL_OBJECT (ASSOCORDINATEDIMACTIONBODY)
-  DWG_GETALL_OBJECT (ASSOCPERSSUBENTMANAGER)
+  DWG_GETALL_OBJECT (ASSOCPARTSLISTACTIONBODY)
+  DWG_GETALL_OBJECT (ASSOCREFTABLEACTIONBODY)
   DWG_GETALL_OBJECT (ASSOCRESTOREENTITYSTATEACTIONBODY)
   DWG_GETALL_OBJECT (ASSOCROTATEDDIMACTIONBODY)
-  DWG_GETALL_OBJECT (ASSOCSWEPTSURFACEACTIONBODY)
+  DWG_GETALL_OBJECT (ASSOCVIEWREPACTIONBODY)
   DWG_GETALL_OBJECT (BLOCKPROPERTIESTABLE)
   DWG_GETALL_OBJECT (BLOCKPROPERTIESTABLEGRIP)
-  DWG_GETALL_OBJECT (BREAKDATA)
-  DWG_GETALL_OBJECT (BREAKPOINTREF)
+  DWG_GETALL_OBJECT (CENTERLINEACTIONBODY)
+  DWG_GETALL_OBJECT (CENTERMARKACTIONBODY)
+  DWG_GETALL_OBJECT (CENTERMARKPATTERNACTIONBODY)
   DWG_GETALL_OBJECT (CONTEXTDATAMANAGER)
   DWG_GETALL_OBJECT (CSACDOCUMENTOPTIONS)
   DWG_GETALL_OBJECT (CURVEPATH)
-  DWG_GETALL_OBJECT (DATATABLE)
-  DWG_GETALL_OBJECT (DMDIMOBJECTCONTEXTDATA)
-  DWG_GETALL_OBJECT (DYNAMICBLOCKPROXYNODE)
-  DWG_GETALL_OBJECT (GEOMAPIMAGE)
-  DWG_GETALL_OBJECT (MLEADEROBJECTCONTEXTDATA)
+  DWG_GETALL_OBJECT (EDGEEXTENSIONACTIONBODY)
+  DWG_GETALL_OBJECT (IM_STATIC_MAN)
+  DWG_GETALL_OBJECT (MAPIAMMODULE)
   DWG_GETALL_OBJECT (MOTIONPATH)
-  DWG_GETALL_OBJECT (MTEXTATTRIBUTEOBJECTCONTEXTDATA)
   DWG_GETALL_OBJECT (NAVISWORKSMODELDEF)
-  DWG_GETALL_OBJECT (ORDDIMOBJECTCONTEXTDATA)
-  DWG_GETALL_OBJECT (PERSUBENTMGR)
   DWG_GETALL_OBJECT (POINTPATH)
   DWG_GETALL_OBJECT (RADIMLGOBJECTCONTEXTDATA)
-  DWG_GETALL_OBJECT (RADIMOBJECTCONTEXTDATA)
+  DWG_GETALL_OBJECT (SMARTCENTERACTIONBODY)
+  DWG_GETALL_OBJECT (SMARTCENTERACTIONBODYBASE)
   DWG_GETALL_OBJECT (SUNSTUDY)
+  DWG_GETALL_OBJECT (SYSTEM_VAR_BASE)
   DWG_GETALL_OBJECT (TVDEVICEPROPERTIES)
+  DWG_GETALL_OBJECT (VIEWREP)
   //DWG_GETALL_OBJECT (ABSHDRAWINGSETTINGS)
   //DWG_GETALL_OBJECT (ACAECUSTOBJ)
   //DWG_GETALL_OBJECT (ACAEEEMGROBJ)
-  //DWG_GETALL_OBJECT (ACAMCOMP)
-  //DWG_GETALL_OBJECT (ACAMCOMPDEF)
-  //DWG_GETALL_OBJECT (ACAMCOMPDEFMGR)
-  //DWG_GETALL_OBJECT (ACAMCONTEXTMODELER)
-  //DWG_GETALL_OBJECT (ACAMGDIMSTD)
-  //DWG_GETALL_OBJECT (ACAMGFILTERDAT)
-  //DWG_GETALL_OBJECT (ACAMGHOLECHARTSTDCSN)
-  //DWG_GETALL_OBJECT (ACAMGHOLECHARTSTDDIN)
-  //DWG_GETALL_OBJECT (ACAMGHOLECHARTSTDISO)
-  //DWG_GETALL_OBJECT (ACAMGLAYSTD)
-  //DWG_GETALL_OBJECT (ACAMGRCOMPDEF)
   //DWG_GETALL_OBJECT (ACAMGRCOMPDEFSET)
-  //DWG_GETALL_OBJECT (ACAMGTITLESTD)
   //DWG_GETALL_OBJECT (ACAMMVDBACKUPOBJECT)
-  //DWG_GETALL_OBJECT (ACAMPROJECT)
-  //DWG_GETALL_OBJECT (ACAMSHAFTCOMPDEF)
-  //DWG_GETALL_OBJECT (ACAMSTDPCOMPDEF)
   //DWG_GETALL_OBJECT (ACAMWBLOCKTEMPENTS)
   //DWG_GETALL_OBJECT (ACARRAYJIGENTITY)
-  //DWG_GETALL_OBJECT (ACCMCONTEXT)
-  //DWG_GETALL_OBJECT (ACDBCIRCARCRES)
-  //DWG_GETALL_OBJECT (ACDBDIMENSIONRES)
   //DWG_GETALL_OBJECT (ACDBENTITYCACHE)
-  //DWG_GETALL_OBJECT (ACDBLINERES)
-  //DWG_GETALL_OBJECT (ACDBSTDPARTRES_ARC)
-  //DWG_GETALL_OBJECT (ACDBSTDPARTRES_LINE)
   //DWG_GETALL_OBJECT (ACDB_HATCHSCALECONTEXTDATA_CLASS)
   //DWG_GETALL_OBJECT (ACDB_HATCHVIEWCONTEXTDATA_CLASS)
   //DWG_GETALL_OBJECT (ACDB_PROXY_ENTITY_DATA)
   //DWG_GETALL_OBJECT (ACDSRECORD)
   //DWG_GETALL_OBJECT (ACDSSCHEMA)
-  //DWG_GETALL_OBJECT (ACGREFACADMASTER)
-  //DWG_GETALL_OBJECT (ACGREFMASTER)
-  //DWG_GETALL_OBJECT (ACIMINTSYSVAR)
-  //DWG_GETALL_OBJECT (ACIMREALSYSVAR)
-  //DWG_GETALL_OBJECT (ACIMSTRSYSVAR)
-  //DWG_GETALL_OBJECT (ACIMSYSVARMAN)
-  //DWG_GETALL_OBJECT (ACMANOOTATIONVIEWSTANDARDANSI)
-  //DWG_GETALL_OBJECT (ACMANOOTATIONVIEWSTANDARDCSN)
-  //DWG_GETALL_OBJECT (ACMANOOTATIONVIEWSTANDARDDIN)
-  //DWG_GETALL_OBJECT (ACMANOOTATIONVIEWSTANDARDISO)
   //DWG_GETALL_OBJECT (ACMAPLEGENDDBOBJECT)
   //DWG_GETALL_OBJECT (ACMAPLEGENDITEMDBOBJECT)
   //DWG_GETALL_OBJECT (ACMAPMAPVIEWPORTDBOBJECT)
   //DWG_GETALL_OBJECT (ACMAPPRINTLAYOUTELEMENTDBOBJECTCONTAINER)
-  //DWG_GETALL_OBJECT (ACMBALLOON)
-  //DWG_GETALL_OBJECT (ACMBOM)
-  //DWG_GETALL_OBJECT (ACMBOMROW)
-  //DWG_GETALL_OBJECT (ACMBOMROWSTRUCT)
-  //DWG_GETALL_OBJECT (ACMBOMSTANDARDANSI)
-  //DWG_GETALL_OBJECT (ACMBOMSTANDARDCSN)
-  //DWG_GETALL_OBJECT (ACMBOMSTANDARDDIN)
-  //DWG_GETALL_OBJECT (ACMBOMSTANDARDISO)
-  //DWG_GETALL_OBJECT (ACMCENTERLINESTANDARDANSI)
-  //DWG_GETALL_OBJECT (ACMCENTERLINESTANDARDCSN)
-  //DWG_GETALL_OBJECT (ACMCENTERLINESTANDARDDIN)
-  //DWG_GETALL_OBJECT (ACMCENTERLINESTANDARDISO)
-  //DWG_GETALL_OBJECT (ACMDATADICTIONARY)
-  //DWG_GETALL_OBJECT (ACMDATAENTRY)
-  //DWG_GETALL_OBJECT (ACMDATAENTRYBLOCK)
-  //DWG_GETALL_OBJECT (ACMDATUMID)
-  //DWG_GETALL_OBJECT (ACMDATUMSTANDARDANSI)
-  //DWG_GETALL_OBJECT (ACMDATUMSTANDARDCSN)
-  //DWG_GETALL_OBJECT (ACMDATUMSTANDARDDIN)
-  //DWG_GETALL_OBJECT (ACMDATUMSTANDARDISO)
-  //DWG_GETALL_OBJECT (ACMDATUMSTANDARDISO2012)
-  //DWG_GETALL_OBJECT (ACMDETAILSTANDARDANSI)
-  //DWG_GETALL_OBJECT (ACMDETAILSTANDARDCSN)
-  //DWG_GETALL_OBJECT (ACMDETAILSTANDARDDIN)
-  //DWG_GETALL_OBJECT (ACMDETAILSTANDARDISO)
-  //DWG_GETALL_OBJECT (ACMDETAILTANDARDCUSTOM)
-  //DWG_GETALL_OBJECT (ACMDIMBREAKPERSREACTOR)
   //DWG_GETALL_OBJECT (ACMEDRAWINGMAN)
   //DWG_GETALL_OBJECT (ACMEVIEW)
   //DWG_GETALL_OBJECT (ACME_DATABASE)
   //DWG_GETALL_OBJECT (ACME_DOCUMENT)
-  //DWG_GETALL_OBJECT (ACMFCFRAME)
-  //DWG_GETALL_OBJECT (ACMFCFSTANDARDANSI)
-  //DWG_GETALL_OBJECT (ACMFCFSTANDARDCSN)
-  //DWG_GETALL_OBJECT (ACMFCFSTANDARDDIN)
-  //DWG_GETALL_OBJECT (ACMFCFSTANDARDISO)
-  //DWG_GETALL_OBJECT (ACMFCFSTANDARDISO2004)
-  //DWG_GETALL_OBJECT (ACMFCFSTANDARDISO2012)
-  //DWG_GETALL_OBJECT (ACMIDSTANDARDANSI)
-  //DWG_GETALL_OBJECT (ACMIDSTANDARDCSN)
-  //DWG_GETALL_OBJECT (ACMIDSTANDARDDIN)
-  //DWG_GETALL_OBJECT (ACMIDSTANDARDISO)
-  //DWG_GETALL_OBJECT (ACMIDSTANDARDISO2004)
-  //DWG_GETALL_OBJECT (ACMIDSTANDARDISO2012)
-  //DWG_GETALL_OBJECT (ACMNOTESTANDARDANSI)
-  //DWG_GETALL_OBJECT (ACMNOTESTANDARDCSN)
-  //DWG_GETALL_OBJECT (ACMNOTESTANDARDDIN)
-  //DWG_GETALL_OBJECT (ACMNOTESTANDARDISO)
-  //DWG_GETALL_OBJECT (ACMPARTLIST)
   //DWG_GETALL_OBJECT (ACMPICKOBJ)
-  //DWG_GETALL_OBJECT (ACMSECTIONSTANDARDANSI)
-  //DWG_GETALL_OBJECT (ACMSECTIONSTANDARDCSN2002)
-  //DWG_GETALL_OBJECT (ACMSECTIONSTANDARDCUSTOM)
-  //DWG_GETALL_OBJECT (ACMSECTIONSTANDARDDIN)
-  //DWG_GETALL_OBJECT (ACMSECTIONSTANDARDISO)
-  //DWG_GETALL_OBJECT (ACMSECTIONSTANDARDISO2001)
-  //DWG_GETALL_OBJECT (ACMSTANDARDANSI)
-  //DWG_GETALL_OBJECT (ACMSTANDARDCSN)
-  //DWG_GETALL_OBJECT (ACMSTANDARDDIN)
-  //DWG_GETALL_OBJECT (ACMSTANDARDISO)
-  //DWG_GETALL_OBJECT (ACMSURFSTANDARDANSI)
-  //DWG_GETALL_OBJECT (ACMSURFSTANDARDCSN)
-  //DWG_GETALL_OBJECT (ACMSURFSTANDARDDIN)
-  //DWG_GETALL_OBJECT (ACMSURFSTANDARDISO)
-  //DWG_GETALL_OBJECT (ACMSURFSTANDARDISO2002)
-  //DWG_GETALL_OBJECT (ACMSURFSYM)
-  //DWG_GETALL_OBJECT (ACMTAPERSTANDARDANSI)
-  //DWG_GETALL_OBJECT (ACMTAPERSTANDARDCSN)
-  //DWG_GETALL_OBJECT (ACMTAPERSTANDARDDIN)
-  //DWG_GETALL_OBJECT (ACMTAPERSTANDARDISO)
-  //DWG_GETALL_OBJECT (ACMTHREADLINESTANDARDANSI)
-  //DWG_GETALL_OBJECT (ACMTHREADLINESTANDARDCSN)
-  //DWG_GETALL_OBJECT (ACMTHREADLINESTANDARDDIN)
-  //DWG_GETALL_OBJECT (ACMTHREADLINESTANDARDISO)
-  //DWG_GETALL_OBJECT (ACMWELDSTANDARDANSI)
-  //DWG_GETALL_OBJECT (ACMWELDSTANDARDCSN)
-  //DWG_GETALL_OBJECT (ACMWELDSTANDARDDIN)
-  //DWG_GETALL_OBJECT (ACMWELDSTANDARDISO)
-  //DWG_GETALL_OBJECT (ACMWELDSYM)
-  //DWG_GETALL_OBJECT (ACRFATTGENMGR)
-  //DWG_GETALL_OBJECT (ACRFINSADJ)
-  //DWG_GETALL_OBJECT (ACRFINSADJUSTERMGR)
-  //DWG_GETALL_OBJECT (ACRFMCADAPIATTHOLDER)
-  //DWG_GETALL_OBJECT (ACRFOBJATTMGR)
-  //DWG_GETALL_OBJECT (ACSH_SUBENT_MATERIAL_CLASS)
-  //DWG_GETALL_OBJECT (AC_AM_2D_XREF_MGR)
-  //DWG_GETALL_OBJECT (AC_AM_BASIC_VIEW)
-  //DWG_GETALL_OBJECT (AC_AM_BASIC_VIEW_DEF)
-  //DWG_GETALL_OBJECT (AC_AM_COMPLEX_HIDE_SITUATION)
-  //DWG_GETALL_OBJECT (AC_AM_COMP_VIEW_DEF)
-  //DWG_GETALL_OBJECT (AC_AM_COMP_VIEW_INST)
   //DWG_GETALL_OBJECT (AC_AM_DIRTY_NODES)
-  //DWG_GETALL_OBJECT (AC_AM_HIDE_SITUATION)
-  //DWG_GETALL_OBJECT (AC_AM_MAPPER_CACHE)
-  //DWG_GETALL_OBJECT (AC_AM_MASTER_VIEW_DEF)
-  //DWG_GETALL_OBJECT (AC_AM_MVD_DEP_MGR)
-  //DWG_GETALL_OBJECT (AC_AM_OVERRIDE_FILTER)
-  //DWG_GETALL_OBJECT (AC_AM_PROPS_OVERRIDE)
-  //DWG_GETALL_OBJECT (AC_AM_SHAFT_HIDE_SITUATION)
-  //DWG_GETALL_OBJECT (AC_AM_STDP_VIEW_DEF)
   //DWG_GETALL_OBJECT (AC_AM_TRANSFORM_GHOST)
   //DWG_GETALL_OBJECT (ADAPPL)
-  //DWG_GETALL_OBJECT (AECC_ALIGNMENT_DESIGN_CHECK_SET)
-  //DWG_GETALL_OBJECT (AECC_ALIGNMENT_LABEL_SET)
-  //DWG_GETALL_OBJECT (AECC_ALIGNMENT_LABEL_SET_EXT)
-  //DWG_GETALL_OBJECT (AECC_ALIGNMENT_PARCEL_NODE)
-  //DWG_GETALL_OBJECT (AECC_ALIGNMENT_STYLE)
-  //DWG_GETALL_OBJECT (AECC_APPURTENANCE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_ASSEMBLY_STYLE)
-  //DWG_GETALL_OBJECT (AECC_BUILDING_SITE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_CANT_DIAGRAM_VIEW_STYLE)
-  //DWG_GETALL_OBJECT (AECC_CATCHMENT_STYLE)
-  //DWG_GETALL_OBJECT (AECC_CLASS_NODE)
-  //DWG_GETALL_OBJECT (AECC_CONTOURVIEW)
-  //DWG_GETALL_OBJECT (AECC_CORRIDOR_STYLE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_CANT_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_CSV)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_CURVE_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_DESIGNSPEED_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_GEOMPT_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_INDEXED_PI_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_MINOR_STATION_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_PI_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_SPIRAL_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_STAEQU_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_STATION_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_STATION_OFFSET_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_SUPERELEVATION_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_TABLE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_TANGENT_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ALIGNMENT_VERTICAL_GEOMPT_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_APPURTENANCE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_APPURTENANCE_CSV)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_APPURTENANCE_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_APPURTENANCE_PROFILE_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_ASSEMBLY)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE_PROFILE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE_SECTION)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_AUTO_FEATURE_LINE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_AUTO_FEATURE_LINE_CSV)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_AUTO_FEATURE_LINE_PROFILE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_AUTO_FEATURE_LINE_SECTION)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_BUILDINGSITE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_BUILDINGUTIL_CONNECTOR)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_CANT_DIAGRAM_VIEW)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_CATCHMENT_AREA)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_CATCHMENT_AREA_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_CORRIDOR)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_CROSSING_PIPE_PROFILE_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_CROSSING_PRESSURE_PIPE_PROFILE_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_CSVSTATIONSLIDER)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_FACE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_FEATURE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_FEATURE_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_FEATURE_LINE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_FEATURE_LINE_CSV)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_FEATURE_LINE_PROFILE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_FEATURE_LINE_SECTION)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_FITTING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_FITTING_CSV)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_FITTING_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_FITTING_PROFILE_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_FLOW_SEGMENT_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_GENERAL_SEGMENT_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_GRADING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_GRAPH)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_GRAPHPROFILE_NETWORKPART)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_GRAPHPROFILE_PRESSUREPART)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_GRID_SURFACE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_GRID_SURFACE_CSV)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_HORGEOMETRY_BAND_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_HYDRO_REGION)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_INTERFERENCE_CHECK)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_INTERFERENCE_PART)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_INTERFERENCE_PART_SECTION)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_INTERSECTION)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_INTERSECTION_LOCATION_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_LEGEND_TABLE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_LINE_BETWEEN_POINTS_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_LOTLINE_CSV)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_MASSHAULLINE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_MASS_HAUL_VIEW)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_MATCHLINE_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_MATCH_LINE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_MATERIAL_SECTION)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_NETWORK)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_NOTE_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_OFFSET_ELEV_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PARCEL_BOUNDARY)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PARCEL_FACE_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PARCEL_SEGMENT)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PARCEL_SEGMENT_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PARCEL_SEGMENT_TABLE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PARCEL_TABLE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PIPE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PIPENETWORK_BAND_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PIPE_CSV)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PIPE_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PIPE_PROFILE_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PIPE_SECTION_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PIPE_TABLE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_POINT_ENT)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_POINT_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_POINT_TABLE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PRESSUREPIPENETWORK)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PRESSURE_PART_TABLE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PRESSURE_PIPE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PRESSURE_PIPE_CSV)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PRESSURE_PIPE_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PRESSURE_PIPE_PROFILE_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PRESSURE_PIPE_SECTION_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PROFILE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PROFILEDATA_BAND_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PROFILE_PROJECTION)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PROFILE_PROJECTION_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PROFILE_VIEW)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_PROFILE_VIEW_DEPTH_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_QUANTITY_TAKEOFF_AGGREGATE_EARTHWORK_TABLE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_RIGHT_OF_WAY)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SAMPLELINE_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SAMPLE_LINE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SAMPLE_LINE_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTIONALDATA_BAND_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTIONDATA_BAND_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTIONSEGMENT_BAND_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_CORRIDOR)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_CORRIDOR_POINT_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_GRADEBREAK_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_MINOR_OFFSET_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_OFFSET_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_PIPENETWORK)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_PRESSUREPIPENETWORK)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_PROJECTION)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_PROJECTION_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_SEGMENT_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_VIEW)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_VIEW_DEPTH_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SECTION_VIEW_QUANTITY_TAKEOFF_TABLE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SHEET)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SPANNING_PIPE_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SPANNING_PIPE_PROFILE_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_STATION_ELEV_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_STRUCTURE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_STRUCTURE_CSV)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_STRUCTURE_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_STRUCTURE_PROFILE_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_STRUCTURE_SECTION_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SUBASSEMBLY)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SUPERELEVATION_BAND_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SUPERELEVATION_DIAGRAM_VIEW)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SURFACE_CONTOUR_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SURFACE_ELEVATION_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SURFACE_SLOPE_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SURVEY_FIGURE_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SVFIGURE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SVFIGURE_CSV)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SVFIGURE_PROFILE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SVFIGURE_SECTION)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SVFIGURE_SEGMENT_LABEL)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_SVNETWORK)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_TANGENT_INTERSECTION_TABLE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_TIN_SURFACE)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_TIN_SURFACE_CSV)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_VALIGNMENT_CRESTCURVE_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_VALIGNMENT_CSV)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_VALIGNMENT_HAGEOMPT_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_VALIGNMENT_LINE_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_VALIGNMENT_MINOR_STATION_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_VALIGNMENT_PVI_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_VALIGNMENT_SAGCURVE_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_VALIGNMENT_STATION_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_VERTICALGEOMETRY_BAND_LABEL_GROUP)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_VIEWFRAME_LABELING)
-  //DWG_GETALL_OBJECT (AECC_DISP_REP_VIEW_FRAME)
-  //DWG_GETALL_OBJECT (AECC_FEATURELINE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_FEATURE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_FITTING_STYLE)
-  //DWG_GETALL_OBJECT (AECC_FORMAT_MANAGER_OBJECT)
-  //DWG_GETALL_OBJECT (AECC_GRADEVIEW)
-  //DWG_GETALL_OBJECT (AECC_GRADING_CRITERIA)
-  //DWG_GETALL_OBJECT (AECC_GRADING_CRITERIA_SET)
-  //DWG_GETALL_OBJECT (AECC_GRADING_GROUP)
-  //DWG_GETALL_OBJECT (AECC_GRADING_STYLE)
-  //DWG_GETALL_OBJECT (AECC_IMPORT_STORM_SEWER_DEFAULTS)
-  //DWG_GETALL_OBJECT (AECC_INTERFERENCE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_INTERSECTION_STYLE)
-  //DWG_GETALL_OBJECT (AECC_LABEL_COLLECTOR_STYLE)
-  //DWG_GETALL_OBJECT (AECC_LABEL_NODE)
-  //DWG_GETALL_OBJECT (AECC_LABEL_RADIAL_LINE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_LABEL_TEXT_ITERATOR_CURVE_OR_SPIRAL_STYLE)
-  //DWG_GETALL_OBJECT (AECC_LABEL_TEXT_ITERATOR_STYLE)
-  //DWG_GETALL_OBJECT (AECC_LABEL_TEXT_STYLE)
-  //DWG_GETALL_OBJECT (AECC_LABEL_VECTOR_ARROW_STYLE)
-  //DWG_GETALL_OBJECT (AECC_LEGEND_TABLE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_MASS_HAUL_LINE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_MASS_HAUL_VIEW_STYLE)
-  //DWG_GETALL_OBJECT (AECC_MATCHLINE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_MATERIAL_STYLE)
-  //DWG_GETALL_OBJECT (AECC_NETWORK_PART_CATALOG_DEF_NODE)
-  //DWG_GETALL_OBJECT (AECC_NETWORK_PART_FAMILY_ITEM)
-  //DWG_GETALL_OBJECT (AECC_NETWORK_PART_LIST)
-  //DWG_GETALL_OBJECT (AECC_NETWORK_RULE)
-  //DWG_GETALL_OBJECT (AECC_PARCEL_NODE)
-  //DWG_GETALL_OBJECT (AECC_PARCEL_STYLE)
-  //DWG_GETALL_OBJECT (AECC_PART_SIZE_FILTER)
-  //DWG_GETALL_OBJECT (AECC_PIPE_RULES)
-  //DWG_GETALL_OBJECT (AECC_PIPE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_PIPE_STYLE_EXTENSION)
-  //DWG_GETALL_OBJECT (AECC_POINTCLOUD_STYLE)
-  //DWG_GETALL_OBJECT (AECC_POINTVIEW)
-  //DWG_GETALL_OBJECT (AECC_POINT_STYLE)
-  //DWG_GETALL_OBJECT (AECC_PRESSURE_PART_LIST)
-  //DWG_GETALL_OBJECT (AECC_PRESSURE_PIPE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_PROFILESECTIONENTITY_STYLE)
-  //DWG_GETALL_OBJECT (AECC_PROFILE_DESIGN_CHECK_SET)
-  //DWG_GETALL_OBJECT (AECC_PROFILE_LABEL_SET)
-  //DWG_GETALL_OBJECT (AECC_PROFILE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_BAND_STYLE_SET)
-  //DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_DATA_BAND_STYLE)
-  //DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_HORIZONTAL_GEOMETRY_BAND_STYLE)
-  //DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_PIPE_NETWORK_BAND_STYLE)
-  //DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_SECTIONAL_DATA_BAND_STYLE)
-  //DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_STYLE)
-  //DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_SUPERELEVATION_DIAGRAM_BAND_STYLE)
-  //DWG_GETALL_OBJECT (AECC_PROFILE_VIEW_VERTICAL_GEOMETRY_BAND_STYLE)
-  //DWG_GETALL_OBJECT (AECC_QUANTITY_TAKEOFF_CRITERIA)
-  //DWG_GETALL_OBJECT (AECC_ROADWAYLINK_STYLE)
-  //DWG_GETALL_OBJECT (AECC_ROADWAYMARKER_STYLE)
-  //DWG_GETALL_OBJECT (AECC_ROADWAYSHAPE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_ROADWAY_STYLE_SET)
-  //DWG_GETALL_OBJECT (AECC_ROOT_SETTINGS_NODE)
-  //DWG_GETALL_OBJECT (AECC_SAMPLE_LINE_GROUP_STYLE)
-  //DWG_GETALL_OBJECT (AECC_SAMPLE_LINE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_SECTION_LABEL_SET)
-  //DWG_GETALL_OBJECT (AECC_SECTION_STYLE)
-  //DWG_GETALL_OBJECT (AECC_SECTION_VIEW_BAND_STYLE_SET)
-  //DWG_GETALL_OBJECT (AECC_SECTION_VIEW_DATA_BAND_STYLE)
-  //DWG_GETALL_OBJECT (AECC_SECTION_VIEW_ROAD_SURFACE_BAND_STYLE)
-  //DWG_GETALL_OBJECT (AECC_SECTION_VIEW_STYLE)
-  //DWG_GETALL_OBJECT (AECC_SETTINGS_NODE)
-  //DWG_GETALL_OBJECT (AECC_SHEET_STYLE)
-  //DWG_GETALL_OBJECT (AECC_SLOPE_PATTERN_STYLE)
-  //DWG_GETALL_OBJECT (AECC_STATION_FORMAT_STYLE)
-  //DWG_GETALL_OBJECT (AECC_STRUCTURE_RULES)
-  //DWG_GETALL_OBJECT (AECC_STUCTURE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_SUPERELEVATION_DIAGRAM_VIEW_STYLE)
-  //DWG_GETALL_OBJECT (AECC_SURFACE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_SVFIGURE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_SVNETWORK_STYLE)
-  //DWG_GETALL_OBJECT (AECC_TABLE_STYLE)
-  //DWG_GETALL_OBJECT (AECC_TAG_MANAGER)
-  //DWG_GETALL_OBJECT (AECC_TREE_NODE)
-  //DWG_GETALL_OBJECT (AECC_USER_DEFINED_ATTRIBUTE_CLASSIFICATION)
-  //DWG_GETALL_OBJECT (AECC_VALIGNMENT_STYLE_EXTENSION)
-  //DWG_GETALL_OBJECT (AECC_VIEW_FRAME_STYLE)
-  //DWG_GETALL_OBJECT (AECS_DISP_PROPS_MEMBER)
-  //DWG_GETALL_OBJECT (AECS_DISP_PROPS_MEMBER_LOGICAL)
-  //DWG_GETALL_OBJECT (AECS_DISP_PROPS_MEMBER_PLAN)
-  //DWG_GETALL_OBJECT (AECS_DISP_PROPS_MEMBER_PLAN_SKETCH)
-  //DWG_GETALL_OBJECT (AECS_DISP_PROPS_MEMBER_PROJECTED)
-  //DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_ELEVATION_DESIGN)
-  //DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_ELEVATION_DETAIL)
-  //DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_LOGICAL)
-  //DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_MODEL_DESIGN)
-  //DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_MODEL_DETAIL)
-  //DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_PLAN_DESIGN)
-  //DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_PLAN_DETAIL)
-  //DWG_GETALL_OBJECT (AECS_DISP_REP_MEMBER_PLAN_SKETCH)
-  //DWG_GETALL_OBJECT (AECS_MEMBER_NODE_SHAPE)
-  //DWG_GETALL_OBJECT (AECS_MEMBER_STYLE)
-  //DWG_GETALL_OBJECT (AEC_2DSECTION_STYLE)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPBDGELEVLINEPLAN100)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPBDGELEVLINEPLAN50)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPBDGSECTIONLINEPLAN100)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPBDGSECTIONLINEPLAN50)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPCEILINGGRIDPLAN100)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPCEILINGGRIDPLAN50)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPCOLUMNGRIDPLAN100)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPCOLUMNGRIDPLAN50)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPCURTAINWALLLAYOUTPLAN100)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPCURTAINWALLLAYOUTPLAN50)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPCURTAINWALLUNITPLAN100)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPCURTAINWALLUNITPLAN50)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPMVBLOCKREFPLAN100)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPMVBLOCKREFPLAN50)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPROOFPLAN100)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPROOFPLAN50)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPROOFSLABPLAN100)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPROOFSLABPLAN50)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPSLABPLAN100)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPSLABPLAN50)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPSPACEPLAN100)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPSPACEPLAN50)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPWALLPLAN100)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPWALLPLAN50)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPWINDOWASSEMBLYPLAN100)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPWINDOWASSEMBLYPLAN50)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPZONE100)
-  //DWG_GETALL_OBJECT (AEC_AECDBDISPREPZONE50)
-  //DWG_GETALL_OBJECT (AEC_AECDBZONEDEF)
-  //DWG_GETALL_OBJECT (AEC_AECDBZONESTYLE)
-  //DWG_GETALL_OBJECT (AEC_ANCHOR_OPENINGBASE_TO_WALL)
-  //DWG_GETALL_OBJECT (AEC_CLASSIFICATION_DEF)
-  //DWG_GETALL_OBJECT (AEC_CLASSIFICATION_SYSTEM_DEF)
-  //DWG_GETALL_OBJECT (AEC_CLEANUP_GROUP_DEF)
-  //DWG_GETALL_OBJECT (AEC_CURTAIN_WALL_LAYOUT_STYLE)
-  //DWG_GETALL_OBJECT (AEC_CURTAIN_WALL_UNIT_STYLE)
-  //DWG_GETALL_OBJECT (AEC_CVSECTIONVIEW)
-  //DWG_GETALL_OBJECT (AEC_DB_DISP_REP_DIM_GROUP_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DB_DISP_REP_DIM_GROUP_PLAN100)
-  //DWG_GETALL_OBJECT (AEC_DB_DISP_REP_DIM_GROUP_PLAN50)
-  //DWG_GETALL_OBJECT (AEC_DIM_STYLE)
-  //DWG_GETALL_OBJECT (AEC_DISPLAYTHEME_STYLE)
-  //DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPMASSELEMPLAN100)
-  //DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPMASSELEMPLAN50)
-  //DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPMASSGROUPPLAN100)
-  //DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPMASSGROUPPLAN50)
-  //DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGPLAN100)
-  //DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGPLAN50)
-  //DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGPLANREFLECTED)
-  //DWG_GETALL_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGSILLPLAN)
-  //DWG_GETALL_OBJECT (AEC_DISPROPSMASSELEMPLANCOMMON)
-  //DWG_GETALL_OBJECT (AEC_DISPROPSMASSGROUPPLANCOMMON)
-  //DWG_GETALL_OBJECT (AEC_DISPROPSOPENINGPLANCOMMON)
-  //DWG_GETALL_OBJECT (AEC_DISPROPSOPENINGPLANCOMMONHATCHED)
-  //DWG_GETALL_OBJECT (AEC_DISPROPSOPENINGSILLPLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_2D_SECTION)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_CLIP_VOLUME)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_CLIP_VOLUME_RESULT)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_DIM)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_DISPLAYTHEME)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_DOOR)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_DOOR_NOMINAL)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_DOOR_PLAN_100)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_DOOR_PLAN_50)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_DOOR_THRESHOLD_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_DOOR_THRESHOLD_SYMBOL_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_EDITINPLACEPROFILE_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_ENT)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_ENT_REF)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_GRID_ASSEMBLY_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_GRID_ASSEMBLY_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_LAYOUT_CURVE)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_LAYOUT_GRID2D)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_LAYOUT_GRID3D)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_MASKBLOCK)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_MASS_ELEM_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_MASS_GROUP)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_MATERIAL)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_OPENING)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_POLYGON_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_POLYGON_TRUECOLOUR)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_RAILING_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_RAILING_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_ROOF)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_ROOFSLAB)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_ROOFSLAB_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_SCHEDULE_TABLE)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_SLAB)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_SLAB_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_SLICE)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_SPACE_DECOMPOSED)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_SPACE_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_SPACE_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_STAIR_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_STAIR_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_STAIR_PLAN_OVERLAPPING)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_WALL_GRAPH)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_WALL_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_WALL_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_WALL_SCHEM)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_WINDOW)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_WINDOW_ASSEMBLY_SILL_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_WINDOW_NOMINAL)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_WINDOW_PLAN_100)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_WINDOW_PLAN_50)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_WINDOW_SILL_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_PROPS_ZONE)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_2D_SECTION)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_ANCHOR)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_ANCHOR_BUB_TO_GRID)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_ANCHOR_BUB_TO_GRID_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_ANCHOR_BUB_TO_GRID_RCP)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_ANCHOR_ENT_TO_NODE)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_ANCHOR_EXT_TAG_TO_ENT)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_ANCHOR_TAG_TO_ENT)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_BDG_ELEVLINE_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_BDG_ELEVLINE_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_BDG_ELEVLINE_RCP)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_BDG_SECTIONLINE_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_BDG_SECTIONLINE_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_BDG_SECTIONLINE_RCP)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_BDG_SECTION_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_BDG_SECTION_SUBDIV)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_CEILING_GRID)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_CEILING_GRID_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_CEILING_GRID_RCP)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_CLIP_VOLUME_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_CLIP_VOLUME_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_CLIP_VOLUME_RESULT)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_CLIP_VOLUME_RESULT_SUBDIV)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_COLUMN_GRID)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_COLUMN_GRID_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_COLUMN_GRID_RCP)
+  //DWG_GETALL_OBJECT (AECIDBCOLOR)
+  //DWG_GETALL_OBJECT (AECIDBCOLORMAP)
+  //DWG_GETALL_OBJECT (AECIDBEMBEDDEDIMAGEDATA)
+  //DWG_GETALL_OBJECT (AECIDBEMBEDDEDRASTERIMAGE)
+  //DWG_GETALL_OBJECT (AECIDBEMBEDDEDRASTERIMAGEDEF)
+  //DWG_GETALL_OBJECT (AECIDBRASTERIMAGEDEF)
   //DWG_GETALL_OBJECT (AEC_DISP_REP_COL_BLOCK)
   //DWG_GETALL_OBJECT (AEC_DISP_REP_COL_CIRCARC2D)
   //DWG_GETALL_OBJECT (AEC_DISP_REP_COL_CONCOINCIDENT)
@@ -2278,155 +3791,19 @@ DWG_GETALL_OBJECT (ASSOCARRAYRECTANGULARPARAMETERS)
   //DWG_GETALL_OBJECT (AEC_DISP_REP_COL_PROFILE)
   //DWG_GETALL_OBJECT (AEC_DISP_REP_COL_WORKPLANE)
   //DWG_GETALL_OBJECT (AEC_DISP_REP_COL_WORKPLANE_REF)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_CONFIG)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_CURTAIN_WALL_LAYOUT_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_CURTAIN_WALL_LAYOUT_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_CURTAIN_WALL_UNIT_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_CURTAIN_WALL_UNIT_PLAN)
   //DWG_GETALL_OBJECT (AEC_DISP_REP_DCM_DIMRADIUS)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_DISPLAYTHEME)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_ELEV)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_NOMINAL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_PLAN_50)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_PLAN_HEKTO)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_RCP)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_THRESHOLD_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_DOOR_THRESHOLD_SYMBOL_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_EDITINPLACEPROFILE)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_ENT_REF)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_LAYOUT_CURVE)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_LAYOUT_GRID2D)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_LAYOUT_GRID3D)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_MASKBLOCK_REF)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_MASKBLOCK_REF_RCP)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_MASS_ELEM_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_MASS_ELEM_RCP)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_MASS_ELEM_SCHEM)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_MASS_GROUP_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_MASS_GROUP_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_MASS_GROUP_RCP)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_MATERIAL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_MVBLOCK_REF)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_MVBLOCK_REF_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_MVBLOCK_REF_RCP)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_OPENING)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_OPENING_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_POLYGON_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_POLYGON_TRUECOLOUR)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_RAILING_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_RAILING_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_RAILING_PLAN_100)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_RAILING_PLAN_50)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_ROOFSLAB_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_ROOFSLAB_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_ROOF_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_ROOF_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_ROOF_RCP)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_SCHEDULE_TABLE)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_SET)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_SLAB_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_SLAB_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_SLICE)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_SPACE_DECOMPOSED)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_SPACE_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_SPACE_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_SPACE_RCP)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_SPACE_VOLUME)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_STAIR_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_STAIR_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_STAIR_PLAN_100)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_STAIR_PLAN_50)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_STAIR_PLAN_OVERLAPPING)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_STAIR_RCP)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_WALL_GRAPH)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_WALL_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_WALL_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_WALL_RCP)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_WALL_SCHEM)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOWASSEMBLY_SILL_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_ASSEMBLY_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_ASSEMBLY_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_ELEV)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_MODEL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_NOMINAL)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_PLAN_100)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_PLAN_50)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_RCP)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_WINDOW_SILL_PLAN)
-  //DWG_GETALL_OBJECT (AEC_DISP_REP_ZONE)
-  //DWG_GETALL_OBJECT (AEC_DISP_ROPS_RAILING_PLAN_100)
-  //DWG_GETALL_OBJECT (AEC_DISP_ROPS_RAILING_PLAN_50)
-  //DWG_GETALL_OBJECT (AEC_DISP_ROPS_STAIR_PLAN_100)
-  //DWG_GETALL_OBJECT (AEC_DISP_ROPS_STAIR_PLAN_50)
-  //DWG_GETALL_OBJECT (AEC_DOOR_STYLE)
-  //DWG_GETALL_OBJECT (AEC_ENDCAP_STYLE)
-  //DWG_GETALL_OBJECT (AEC_FRAME_DEF)
-  //DWG_GETALL_OBJECT (AEC_LAYERKEY_STYLE)
-  //DWG_GETALL_OBJECT (AEC_LIST_DEF)
-  //DWG_GETALL_OBJECT (AEC_MASKBLOCK_DEF)
-  //DWG_GETALL_OBJECT (AEC_MASS_ELEM_STYLE)
-  //DWG_GETALL_OBJECT (AEC_MATERIAL_DEF)
-  //DWG_GETALL_OBJECT (AEC_MVBLOCK_DEF)
-  //DWG_GETALL_OBJECT (AEC_MVBLOCK_REF)
   //DWG_GETALL_OBJECT (AEC_NOTIFICATION_TRACKER)
-  //DWG_GETALL_OBJECT (AEC_POLYGON)
-  //DWG_GETALL_OBJECT (AEC_POLYGON_STYLE)
-  //DWG_GETALL_OBJECT (AEC_PROPERTY_SET_DEF)
-  //DWG_GETALL_OBJECT (AEC_RAILING_STYLE)
   //DWG_GETALL_OBJECT (AEC_REFEDIT_STATUS_TRACKER)
-  //DWG_GETALL_OBJECT (AEC_ROOFSLABEDGE_STYLE)
-  //DWG_GETALL_OBJECT (AEC_ROOFSLAB_STYLE)
-  //DWG_GETALL_OBJECT (AEC_SCHEDULE_DATA_FORMAT)
-  //DWG_GETALL_OBJECT (AEC_SLABEDGE_STYLE)
-  //DWG_GETALL_OBJECT (AEC_SLAB_STYLE)
-  //DWG_GETALL_OBJECT (AEC_SPACE_STYLES)
-  //DWG_GETALL_OBJECT (AEC_STAIR_STYLE)
-  //DWG_GETALL_OBJECT (AEC_STAIR_WINDER_STYLE)
-  //DWG_GETALL_OBJECT (AEC_STAIR_WINDER_TYPE_BALANCED)
-  //DWG_GETALL_OBJECT (AEC_STAIR_WINDER_TYPE_MANUAL)
-  //DWG_GETALL_OBJECT (AEC_STAIR_WINDER_TYPE_SINGLE_POINT)
   //DWG_GETALL_OBJECT (AEC_VARS_AECBBLDSRV)
-  //DWG_GETALL_OBJECT (AEC_VARS_ARCHBASE)
-  //DWG_GETALL_OBJECT (AEC_VARS_DWG_SETUP)
-  //DWG_GETALL_OBJECT (AEC_VARS_MUNICH)
-  //DWG_GETALL_OBJECT (AEC_VARS_STRUCTUREBASE)
-  //DWG_GETALL_OBJECT (AEC_WALLMOD_STYLE)
-  //DWG_GETALL_OBJECT (AEC_WALL_STYLE)
-  //DWG_GETALL_OBJECT (AEC_WINDOW_ASSEMBLY_STYLE)
-  //DWG_GETALL_OBJECT (AEC_WINDOW_STYLE)
   //DWG_GETALL_OBJECT (ALIGNMENTGRIPENTITY)
-  //DWG_GETALL_OBJECT (AMCONTEXTMGR)
   //DWG_GETALL_OBJECT (AMDTADMENUSTATE)
   //DWG_GETALL_OBJECT (AMDTAMMENUSTATE)
   //DWG_GETALL_OBJECT (AMDTBROWSERDBTAB)
   //DWG_GETALL_OBJECT (AMDTDMMENUSTATE)
-  //DWG_GETALL_OBJECT (AMDTEDGESTANDARDDIN)
-  //DWG_GETALL_OBJECT (AMDTEDGESTANDARDDIN13715)
-  //DWG_GETALL_OBJECT (AMDTEDGESTANDARDISO)
-  //DWG_GETALL_OBJECT (AMDTEDGESTANDARDISO13715)
-  //DWG_GETALL_OBJECT (AMDTFORMULAUPDATEDISPATCHER)
-  //DWG_GETALL_OBJECT (AMDTINTERNALREACTOR)
   //DWG_GETALL_OBJECT (AMDTMCOMMENUSTATE)
   //DWG_GETALL_OBJECT (AMDTMENUSTATEMGR)
-  //DWG_GETALL_OBJECT (AMDTNOTE)
-  //DWG_GETALL_OBJECT (AMDTNOTETEMPLATEDB)
-  //DWG_GETALL_OBJECT (AMDTSECTIONSYM)
-  //DWG_GETALL_OBJECT (AMDTSECTIONSYMLABEL)
-  //DWG_GETALL_OBJECT (AMDTSYSATTR)
-  //DWG_GETALL_OBJECT (AMGOBJPROPCFG)
-  //DWG_GETALL_OBJECT (AMGSETTINGSOBJ)
-  //DWG_GETALL_OBJECT (AMIMASTER)
-  //DWG_GETALL_OBJECT (AM_DRAWING_MGR)
-  //DWG_GETALL_OBJECT (AM_DWGMGR_NAME)
-  //DWG_GETALL_OBJECT (AM_DWG_DOCUMENT)
-  //DWG_GETALL_OBJECT (AM_DWG_SHEET)
-  //DWG_GETALL_OBJECT (AM_VIEWDIMPARMAP)
   //DWG_GETALL_OBJECT (BINRECORD)
   //DWG_GETALL_OBJECT (CAMSCATALOGAPPOBJECT)
-  //DWG_GETALL_OBJECT (CAMSSTRUCTBTNSTATE)
   //DWG_GETALL_OBJECT (CATALOGSTATE)
   //DWG_GETALL_OBJECT (CBROWSERAPPOBJECT)
   //DWG_GETALL_OBJECT (DEPMGR)
@@ -2455,14 +3832,12 @@ DWG_GETALL_OBJECT (ASSOCARRAYRECTANGULARPARAMETERS)
   //DWG_GETALL_OBJECT (IRD_OBJ_RECORD)
   //DWG_GETALL_OBJECT (MAPFSMRVOBJECT)
   //DWG_GETALL_OBJECT (MAPGWSUNDOOBJECT)
-  //DWG_GETALL_OBJECT (MAPIAMMOUDLE)
   //DWG_GETALL_OBJECT (MAPMETADATAOBJECT)
   //DWG_GETALL_OBJECT (MAPRESOURCEMANAGEROBJECT)
   //DWG_GETALL_OBJECT (MOVEACTIONENTITY)
   //DWG_GETALL_OBJECT (McDbContainer2)
   //DWG_GETALL_OBJECT (McDbMarker)
   //DWG_GETALL_OBJECT (NAMEDAPPL)
-  //DWG_GETALL_OBJECT (NEWSTDPARTPARLIST)
   //DWG_GETALL_OBJECT (NPOCOLLECTION)
   //DWG_GETALL_OBJECT (OBJCLONER)
   //DWG_GETALL_OBJECT (PARAMMGR)
@@ -2470,7 +3845,6 @@ DWG_GETALL_OBJECT (ASSOCARRAYRECTANGULARPARAMETERS)
   //DWG_GETALL_OBJECT (PILLAR)
   //DWG_GETALL_OBJECT (ROTATEACTIONENTITY)
   //DWG_GETALL_OBJECT (SCALEACTIONENTITY)
-  //DWG_GETALL_OBJECT (STDPART2D)
   //DWG_GETALL_OBJECT (STRETCHACTIONENTITY)
   //DWG_GETALL_OBJECT (TCH_ARROW)
   //DWG_GETALL_OBJECT (TCH_AXIS_LABEL)
@@ -2522,6 +3896,7 @@ CAST_DWG_OBJECT_TO_ENTITY (DIMENSION_DIAMETER)
 CAST_DWG_OBJECT_TO_ENTITY (DIMENSION_LINEAR)
 CAST_DWG_OBJECT_TO_ENTITY (DIMENSION_ORDINATE)
 CAST_DWG_OBJECT_TO_ENTITY (DIMENSION_RADIUS)
+CAST_DWG_OBJECT_TO_ENTITY (DRAWINGVIEW)
 CAST_DWG_OBJECT_TO_ENTITY (ELLIPSE)
 CAST_DWG_OBJECT_TO_ENTITY (ENDBLK)
 CAST_DWG_OBJECT_TO_ENTITY (INSERT)
@@ -2556,6 +3931,7 @@ CAST_DWG_OBJECT_TO_ENTITY (VERTEX_PFACE_FACE)
 CAST_DWG_OBJECT_TO_ENTITY (VIEWPORT)
 CAST_DWG_OBJECT_TO_ENTITY (XLINE)
 /* untyped > 500 */
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACIDBLOCKREFERENCE)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ARC_DIMENSION)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (CAMERA)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (DGNUNDERLAY)
@@ -2572,36 +3948,303 @@ CAST_DWG_OBJECT_TO_ENTITY_BYNAME (OLE2FRAME)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (PDFUNDERLAY)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (REPEAT)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (SECTIONOBJECT)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (TABLE)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (WIPEOUT)
 /* unstable */
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACIDCOMPLEXENTITY)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACIDVIEWARC)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACIDVIEWCIRCLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACIDVIEWELLIPSE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACIDVIEWLINE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACIDVIEWSPLINE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACMBALLOON)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACMPARTLIST)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACMSURFSYM)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_DOOR)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_POLYGON)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_WALL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_WINDOW)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ARCALIGNEDTEXT)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (EXTRUDEDSURFACE)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (HELIX)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (LARGE_RADIAL_DIMENSION)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (LAYOUTPRINTCONFIG)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (LOFTEDSURFACE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (NURBSURFACE)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (PLANESURFACE)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (POINTCLOUD)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (POINTCLOUDEX)
-CAST_DWG_OBJECT_TO_ENTITY_BYNAME (TABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (REVOLVEDSURFACE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (STDPART2D)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (SURFACE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (SWEPTSURFACE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (VIEWREPBLOCKREFERENCE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (VIEWREPIMAGE)
 #  ifdef DEBUG_CLASSES
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACAMCOMPENT)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACAMCOMPENTCLONE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACAMGHOLECHARTCOMPLETETABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACAMGHOLECHARTORIGIN)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACAMGHOLECHARTOVERVIEWTABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACAMGHOLECHARTPOINT)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACDMVIEWGEOM)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACDMVWEDARC)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACDMVWEDCIRC)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACDMVWEDELLIPSE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACDMVWEDLINE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACDMVWEDSPLINE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACMDATUMID)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACMDATUMTARGET)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACMFCFRAME)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACMFEATID)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACMJOINT)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACMPARTREF)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACMTAPERSYM)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ACMWELDSYM)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT_CANT_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT_CURVE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT_DESIGNSPEED_LABELING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT_GEOMPOINT_LABELING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT_INDEXED_PI_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT_LABELING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT_MINOR_STATION_LABELING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT_PI_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT_PI_LABELING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT_SPIRAL_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT_STAEQU_LABELING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT_STATION_LABELING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT_SUPERELEVATION_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT_TABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT_TANGENT_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ALIGNMENT_VAGEOMPOINT_LABELING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_APPURTENANCE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_APPURTENANCE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_APPURTENANCE_PROFILE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ASSEMBLY)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_AUTO_CORRIDOR_FEATURE_LINE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_AUTO_FEATURE_LABELING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_AUTO_FEATURE_LINE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_CANT_BAND_LABELGROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_CANT_DIAGRAM_VIEW)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_CIVILBASESTATE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_COGO_BAND_LABELGROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_COGO_POINT)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_CONTOUR)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_CORRIDOR)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_CROSSING_PRESSURE_PIPE_PROFILE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_CROSSING__PIPE_PROFILE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_CURVE_TABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_DISTANCE_BAND_LABELGROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ENTITY)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_FEATURE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_FEATURE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_FEATURE_LINE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_FITTING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_FITTING_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_FITTING_PROFILE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_GENERAL_NOTE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_GENERAL_SEGMENT_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_GEO)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_GEO_AEC)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_GRADING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_GRAPH)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_GRAPH_PROFILE_NETWORK_PART)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_GRAPH_PROFILE_PRESSURE_PART)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_GRAPH_SECTION_VIEW)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_GRID_SURFACE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_HORIZONTALGEOMETRYBAND_LABELGROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_INTERFERENCE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_INTERFERENCE_CHECK)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_INTERSECTION)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_INTERSECTION_BASE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_INTERSECTION_LOCATION_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_LABELING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_LEGEND_TABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_LINE_TABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_MASSHAULLINE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_MASS_HAUL_VIEW)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_MATCHLINE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_MATCHLINE_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_NETWORK)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_NETWORK_BASE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_NETWORK_PART)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_NETWORK_PART_CONNECTOR)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_OFFSET_ELEVATION_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PARCEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PARCEL_FACE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PARCEL_SEGMENT)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PARCEL_SEGMENT_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PARCEL_SEGMENT_TABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PARCEL_TABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PART_PROFILE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PART_SECTION_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PIPE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PIPE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PIPE_PROFILE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PIPE_SECTION_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PIPE_STRUCTURE_TABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PLANPROD)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_POINT)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_POINT_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_POINT_TABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PPRESSURENETWORKBAND_LABELGROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PRESSUREPART_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PRESSUREPIPE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PRESSUREPIPES_NETWORK)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PRESSUREPIPE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PRESSURE_PART)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PRESSURE_PART_SECTION_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PRESSURE_PART_TABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PRESSURE_PIPE_PROFILE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PRESSURE_PIPE_SECTION_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PROFILE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PROFILEBAND_LABELGROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PROFILEDATABAND_LABELGROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PROFILEPROJECTION_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PROFILE_CROSSING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PROFILE_CROSSING_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PROFILE_PROJECTION)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PROFILE_VIEW)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_PROFILE_VIEW_DEPTH_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_QUANTITY_TAKEOFF_AGGREGATE_TABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_QUANTITY_TAKEOFF_MATERIAL_SECTION)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_ROADWAYSTATE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_RUNTIMESTATE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SAMPLELINE_LABELING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SAMPLE_LINE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SAMPLE_LINE_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTION)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTIONBAND_LABELGROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTIONDATABAND_LABELGROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTIONSEGMENTBAND_LABELGROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTION_CORRIDOR)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTION_CROSSING_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTION_GRADEBREAK_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTION_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTION_MINOR_OFFSET_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTION_OFFSET_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTION_PIPE_NETWORK)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTION_PRESSUREPIPE_NETWORK)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTION_PROJECTION)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTION_PROJECTION_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTION_SEGMENT_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTION_VIEW_DEPTH_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SECTION_VIEW_QUANTITY_TAKEOFF_TABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SHEET)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SPANNING_PIPE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SPANNING_PIPE_PROFILE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SPEED_BAND_LABELGROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_STATION_ELEVATION_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_STATION_OFFSET_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_STRUCTURE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_STRUCTURE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_STRUCTURE_PROFILE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_STRUCTURE_SECTION_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SUBASSEMBLY)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SUPERELEVATIONBAND_LABELGROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SUPERELEVATION_DIAGRAM_VIEW)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SURFACE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SURFACE_CONTOUR_LABELING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SURFACE_ELEVATION_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SURFACE_SLOPE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SURVERY_FIGURE_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SVFIGURE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SVFIGURE_SEGMENT_LABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_SVNETWORK)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_TABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_TIN_SURFACE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_VALIGNMENT_CRESTCURVE_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_VALIGNMENT_LABELGROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_VALIGNMENT_LABELING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_VALIGNMENT_LINE_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_VALIGNMENT_MINOR_STATION_LABELGROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_VALIGNMENT_PVI_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_VALIGNMENT_SAGCURVE_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_VALIGNMENT_STATION_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_VERTICALGEOMETRYBAND_LABELGROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_VIEWFRAME)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECC_VIEWFRAME_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AECS_MEMBER)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_2D_SECTION)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_AREA)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_AREAGROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_BDG_ELEVLINE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_BDG_SECTION)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_BDG_SECTIONLINE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_BLOCK_REF)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_CAMERA)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_CEILING_GRID)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_CELL_LAYOUT_TOOL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_CLIP_VOLUME)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_CLIP_VOLUME_RESULT)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_COLUMN_GRID)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_CURTAIN_WALL_LAYOUT)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_CURTAIN_WALL_UNIT)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_DIMENSION_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_DISPLAYTHEME)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_ENTITY)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_ENT_REF)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_GEO)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_GRID_ASSEMBLY)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_LAYOUT_CURVE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_LAYOUT_GRID2D)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_LAYOUT_GRID3D)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_LAYOUT_TOOL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_MASKBLOCK_REF)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_MASS_ELEM)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_MASS_GROUP)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_MVBLOCK_REF)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_OPENFILLER)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_OPENING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_OPENINGBASE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_POINT)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_RAILING)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_ROOF)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_ROOFSLAB)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_SCHEDULE_TABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_SLAB)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_SLABBASE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_SLICE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_SPACE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_SPACE_BOUNDARY)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_STAIR)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_VOLUME_LAYOUT_TOOL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_WINDOW_ASSEMBLY)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AEC_ZONE)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ALIGNMENTPARAMETERENTITY)
-CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ARCALIGNEDTEXT)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AMDTACMWBLOCKBOMENTITY)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AMDTANNOTATIONLABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AMDTDETAILSYM)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AMDTDETAILSYMLABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AMDTEDGESYM)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AMDTNOTE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AMDTSECTIONSYM)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AMDTSECTIONSYMLABEL)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AMGCAMSYMDIAGRAM)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AMGCAMSYMFLATCAM)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AMGCAMSYMFOLLOWER)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (AMGCAMSYMTABLE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ASSOCEXTERNALPERSSUBENTIDHOLDER)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ASSOCPROJECTEDENTITYPERSSUBENTIDHOLDER)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ASSOCVIEWREPPROVISIONALPERSSUBENTIDMANAGER)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (BASEPOINTPARAMETERENTITY)
-CAST_DWG_OBJECT_TO_ENTITY_BYNAME (EXTRUDEDSURFACE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (DETAILBOUNDARY)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (FLIPGRIPENTITY)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (FLIPPARAMETERENTITY)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (GEOMAPIMAGE)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (GEOPOSITIONMARKER)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (LINEARGRIPENTITY)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (LINEARPARAMETERENTITY)
-CAST_DWG_OBJECT_TO_ENTITY_BYNAME (LOFTEDSURFACE)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (MPOLYGON)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (NAVISWORKSMODEL)
-CAST_DWG_OBJECT_TO_ENTITY_BYNAME (NURBSURFACE)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (POINTPARAMETERENTITY)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (POLARGRIPENTITY)
-CAST_DWG_OBJECT_TO_ENTITY_BYNAME (REVOLVEDSURFACE)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ROTATIONGRIPENTITY)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (ROTATIONPARAMETERENTITY)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (RTEXT)
-CAST_DWG_OBJECT_TO_ENTITY_BYNAME (SWEPTSURFACE)
+CAST_DWG_OBJECT_TO_ENTITY_BYNAME (SECTIONLINE)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (VISIBILITYGRIPENTITY)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (VISIBILITYPARAMETERENTITY)
 CAST_DWG_OBJECT_TO_ENTITY_BYNAME (XYGRIPENTITY)
@@ -2631,8 +4274,13 @@ CAST_DWG_OBJECT_TO_OBJECT (ACSH_WEDGE_CLASS)
 CAST_DWG_OBJECT_TO_OBJECT (ALDIMOBJECTCONTEXTDATA)
 CAST_DWG_OBJECT_TO_OBJECT (APPID)
 CAST_DWG_OBJECT_TO_OBJECT (APPID_CONTROL)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOC2DCONSTRAINTGROUP)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCDEPENDENCY)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCDIMDEPENDENCYBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCGEOMDEPENDENCY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCNETWORK)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCVALUEDEPENDENCY)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCVARIABLE)
 CAST_DWG_OBJECT_TO_OBJECT (BLKREFOBJECTCONTEXTDATA)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKALIGNMENTGRIP)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKALIGNMENTPARAMETER)
@@ -2641,12 +4289,16 @@ CAST_DWG_OBJECT_TO_OBJECT (BLOCKFLIPACTION)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKFLIPGRIP)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKFLIPPARAMETER)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKGRIPLOCATIONCOMPONENT)
+CAST_DWG_OBJECT_TO_OBJECT (BLOCKHORIZONTALCONSTRAINTPARAMETER)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKLINEARGRIP)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKLOOKUPGRIP)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKMOVEACTION)
+CAST_DWG_OBJECT_TO_OBJECT (BLOCKPARAMDEPENDENCYBODY)
+CAST_DWG_OBJECT_TO_OBJECT (BLOCKREPRESENTATION)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKROTATEACTION)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKROTATIONGRIP)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKSCALEACTION)
+CAST_DWG_OBJECT_TO_OBJECT (BLOCKVERTICALCONSTRAINTPARAMETER)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKVISIBILITYGRIP)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCK_CONTROL)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCK_HEADER)
@@ -2660,6 +4312,7 @@ CAST_DWG_OBJECT_TO_OBJECT (DIMSTYLE)
 CAST_DWG_OBJECT_TO_OBJECT (DIMSTYLE_CONTROL)
 CAST_DWG_OBJECT_TO_OBJECT (DUMMY)
 CAST_DWG_OBJECT_TO_OBJECT (DYNAMICBLOCKPURGEPREVENTER)
+CAST_DWG_OBJECT_TO_OBJECT (EVALUATION_GRAPH)
 CAST_DWG_OBJECT_TO_OBJECT (FIELD)
 CAST_DWG_OBJECT_TO_OBJECT (FIELDLIST)
 CAST_DWG_OBJECT_TO_OBJECT (GEODATA)
@@ -2677,6 +4330,7 @@ CAST_DWG_OBJECT_TO_OBJECT (LEADEROBJECTCONTEXTDATA)
 CAST_DWG_OBJECT_TO_OBJECT (LONG_TRANSACTION)
 CAST_DWG_OBJECT_TO_OBJECT (LTYPE)
 CAST_DWG_OBJECT_TO_OBJECT (LTYPE_CONTROL)
+CAST_DWG_OBJECT_TO_OBJECT (MATERIAL)
 CAST_DWG_OBJECT_TO_OBJECT (MLEADERSTYLE)
 CAST_DWG_OBJECT_TO_OBJECT (MLINESTYLE)
 CAST_DWG_OBJECT_TO_OBJECT (MTEXTOBJECTCONTEXTDATA)
@@ -2692,7 +4346,9 @@ CAST_DWG_OBJECT_TO_OBJECT (SPATIAL_FILTER)
 CAST_DWG_OBJECT_TO_OBJECT (STYLE)
 CAST_DWG_OBJECT_TO_OBJECT (STYLE_CONTROL)
 CAST_DWG_OBJECT_TO_OBJECT (SUN)
+CAST_DWG_OBJECT_TO_OBJECT (SYMODELSPACEVIEWSELSET)
 CAST_DWG_OBJECT_TO_OBJECT (TABLEGEOMETRY)
+CAST_DWG_OBJECT_TO_OBJECT (TABLESTYLE)
 CAST_DWG_OBJECT_TO_OBJECT (TEXTOBJECTCONTEXTDATA)
 CAST_DWG_OBJECT_TO_OBJECT (UCS)
 CAST_DWG_OBJECT_TO_OBJECT (UCS_CONTROL)
@@ -2711,22 +4367,733 @@ CAST_DWG_OBJECT_TO_OBJECT (PDFDEFINITION)
 CAST_DWG_OBJECT_TO_OBJECT (DGNDEFINITION)
 CAST_DWG_OBJECT_TO_OBJECT (DWFDEFINITION)
 /* unstable */
+CAST_DWG_OBJECT_TO_OBJECT (ACAMCOMP)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMCOMPDEF)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMCOMPDEFMGR)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGBOMSTANDARDANSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGBOMSTANDARDCSN)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGBOMSTANDARDDIN)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGBOMSTANDARDISO)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGDIMSTD)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGHOLECHARTSTANDARDCSN)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGHOLECHARTSTANDARDDIN)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGHOLECHARTSTANDARDISO)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGLAYSTD)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGRCOMPDEF)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGTITLESTD)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMPROJECT)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMSHAFTCOMPDEF)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMSTDPCOMPDEF)
+CAST_DWG_OBJECT_TO_OBJECT (ACCMCONTEXT)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBCIRCARCRES)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBDIMENSIONRES)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBLINERES)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBSTDPARTRES_ARC)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBSTDPARTRES_LINE)
+CAST_DWG_OBJECT_TO_OBJECT (ACGREFMASTER)
+CAST_DWG_OBJECT_TO_OBJECT (ACIDINTERNALVERSION)
+CAST_DWG_OBJECT_TO_OBJECT (ACIDMAPPINGS)
+CAST_DWG_OBJECT_TO_OBJECT (ACIDOBJECTTONOTIFY)
+CAST_DWG_OBJECT_TO_OBJECT (ACIDSTREAM)
+CAST_DWG_OBJECT_TO_OBJECT (ACIDVERSION)
+CAST_DWG_OBJECT_TO_OBJECT (ACIMINTSYSVAR)
+CAST_DWG_OBJECT_TO_OBJECT (ACIMREALSYSVAR)
+CAST_DWG_OBJECT_TO_OBJECT (ACIMSTRSYSVAR)
+CAST_DWG_OBJECT_TO_OBJECT (ACIMSYSVARMAN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMANOOTATIONVIEWSTANDARDANSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMANOOTATIONVIEWSTANDARDCSN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMANOOTATIONVIEWSTANDARDDIN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMANOOTATIONVIEWSTANDARDISO)
+CAST_DWG_OBJECT_TO_OBJECT (ACMBOM)
+CAST_DWG_OBJECT_TO_OBJECT (ACMBOMROW)
+CAST_DWG_OBJECT_TO_OBJECT (ACMBOMROWSTRUCT)
+CAST_DWG_OBJECT_TO_OBJECT (ACMCENTERLINESTANDARDANSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMCENTERLINESTANDARDCSN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMCENTERLINESTANDARDDIN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMCENTERLINESTANDARDISO)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDATADICTIONARY)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDATAENTRYBLOCK)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDANSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDCSN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDDIN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDDIN2008)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDISO)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDETAILSTANDARDANSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDETAILSTANDARDCSN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDETAILSTANDARDCUSTOM)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDETAILSTANDARDDIN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDETAILSTANDARDISO)
+CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDANSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDCSN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDDIN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDDIN2008)
+CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDISO)
+CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDISO2004)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDANSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDCSN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDDIN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDDIN2012)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDISO)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDISO2004)
+CAST_DWG_OBJECT_TO_OBJECT (ACMNOTESTANDARDANSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMNOTESTANDARDCSN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMNOTESTANDARDDIN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMNOTESTANDARDISO)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSYMSTANDARDANSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSYMSTANDARDCSN2002)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSYMSTANDARDCUSTOM)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSYMSTANDARDDIN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSYMSTANDARDISO)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSYMSTANDARDISO2001)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSTANDARDANSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSTANDARDCSN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSTANDARDDIN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSTANDARDISO)
+CAST_DWG_OBJECT_TO_OBJECT (ACMTAPERSTANDARDANSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMTAPERSTANDARDCSN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMTAPERSTANDARDDIN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMTAPERSTANDARDISO)
+CAST_DWG_OBJECT_TO_OBJECT (ACMTHREADLINESTANDARDANSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMTHREADLINESTANDARDCSN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMTHREADLINESTANDARDDIN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMTHREADLINESTANDARDISO)
+CAST_DWG_OBJECT_TO_OBJECT (ACMWELDINGSTANDARDANSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMWELDINGSTANDARDCSN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMWELDINGSTANDARDDIN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMWELDINGSTANDARDISO)
+CAST_DWG_OBJECT_TO_OBJECT (ACMWELDSTANDARDDIN2014)
+CAST_DWG_OBJECT_TO_OBJECT (ACRFATTGENMGR)
+CAST_DWG_OBJECT_TO_OBJECT (ACRFINSADJ)
+CAST_DWG_OBJECT_TO_OBJECT (ACRFMCADAPIATTHOLDER)
+CAST_DWG_OBJECT_TO_OBJECT (ACRFOBJATTMGR)
 CAST_DWG_OBJECT_TO_OBJECT (ACSH_BREP_CLASS)
 CAST_DWG_OBJECT_TO_OBJECT (ACSH_CHAMFER_CLASS)
+CAST_DWG_OBJECT_TO_OBJECT (ACSH_EXTRUSION_CLASS)
+CAST_DWG_OBJECT_TO_OBJECT (ACSH_LOFT_CLASS)
 CAST_DWG_OBJECT_TO_OBJECT (ACSH_PYRAMID_CLASS)
-CAST_DWG_OBJECT_TO_OBJECT (ASSOC2DCONSTRAINTGROUP)
+CAST_DWG_OBJECT_TO_OBJECT (ACSH_REVOLVE_CLASS)
+CAST_DWG_OBJECT_TO_OBJECT (ACSH_SUBENT_COLOR_CLASS)
+CAST_DWG_OBJECT_TO_OBJECT (ACSH_SUBENT_MATERIAL_CLASS)
+CAST_DWG_OBJECT_TO_OBJECT (ACSH_SWEEP_CLASS)
+CAST_DWG_OBJECT_TO_OBJECT (AC_AM_2D_XREF_MGR)
+CAST_DWG_OBJECT_TO_OBJECT (AC_AM_COMP_VIEW_DEF)
+CAST_DWG_OBJECT_TO_OBJECT (AC_AM_COMP_VIEW_INST)
+CAST_DWG_OBJECT_TO_OBJECT (AC_AM_HIDE_SITUATION)
+CAST_DWG_OBJECT_TO_OBJECT (AC_AM_MAPPER_CACHE)
+CAST_DWG_OBJECT_TO_OBJECT (AC_AM_MASTER_VIEW_DEF)
+CAST_DWG_OBJECT_TO_OBJECT (AC_AM_MVD_DEP_MGR)
+CAST_DWG_OBJECT_TO_OBJECT (AC_AM_OVERRIDE_FILTER)
+CAST_DWG_OBJECT_TO_OBJECT (AC_AM_PROPS_OVERRIDE)
+CAST_DWG_OBJECT_TO_OBJECT (AC_AM_SHAFT_HIDE_SITUATION)
+CAST_DWG_OBJECT_TO_OBJECT (AC_AM_STDP_VIEW_DEF)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_ALIGNMENT_DESIGN_CHECK_SET)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_ALIGNMENT_LABEL_SET)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_ALIGNMENT_LABEL_SET_EXT)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_ALIGNMENT_PARCEL_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_ALIGNMENT_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_APPURTENANCE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_ASSEMBLY_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_BUILDING_SITE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_CANT_DIAGRAM_VIEW_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_CATCHMENT_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_CLASS_FOLDER_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_CLASS_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_CONTOURVIEW)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_CORRIDOR_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_CANT_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_CSV)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_CURVE_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_DESIGNSPEED_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_GEOMPT_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_INDEXED_PI_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_MINOR_STATION_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_PI_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_SPIRAL_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_STAEQU_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_STATION_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_STATION_OFFSET_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_SUPERELEVATION_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_TABLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_TANGENT_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_VERTICAL_GEOMPT_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_APPURTENANCE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_APPURTENANCE_CSV)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_APPURTENANCE_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_APPURTENANCE_PROFILE_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ASSEMBLY)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE_PROFILE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE_SECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_AUTO_FEATURE_LINE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_AUTO_FEATURE_LINE_CSV)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_AUTO_FEATURE_LINE_PROFILE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_AUTO_FEATURE_LINE_SECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_BUILDINGSITE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_BUILDINGUTIL_CONNECTOR)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_CANT_DIAGRAM_VIEW)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_CATCHMENT_AREA)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_CATCHMENT_AREA_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_CORRIDOR)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_CROSSING_PIPE_PROFILE_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_CROSSING_PRESSURE_PIPE_PROFILE_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_CSVSTATIONSLIDER)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FACE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FEATURE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FEATURE_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FEATURE_LINE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FEATURE_LINE_CSV)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FEATURE_LINE_PROFILE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FEATURE_LINE_SECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FITTING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FITTING_CSV)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FITTING_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FITTING_PROFILE_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FLOW_SEGMENT_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_GENERAL_SEGMENT_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_GRADING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_GRAPH)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_GRAPHPROFILE_NETWORKPART)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_GRAPHPROFILE_PRESSUREPART)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_GRID_SURFACE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_GRID_SURFACE_CSV)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_HORGEOMETRY_BAND_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_HYDRO_REGION)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_INTERFERENCE_CHECK)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_INTERFERENCE_PART)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_INTERFERENCE_PART_SECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_INTERSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_INTERSECTION_LOCATION_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_LEGEND_TABLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_LINE_BETWEEN_POINTS_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_LOTLINE_CSV)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_MASSHAULLINE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_MASS_HAUL_VIEW)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_MATCHLINE_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_MATCH_LINE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_MATERIAL_SECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_NETWORK)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_NOTE_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_OFFSET_ELEV_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PARCEL_BOUNDARY)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PARCEL_FACE_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PARCEL_SEGMENT)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PARCEL_SEGMENT_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PARCEL_SEGMENT_TABLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PARCEL_TABLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PIPE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PIPENETWORK_BAND_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PIPE_CSV)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PIPE_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PIPE_PROFILE_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PIPE_SECTION_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PIPE_TABLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_POINT_ENT)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_POINT_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_POINT_TABLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PRESSUREPIPENETWORK)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PRESSURE_PART_TABLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PRESSURE_PIPE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PRESSURE_PIPE_CSV)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PRESSURE_PIPE_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PRESSURE_PIPE_PROFILE_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PRESSURE_PIPE_SECTION_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PROFILE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PROFILEDATA_BAND_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PROFILE_CROSSING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PROFILE_CROSSING_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PROFILE_PROJECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PROFILE_PROJECTION_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PROFILE_VIEW)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PROFILE_VIEW_DEPTH_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_QUANTITY_TAKEOFF_AGGREGATE_EARTHWORK_TABLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_REHAB_WARNING_MARKER)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_RIGHT_OF_WAY)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SAMPLELINE_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SAMPLE_LINE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SAMPLE_LINE_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTIONALDATA_BAND_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTIONDATA_BAND_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTIONSEGMENT_BAND_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_CORRIDOR)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_CORRIDOR_POINT_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_CROSSING_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_GRADEBREAK_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_MINOR_OFFSET_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_OFFSET_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_PIPENETWORK)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_PRESSUREPIPENETWORK)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_PROJECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_PROJECTION_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_SEGMENT_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_VIEW)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_VIEW_DEPTH_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_VIEW_QUANTITY_TAKEOFF_TABLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SHEET)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SPANNING_PIPE_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SPANNING_PIPE_PROFILE_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_STATION_ELEV_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_STRUCTURE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_STRUCTURE_CSV)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_STRUCTURE_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_STRUCTURE_PROFILE_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_STRUCTURE_SECTION_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SUBASSEMBLY)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SUPERELEVATION_BAND_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SUPERELEVATION_DIAGRAM_VIEW)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SURFACE_CONTOUR_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SURFACE_ELEVATION_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SURFACE_SLOPE_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SURVEY_FIGURE_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SVFIGURE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SVFIGURE_CSV)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SVFIGURE_PROFILE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SVFIGURE_SECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SVFIGURE_SEGMENT_LABEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SVNETWORK)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_TANGENT_INTERSECTION_TABLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_TIN_SURFACE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_TIN_SURFACE_CSV)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VALIGNMENT_CRESTCURVE_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VALIGNMENT_CSV)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VALIGNMENT_HAGEOMPT_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VALIGNMENT_LINE_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VALIGNMENT_MINOR_STATION_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VALIGNMENT_PVI_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VALIGNMENT_SAGCURVE_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VALIGNMENT_STATION_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VERTICALGEOMETRY_BAND_LABEL_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VIEWFRAME_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VIEW_FRAME)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_FEATURELINE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_FEATURE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_FITTING_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_FORMAT_MANAGER_OBJECT)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_GRADEVIEW)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_GRADING_CRITERIA)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_GRADING_CRITERIA_SET)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_GRADING_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_GRADING_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_IMPORT_STORM_SEWER_DEFAULTS)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_INTERFERENCE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_INTERSECTION_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_RADIAL_LINE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_TEXT_ITERATOR_CURVE_OR_SPIRAL_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_TEXT_ITERATOR_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_VECTOR_ARROW_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_LEGEND_TABLE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_MASS_HAUL_LINE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_MASS_HAUL_VIEW_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_MATCHLINE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_MATERIAL_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_NETWORK_PART_CATALOG_DEF_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_NETWORK_PART_FAMILY_ITEM)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_NETWORK_PART_LIST)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_NETWORK_RULE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PARCEL_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PARCEL_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PART_PROPERTY_MAPPINGS)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PART_SIZE_FILTER)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PIPE_RULES)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PIPE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PIPE_STYLE_EXTENSION)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_POINTCLOUD_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_POINTVIEW)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_POINT_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PRESSURE_PART_LIST)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PRESSURE_PIPE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILESECTIONENTITY_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_DESIGN_CHECK_SET)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_LABEL_SET)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_BAND_STYLE_SET)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_CANT_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_DATA_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_HORIZONTAL_GEOMETRY_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_PIPE_NETWORK_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_PRESSURE_NETWORK_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_SECTIONAL_DATA_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_SUPERELEVATION_DIAGRAM_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_VERTICAL_GEOMETRY_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_QUANTITY_TAKEOFF_CRITERIA)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_ROADWAYLINK_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_ROADWAYMARKER_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_ROADWAYSHAPE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_ROADWAY_STYLE_SET)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_ROOT_SETTINGS_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SAMPLE_LINE_GROUP_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SAMPLE_LINE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SECTION_LABEL_SET)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SECTION_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SECTION_VIEW_BAND_STYLE_SET)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SECTION_VIEW_DATA_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SECTION_VIEW_ROAD_SURFACE_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SECTION_VIEW_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SETTINGS_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SHEET_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SLOPE_PATTERN_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_STATION_FORMAT_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_STRUCTURE_RULES)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_STUCTURE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SUPERELEVATION_DIAGRAM_VIEW_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SURFACE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SVFIGURE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SVNETWORK_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_TABLE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_TAG_MANAGER)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_TREE_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_USER_DEFINED_ATTRIBUTE_CLASSIFICATION)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_VALIGNMENT_STYLE_EXTENSION)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_VIEW_FRAME_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_PROPS_MEMBER)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_PROPS_MEMBER_LOGICAL)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_PROPS_MEMBER_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_PROPS_MEMBER_PLAN_SKETCH)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_PROPS_MEMBER_PROJECTED)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_ELEVATION_DESIGN)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_ELEVATION_DETAIL)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_LOGICAL)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_MODEL_DESIGN)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_MODEL_DETAIL)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_PLAN_DESIGN)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_PLAN_DETAIL)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_PLAN_SKETCH)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_MEMBER_NODE_SHAPE)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_MEMBER_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_2DSECTION_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBAREAGROUPSTYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBAREAPROPOSALNAMES)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBAREASTYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPAREA100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPAREA50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPAREAGROUP100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPAREAGROUP50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPBDGELEVLINEPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPBDGELEVLINEPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPBDGSECTIONLINEPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPBDGSECTIONLINEPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCEILINGGRIDPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCEILINGGRIDPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCOLUMNGRIDPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCOLUMNGRIDPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCURTAINWALLLAYOUTPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCURTAINWALLLAYOUTPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCURTAINWALLLAYOUTXSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCURTAINWALLUNITPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCURTAINWALLUNITPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCURTAINWALLUNITXSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPDOORXSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPMASSELEMXSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPMEMBERXSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPMVBLOCKREFPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPMVBLOCKREFPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPROOFPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPROOFPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPROOFSLABPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPROOFSLABPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPROOFSLABXSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPROOFXSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPSLABPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPSLABPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPSLABXSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPSPACEBOUNDARYPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPSPACEBOUNDARYPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPSPACEBOUNDARYXSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPSPACEPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPSPACEPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPSPACEXSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPWALLPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPWALLPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPWINDOWASSEMBLYPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPWINDOWASSEMBLYPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPWINDOWASSEMBLYXSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPWINDOWXSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPZONE100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPZONE50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBZONEDEF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBZONESTYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_OPENINGBASE_TO_WALL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_CLASSIFICATION_DEF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_CLASSIFICATION_SYSTEM_DEF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_CLEANUP_GROUP_DEF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_CURTAIN_WALL_LAYOUT_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_CURTAIN_WALL_UNIT_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_CVSECTIONVIEW)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DB_DISP_REP_DIM_GROUP_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DB_DISP_REP_DIM_GROUP_PLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DB_DISP_REP_DIM_GROUP_PLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DC_CONTENT)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DIM_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPLAYTHEME_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPMASSELEMPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPMASSELEMPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPMASSGROUPPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPMASSGROUPPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGPLANREFLECTED)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGSILLPLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPMASSGROUPXSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPRAILINGXSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPSTAIRXSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPWALLXSECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPROPSMASSELEMPLANCOMMON)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPROPSMASSGROUPPLANCOMMON)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPROPSOPENINGPLANCOMMON)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPROPSOPENINGPLANCOMMONHATCHED)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPROPSOPENINGSILLPLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPROPSXSECTIONCOMMON)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPROPSXSECTIONWALL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_2D_SECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_AREA)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_AREAGROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_AREA_DECOMPOSED)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_CAMERA)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_CLIP_VOLUME)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_CLIP_VOLUME_RESULT)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DIM)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DISPLAYTHEME)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DOOR)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DOOR_NOMINAL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DOOR_PLAN_100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DOOR_PLAN_50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DOOR_THRESHOLD_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DOOR_THRESHOLD_SYMBOL_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_EDITINPLACEPROFILE_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_ENT)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_ENT_REF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_GRID_ASSEMBLY_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_GRID_ASSEMBLY_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_LAYOUT_CURVE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_LAYOUT_GRID2D)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_LAYOUT_GRID3D)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_MASKBLOCK)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_MASS_ELEM_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_MASS_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_MATERIAL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_OPENING)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_POLYGON_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_POLYGON_TRUECOLOUR)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_RAILING_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_RAILING_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_ROOF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_ROOFSLAB)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_ROOFSLAB_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_SCHEDULE_TABLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_SLAB)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_SLAB_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_SLICE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_SPACE_BOUNDARY)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_SPACE_DECOMPOSED)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_SPACE_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_SPACE_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_STAIR_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_STAIR_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_STAIR_PLAN_OVERLAPPING)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WALL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WALL_GRAPH)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WALL_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WALL_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WALL_SCHEM)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WINDOW)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WINDOW_ASSEMBLY_SILL_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WINDOW_NOMINAL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WINDOW_PLAN_100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WINDOW_PLAN_50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WINDOW_SILL_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_ZONE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_2D_SECTION)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ANCHOR)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ANCHOR_BUB_TO_GRID)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ANCHOR_BUB_TO_GRID_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ANCHOR_BUB_TO_GRID_RCP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ANCHOR_ENT_TO_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ANCHOR_EXT_TAG_TO_ENT)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ANCHOR_TAG_TO_ENT)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_AREA)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_AREAGROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_AREA_DECOMPOSED)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_BDG_ELEVLINE_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_BDG_ELEVLINE_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_BDG_ELEVLINE_RCP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_BDG_SECTIONLINE_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_BDG_SECTIONLINE_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_BDG_SECTIONLINE_RCP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_BDG_SECTION_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_BDG_SECTION_SUBDIV)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CAMERA)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CEILING_GRID)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CEILING_GRID_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CEILING_GRID_RCP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CLIP_VOLUME_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CLIP_VOLUME_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CLIP_VOLUME_RESULT)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CLIP_VOLUME_RESULT_SUBDIV)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_COLUMN_GRID)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_COLUMN_GRID_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_COLUMN_GRID_RCP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CONFIG)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CURTAIN_WALL_LAYOUT_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CURTAIN_WALL_LAYOUT_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CURTAIN_WALL_UNIT_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CURTAIN_WALL_UNIT_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DISPLAYTHEME)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_ELEV)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_NOMINAL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_PLAN_50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_PLAN_HEKTO)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_RCP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_THRESHOLD_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_THRESHOLD_SYMBOL_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_EDITINPLACEPROFILE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ENT_REF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_LAYOUT_CURVE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_LAYOUT_GRID2D)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_LAYOUT_GRID3D)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASKBLOCK_REF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASKBLOCK_REF_RCP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASS_ELEM_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASS_ELEM_RCP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASS_ELEM_SCHEM)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASS_GROUP_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASS_GROUP_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASS_GROUP_RCP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MATERIAL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MVBLOCK_REF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MVBLOCK_REF_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MVBLOCK_REF_RCP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_OPENING)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_OPENING_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_POLYGON_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_POLYGON_TRUECOLOUR)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_RAILING_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_RAILING_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_RAILING_PLAN_100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_RAILING_PLAN_50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ROOFSLAB_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ROOFSLAB_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ROOF_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ROOF_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ROOF_RCP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SCHEDULE_TABLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SET)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SLAB_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SLAB_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SLICE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SPACE_BOUNDARY_DIAGRAM)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SPACE_BOUNDARY_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SPACE_BOUNDARY_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SPACE_BOUNDARY_SCHEM)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SPACE_DECOMPOSED)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SPACE_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SPACE_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SPACE_RCP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SPACE_VOLUME)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_STAIR_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_STAIR_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_STAIR_PLAN_100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_STAIR_PLAN_50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_STAIR_PLAN_OVERLAPPING)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_STAIR_RCP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WALL_GRAPH)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WALL_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WALL_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WALL_RCP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WALL_SCHEM)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOWASSEMBLY_SILL_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_ASSEMBLY_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_ASSEMBLY_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_ELEV)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_NOMINAL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_PLAN_100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_PLAN_50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_RCP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_SILL_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ZONE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_ROPS_RAILING_PLAN_100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_ROPS_RAILING_PLAN_50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_ROPS_RAILING_PLAN_COMMON)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_ROPS_STAIR_PLAN_100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_ROPS_STAIR_PLAN_50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DOOR_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ENDCAP_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_FRAME_DEF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_LAYERKEY_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_LIST_DEF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_LIST_ITEM)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_MASKBLOCK_DEF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_MASS_ELEM_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_MATERIAL_DEF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_MVBLOCK_DEF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_POLYGON_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_PROFILE_DEF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_PROPERTY_SET_DEF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_RAILING_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ROOFSLABEDGE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ROOFSLAB_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_SCHEDULE_DATA_FORMAT)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_SCHEDULE_TABLE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_SLABEDGE_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_SLAB_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_SPACE_STYLES)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_STAIR_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_STAIR_WINDER_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_STAIR_WINDER_TYPE_BALANCED)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_STAIR_WINDER_TYPE_MANUAL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_STAIR_WINDER_TYPE_SINGLE_POINT)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_STDSIZE_OPENINGS)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_TEXT_NOTE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_VARS_ARCHBASE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_VARS_DWG_SETUP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_VARS_MUNICH)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_VARS_STRUCTUREBASE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_WALLMOD_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_WALL_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_WINDOW_ASSEMBLY_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_WINDOW_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AMCONTEXTMGR)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTEDGESTANDARDDIN)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTEDGESTANDARDDIN13715)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTEDGESTANDARDISO)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTEDGESTANDARDISO13715)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTFORMULAUPDATEDISPATCHER)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTNOTETEMPLATEDB)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTSYSATTR)
+CAST_DWG_OBJECT_TO_OBJECT (AMGOBJPROPCFG)
+CAST_DWG_OBJECT_TO_OBJECT (AMGSETTINGSOBJ)
+CAST_DWG_OBJECT_TO_OBJECT (AMIMASTER)
+CAST_DWG_OBJECT_TO_OBJECT (AM_DRAWING_MGR)
+CAST_DWG_OBJECT_TO_OBJECT (AM_DWGMGR_NAME)
+CAST_DWG_OBJECT_TO_OBJECT (AM_DWG_DOCUMENT)
+CAST_DWG_OBJECT_TO_OBJECT (AM_DWG_SHEET)
+CAST_DWG_OBJECT_TO_OBJECT (AM_VIEWDIMPARMAP)
+CAST_DWG_OBJECT_TO_OBJECT (ANGDIMOBJECTCONTEXTDATA)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOC3POINTANGULARDIMACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCACTION)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCACTIONPARAM)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCALIGNEDDIMACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCARRAYACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCASMBODYACTIONPARAM)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCBLENDSURFACEACTIONBODY)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCBOOLOPERACTIONBODY)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCCLONEANDPOSITIONENTITYACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCCOMPOUNDACTIONPARAM)
-CAST_DWG_OBJECT_TO_OBJECT (ASSOCDEPENDENCY)
-CAST_DWG_OBJECT_TO_OBJECT (ASSOCDIMDEPENDENCYBODY)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCCOORDSYSTEMACTIONPARAM)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCEDGEACTIONPARAM)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCEXTENDSURFACEACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCEXTRUDEDSURFACEACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCFACEACTIONPARAM)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCFILLETSURFACEACTIONBODY)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCIMPLIEDSURFACEORSOLIDACTIONBODY)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCINVENTORPERSSUBENTIDMANAGER)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCLOFTEDSURFACEACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCNETWORKSURFACEACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCOBJECTACTIONPARAM)
@@ -2734,56 +5101,85 @@ CAST_DWG_OBJECT_TO_OBJECT (ASSOCOFFSETSURFACEACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCOSNAPPOINTREFACTIONPARAM)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCPATCHSURFACEACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCPATHACTIONPARAM)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCPERSSUBENTMANAGER)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCPLANESURFACEACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCPOINTREFACTIONPARAM)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCPOSITIONENTITYACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCREVOLVEDSURFACEACTIONBODY)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCSWEPTSURFACEACTIONBODY)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCTRIMMINGBODYACTIONPARAM)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCTRIMMINGPATHACTIONPARAM)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCTRIMSURFACEACTIONBODY)
-CAST_DWG_OBJECT_TO_OBJECT (ASSOCVALUEDEPENDENCY)
-CAST_DWG_OBJECT_TO_OBJECT (ASSOCVARIABLE)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCVERTEXACTIONPARAM)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCVIEWBORDERACTIONPARAM)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCVIEWLABELACTIONPARAM)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCVIEWREPACTIONPARAM)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCVIEWREPHATCHACTIONPARAM)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCVIEWREPHATCHMANAGER)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCVIEWSTYLEACTIONPARAM)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCVIEWSYMBOLACTIONPARAM)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKALIGNEDCONSTRAINTPARAMETER)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKANGULARCONSTRAINTPARAMETER)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKARRAYACTION)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKDIAMETRICCONSTRAINTPARAMETER)
-CAST_DWG_OBJECT_TO_OBJECT (BLOCKHORIZONTALCONSTRAINTPARAMETER)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKLINEARCONSTRAINTPARAMETER)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKLINEARPARAMETER)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKLOOKUPACTION)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKLOOKUPPARAMETER)
-CAST_DWG_OBJECT_TO_OBJECT (BLOCKPARAMDEPENDENCYBODY)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKPOINTPARAMETER)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKPOLARGRIP)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKPOLARPARAMETER)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKPOLARSTRETCHACTION)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKRADIALCONSTRAINTPARAMETER)
-CAST_DWG_OBJECT_TO_OBJECT (BLOCKREPRESENTATION)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKROTATIONPARAMETER)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKSTRETCHACTION)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKUSERPARAMETER)
-CAST_DWG_OBJECT_TO_OBJECT (BLOCKVERTICALCONSTRAINTPARAMETER)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKVISIBILITYPARAMETER)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKXYGRIP)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKXYPARAMETER)
+CAST_DWG_OBJECT_TO_OBJECT (BREAKDATA)
+CAST_DWG_OBJECT_TO_OBJECT (BREAKPOINTREF)
+CAST_DWG_OBJECT_TO_OBJECT (CAMSSTRUCTBTNSTATE)
 CAST_DWG_OBJECT_TO_OBJECT (DATALINK)
+CAST_DWG_OBJECT_TO_OBJECT (DATATABLE)
 CAST_DWG_OBJECT_TO_OBJECT (DBCOLOR)
-CAST_DWG_OBJECT_TO_OBJECT (EVALUATION_GRAPH)
+CAST_DWG_OBJECT_TO_OBJECT (DMDIMOBJECTCONTEXTDATA)
+CAST_DWG_OBJECT_TO_OBJECT (DYNAMICBLOCKPROXYNODE)
 CAST_DWG_OBJECT_TO_OBJECT (FCFOBJECTCONTEXTDATA)
+CAST_DWG_OBJECT_TO_OBJECT (FUSIONBULLETIN)
+CAST_DWG_OBJECT_TO_OBJECT (GEOMAPDEF)
 CAST_DWG_OBJECT_TO_OBJECT (GRADIENT_BACKGROUND)
 CAST_DWG_OBJECT_TO_OBJECT (GROUND_PLANE_BACKGROUND)
 CAST_DWG_OBJECT_TO_OBJECT (IBL_BACKGROUND)
+CAST_DWG_OBJECT_TO_OBJECT (IDWSTREAM)
+CAST_DWG_OBJECT_TO_OBJECT (IDWVERSION)
 CAST_DWG_OBJECT_TO_OBJECT (IMAGE_BACKGROUND)
 CAST_DWG_OBJECT_TO_OBJECT (LIGHTLIST)
-CAST_DWG_OBJECT_TO_OBJECT (MATERIAL)
+CAST_DWG_OBJECT_TO_OBJECT (LSCOMPOUNDCOMPONENT)
+CAST_DWG_OBJECT_TO_OBJECT (LSDEFINITION)
+CAST_DWG_OBJECT_TO_OBJECT (LSINTERNALCOMPONENT)
+CAST_DWG_OBJECT_TO_OBJECT (LSPOINTCOMPONENT)
+CAST_DWG_OBJECT_TO_OBJECT (LSSTROKEPATTERNCOMPONENT)
+CAST_DWG_OBJECT_TO_OBJECT (LSSYMBOLCOMPONENT)
 CAST_DWG_OBJECT_TO_OBJECT (MENTALRAYRENDERSETTINGS)
+CAST_DWG_OBJECT_TO_OBJECT (MLEADEROBJECTCONTEXTDATA)
+CAST_DWG_OBJECT_TO_OBJECT (MTEXTATTRIBUTEOBJECTCONTEXTDATA)
+CAST_DWG_OBJECT_TO_OBJECT (NEWSTDPARTPARLIST)
+CAST_DWG_OBJECT_TO_OBJECT (NOTETEMPLATEDATA)
 CAST_DWG_OBJECT_TO_OBJECT (OBJECT_PTR)
+CAST_DWG_OBJECT_TO_OBJECT (ORDDIMOBJECTCONTEXTDATA)
 CAST_DWG_OBJECT_TO_OBJECT (PARTIAL_VIEWING_INDEX)
+CAST_DWG_OBJECT_TO_OBJECT (PERSUBENTMGR)
 CAST_DWG_OBJECT_TO_OBJECT (POINTCLOUDCOLORMAP)
 CAST_DWG_OBJECT_TO_OBJECT (POINTCLOUDDEF)
 CAST_DWG_OBJECT_TO_OBJECT (POINTCLOUDDEFEX)
 CAST_DWG_OBJECT_TO_OBJECT (POINTCLOUDDEF_REACTOR)
 CAST_DWG_OBJECT_TO_OBJECT (POINTCLOUDDEF_REACTOR_EX)
 CAST_DWG_OBJECT_TO_OBJECT (PROXY_OBJECT)
+CAST_DWG_OBJECT_TO_OBJECT (RADIMOBJECTCONTEXTDATA)
 CAST_DWG_OBJECT_TO_OBJECT (RAPIDRTRENDERSETTINGS)
+CAST_DWG_OBJECT_TO_OBJECT (REDIRECTIONSSTREAM)
+CAST_DWG_OBJECT_TO_OBJECT (REFERENCEDATA)
 CAST_DWG_OBJECT_TO_OBJECT (RENDERENTRY)
 CAST_DWG_OBJECT_TO_OBJECT (RENDERGLOBAL)
 CAST_DWG_OBJECT_TO_OBJECT (RENDERSETTINGS)
@@ -2791,612 +5187,417 @@ CAST_DWG_OBJECT_TO_OBJECT (SECTION_SETTINGS)
 CAST_DWG_OBJECT_TO_OBJECT (SKYLIGHT_BACKGROUND)
 CAST_DWG_OBJECT_TO_OBJECT (SOLID_BACKGROUND)
 CAST_DWG_OBJECT_TO_OBJECT (SPATIAL_INDEX)
+CAST_DWG_OBJECT_TO_OBJECT (SYNERGYBULLETIN)
+CAST_DWG_OBJECT_TO_OBJECT (SYNERGYMAPPINGS)
 CAST_DWG_OBJECT_TO_OBJECT (TABLECONTENT)
-CAST_DWG_OBJECT_TO_OBJECT (TABLESTYLE)
+CAST_DWG_OBJECT_TO_OBJECT (VIEWREPCUTDEFINITION)
+CAST_DWG_OBJECT_TO_OBJECT (VIEWREPDETAILDEFINITION)
+CAST_DWG_OBJECT_TO_OBJECT (VIEWREPFUSIONSOURCE)
+CAST_DWG_OBJECT_TO_OBJECT (VIEWREPINVENTORSOURCE)
+CAST_DWG_OBJECT_TO_OBJECT (VIEWREPMODELPLANEDEF)
+CAST_DWG_OBJECT_TO_OBJECT (VIEWREPMODELSPACESOURCE)
+CAST_DWG_OBJECT_TO_OBJECT (VIEWREPORIENTATION)
+CAST_DWG_OBJECT_TO_OBJECT (VIEWREPORIENTATIONDEF)
+CAST_DWG_OBJECT_TO_OBJECT (VIEWREPPROJECTIONDEF)
+CAST_DWG_OBJECT_TO_OBJECT (VIEWREPSECTIONDEFINITION)
+CAST_DWG_OBJECT_TO_OBJECT (VIEWREPSOURCE)
+CAST_DWG_OBJECT_TO_OBJECT (VIEWREPSOURCEMGR)
+CAST_DWG_OBJECT_TO_OBJECT (VIEWREPSTANDARD)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCARRAYMODIFYPARAMETERS)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCARRAYPATHPARAMETERS)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCARRAYPOLARPARAMETERS)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCARRAYRECTANGULARPARAMETERS)
 #  ifdef DEBUG_CLASSES
+CAST_DWG_OBJECT_TO_OBJECT (ACAMCONTEXT)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMCONTEXTMODELER)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGBOMSTANDARDBSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGBOMSTANDARDGB)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGBOMSTANDARDGOST)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGBOMSTANDARDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGFILTERDAT)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGFILTEREDHOLECHART)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGHOLECHARTSTANDARDANSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGHOLECHARTSTANDARDBSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGHOLECHARTSTANDARDGB)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGHOLECHARTSTANDARDGOST)
+CAST_DWG_OBJECT_TO_OBJECT (ACAMGHOLECHARTSTANDARDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBCYLINDERRES)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBDATTGTRES)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBELLIPSERES)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBFCFRES)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBNURBCURVERES)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBOPPOLYLINERES)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBPOINTRES)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBPOLYLINERES)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBRESOBJECT)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBSOLCIRCARCRES)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBSOLELLIPEDGERES)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBSOLLINEDGRES)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBSOLPLANERES)
+CAST_DWG_OBJECT_TO_OBJECT (ACDBSOLSPLINEEDGERES)
+CAST_DWG_OBJECT_TO_OBJECT (ACDMBODYINSTANCEDATA)
+CAST_DWG_OBJECT_TO_OBJECT (ACDMDISPLAYATTRIBS)
+CAST_DWG_OBJECT_TO_OBJECT (ACDMPARTVIEWDATA)
+CAST_DWG_OBJECT_TO_OBJECT (ACGREFACADMASTER)
+CAST_DWG_OBJECT_TO_OBJECT (ACIMDBLSTATICVAR)
+CAST_DWG_OBJECT_TO_OBJECT (ACIMINTSTATICVAR)
+CAST_DWG_OBJECT_TO_OBJECT (ACIMSTATICVAR)
+CAST_DWG_OBJECT_TO_OBJECT (ACIMSTRSTATICVAR)
+CAST_DWG_OBJECT_TO_OBJECT (ACMANOOTATIONVIEWSTANDARDBSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMANOOTATIONVIEWSTANDARDGB)
+CAST_DWG_OBJECT_TO_OBJECT (ACMANOOTATIONVIEWSTANDARDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (ACMCENTERLINESTANDARDBSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMCENTERLINESTANDARDGB)
+CAST_DWG_OBJECT_TO_OBJECT (ACMCENTERLINESTANDARDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDATAENTRY)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDATAENTRYPART)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDBSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDBSI2013)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDCSN2013)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDGB)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDGOST)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDISO2012)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDETAILSTANDARDBSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDETAILSTANDARDGB)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDETAILSTANDARDGOST)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDETAILSTANDARDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (ACMDIMBREAKPERSREACTOR)
 CAST_DWG_OBJECT_TO_OBJECT (ACMECOMMANDHISTORY)
+CAST_DWG_OBJECT_TO_OBJECT (ACMEDGRAPH)
+CAST_DWG_OBJECT_TO_OBJECT (ACMEDGRNODE)
 CAST_DWG_OBJECT_TO_OBJECT (ACMESCOPE)
 CAST_DWG_OBJECT_TO_OBJECT (ACMESTATEMGR)
-CAST_DWG_OBJECT_TO_OBJECT (ACSH_EXTRUSION_CLASS)
-CAST_DWG_OBJECT_TO_OBJECT (ACSH_LOFT_CLASS)
-CAST_DWG_OBJECT_TO_OBJECT (ACSH_REVOLVE_CLASS)
-CAST_DWG_OBJECT_TO_OBJECT (ACSH_SWEEP_CLASS)
-CAST_DWG_OBJECT_TO_OBJECT (ANGDIMOBJECTCONTEXTDATA)
+CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDANSI82)
+CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDBSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDBSI2013)
+CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDCSN2013)
+CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDGB)
+CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDGB2008)
+CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDGOST)
+CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDISO2012)
+CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDJIS98)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDANSI82)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDBSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDBSI2013)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDCSN2013)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDDIN2008)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDGB)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDGB2008)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDGOST)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDISO2012)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (ACMJOINTSTANDARDGOST)
+CAST_DWG_OBJECT_TO_OBJECT (ACMMARKSTAMPSTANDARDGOST)
+CAST_DWG_OBJECT_TO_OBJECT (ACMNOTESTANDARDBSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMNOTESTANDARDGB)
+CAST_DWG_OBJECT_TO_OBJECT (ACMNOTESTANDARDGOST)
+CAST_DWG_OBJECT_TO_OBJECT (ACMNOTESTANDARDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (ACMPARAMPROPMGR)
+CAST_DWG_OBJECT_TO_OBJECT (ACMPPTEMPLATEMGR)
+CAST_DWG_OBJECT_TO_OBJECT (ACMPPVIEWDATAFILER)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSYMSTANDARDBSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSYMSTANDARDBSI2001)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSYMSTANDARDCSN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSYMSTANDARDGB)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSYMSTANDARDGB1998)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSYMSTANDARDGOST)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSYMSTANDARDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSTANDARDBSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSTANDARDGB)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSTANDARDGOST)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSTANDARDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSURFSTANDARDGB2006)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSURFTEXTSTANDARDANSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSURFTEXTSTANDARDBSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSURFTEXTSTANDARDBSI2002)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSURFTEXTSTANDARDCSN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSURFTEXTSTANDARDDIN)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSURFTEXTSTANDARDDIN2002)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSURFTEXTSTANDARDGB)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSURFTEXTSTANDARDGOST)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSURFTEXTSTANDARDGOST2002)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSURFTEXTSTANDARDISO)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSURFTEXTSTANDARDISO2002)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSURFTEXTSTANDARDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (ACMSURFTEXTSTANDARDJIS2003)
+CAST_DWG_OBJECT_TO_OBJECT (ACMTAPERSTANDARDBSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMTAPERSTANDARDGB)
+CAST_DWG_OBJECT_TO_OBJECT (ACMTAPERSTANDARDGOST)
+CAST_DWG_OBJECT_TO_OBJECT (ACMTAPERSTANDARDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (ACMTHREADLINESTANDARDBSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMTHREADLINESTANDARDGB)
+CAST_DWG_OBJECT_TO_OBJECT (ACMTHREADLINESTANDARDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (ACMWELDINGSTANDARDBSI)
+CAST_DWG_OBJECT_TO_OBJECT (ACMWELDINGSTANDARDGB)
+CAST_DWG_OBJECT_TO_OBJECT (ACMWELDINGSTANDARDGOST)
+CAST_DWG_OBJECT_TO_OBJECT (ACMWELDINGSTANDARDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (ACMWELDSTANDARDISO2013)
+CAST_DWG_OBJECT_TO_OBJECT (ACMWELDSTANDARDISO2019)
+CAST_DWG_OBJECT_TO_OBJECT (ACMWELDSTANDARDJIS2016)
+CAST_DWG_OBJECT_TO_OBJECT (ACRFINSADJUSTERMGR)
+CAST_DWG_OBJECT_TO_OBJECT (ACRFVPORTINSADJ)
+CAST_DWG_OBJECT_TO_OBJECT (AC_AM_BASIC_VIEW)
+CAST_DWG_OBJECT_TO_OBJECT (AC_AM_BASIC_VIEW_DEF)
+CAST_DWG_OBJECT_TO_OBJECT (AC_AM_COMPLEX_HIDE_SITUATION)
+CAST_DWG_OBJECT_TO_OBJECT (AC_AM_DETAIL_VIEW)
+CAST_DWG_OBJECT_TO_OBJECT (AC_AM_DETAIL_VIEW_DEF)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_ANNOTATION)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_BAND_STYLE_SET)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_CIVIL_VIEWPORT_CONFIG)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_CONTOUR_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_CSV_VIEWPORT_CONFIG)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DBMARKER_STYLE_BLOCK_MAP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DB_CFDBDATA)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DB_CFDB_BOUNDED_VOL_SURFACE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DB_CFDB_VOLUME_SET)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DB_CFDB_VOLUME_SURFACE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DB_FIXED_ARC_HLPT)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DB_FIXED_PARABOLA_HLPT)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DB_FIXED_PARABOLA_HLPTPATSPEAK)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DB_FLOAT_TANGENT_GRADELEN)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DICT_RECORD)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_PI_LABELING)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_CURVE_TABLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_LINE_TABLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PRESSURE_PART_CSV)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SURFACE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_ENTITYCIRCLEINFOS)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_ENTITYEXTENDPARAM)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_EXTERNAL_REFERENCE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_EXTERNAL_REFERENCE_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_EXTRAPOLATE_SURFACE_OP_OBJECT)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_FCCL_INFOS)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_GRAPH_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_BLOCK_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_COLLECTOR_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_TEXT_PROPFIELDOBJECT_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_TEXT_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_TICK_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_LOCAL_COORDINATE_SYSTEM)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_MAPCHECK)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_MARKER_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_NAME_TEMPLATES_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_NAME_TEMPLATES_ROOT)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_NETWORK_PART_DEF)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_NETWORK_PART_RULES)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_NETWORK_PIPE_RUNS)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_NOTIFICATIONINFOS)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_OBJECT)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PIPE_STYLE_BASE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_POINTCLOUD_DATA)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_POINTCLOUD_DATA_IMPL)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_POINT_DESCRIPTION_KEY2)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_POINT_DESCRIPTION_KEY_SET)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_POINT_DESCRIPTION_KEY_SET_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_POINT_GROUP_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_POINT_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_POINT_PG)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_COGO_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_DISTANCE_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_ROAD_DESIGN_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_SPEED_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_QUERY_STATEMENT)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_REGION_PERSISTENT_REACTOR)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SECTION_VIEW_BAND_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_SUBASSEMBLY_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_TREE_NODE_CLONE_HELPER)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_USED_PROPERTYSET_PATH_HOST)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_USER_DEFINED_ATTRIBUTE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_VIEWPORT_CONFIG)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_VIEWPORT_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AECC_XTREE_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AECMX_DB_DISP_REP_DIM_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_MODEL)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_PLAN)
+CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_PROJECTED)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBAREAGROUPDEF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBAREAMODIFIER)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECSDBDISPREPMEMBERPLAN100)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_AECSDBDISPREPMEMBERPLAN50)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHORTOREFFREETRANS)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHORTOREFFREETRANSOPENING)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_BUB_TO_COLGRID)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_ENT_TO_CURVE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_ENT_TO_ENT)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_ENT_TO_GRID_ASSEMBLY)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_ENT_TO_LAYOUT_CELL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_ENT_TO_LAYOUT_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_ENT_TO_LAYOUT_VOLUME)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_ENT_TO_SPACEBOUNDARY)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_ENT_TO_STAIR_LANDING)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_ENT_TO_WALL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_EXTENDED_TAG_TO_ENT)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_FREE_RAILING_TO_STAIR)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_LEAD_ENT_TO_NODE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_MVB_TO_UCS)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_POINT_TO_ENT)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_RAILING)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_RAILING_TO_STAIR)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_TAG_TO_ENT)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_TO_N_REF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_TO_REF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_WINASSEMBLY_TO_WALL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_BLOCK_REF_PATH)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_BLOCK_REF_PATH_DICT_REC)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DICT_RECORD)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DIMGROUP_OVERRIDE_CONTAINER)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPMASSELEMPLANCOMMON)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGPLANCOMMON)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGPLANCOMMONHATCHED)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DOOR_PLAN_GER)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_OPENINGBASE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_PROFILEBASED)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CLIP_VOLUME)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CURTAIN_WALL_LAYOUT)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CURTAIN_WALL_UNIT)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_GRID_ASSEMBLY)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASS_ELEM)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASS_GROUP)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_OPENINGBASE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_POLYGON)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_PROFILEBASED)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_RAILING)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_RAILING_PLAN_COMMON)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ROOF)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ROOFSLAB)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SLAB)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SPACE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SPACE_BOUNDARY)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_STAIR)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_STAIR_PLAN_COMMON)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WALL)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_ASSEMBLY)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_ROPS_STAIR_PLAN_COMMON)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_GRID_ASSEMBLY_STYLE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_OBJECT)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_OBJECT_GEOMETRY_VERSION_CONTAINER)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_PROP_SET_OVERRIDE_CONTAINER)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_REF_DOC)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_STAIR_WINDER_TYPE)
+CAST_DWG_OBJECT_TO_OBJECT (AEC_VARS)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTEDGELIBOBJECT)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTEDGELIBRARY)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTEDGESTANDARDGB)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTEDGESTANDARDGOST)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTEDGESTANDARDGOST13715)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTEDGESTANDARDJIS)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTFCFLIBOBJECT)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTFCFLIBRARY)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTGROUPOBJECT)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTINTERNALREACTOR)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTITEMFILTER)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTITEMFILTERBALLOONEDONLY)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTITEMFILTERCUSTOM)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTITEMFILTERPARTS)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTITEMFILTERSTDPARTS)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTJOINTLIBOBJECT)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTJOINTLIBRARY)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTNAMEDATTR)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTRANGEFLTR)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTSHEETFLTR)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTSURFPROCESS)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTSURFTEXTLIBOBJECT)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTSURFTEXTLIBRARY)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTVIEWFLTR)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTWELDINGLIBOBJECT)
+CAST_DWG_OBJECT_TO_OBJECT (AMDTWELDINGLIBRARY)
+CAST_DWG_OBJECT_TO_OBJECT (AM_ADCIRCTRLINE)
+CAST_DWG_OBJECT_TO_OBJECT (AM_ADLINCTRLINE)
+CAST_DWG_OBJECT_TO_OBJECT (AM_BASE_VIEW)
+CAST_DWG_OBJECT_TO_OBJECT (AM_BASE_VIEW_ORIENT)
+CAST_DWG_OBJECT_TO_OBJECT (AM_CLDFLTS)
+CAST_DWG_OBJECT_TO_OBJECT (AM_DWG_VIEWPORT)
+CAST_DWG_OBJECT_TO_OBJECT (AM_GREF_AXIS)
+CAST_DWG_OBJECT_TO_OBJECT (AM_GREF_PLANE)
+CAST_DWG_OBJECT_TO_OBJECT (AM_ORTHO_VIEW)
+CAST_DWG_OBJECT_TO_OBJECT (AM_ORTHO_VIEW_ORIENT)
+CAST_DWG_OBJECT_TO_OBJECT (AM_VIEWDIMDIAMETER)
+CAST_DWG_OBJECT_TO_OBJECT (AM_VIEWDIMLINEAR)
+CAST_DWG_OBJECT_TO_OBJECT (AM_VIEW_DISPLAY)
+CAST_DWG_OBJECT_TO_OBJECT (AM_VIEW_SELECT_FILTER)
+CAST_DWG_OBJECT_TO_OBJECT (AM_VWNOTEADAPTER)
 CAST_DWG_OBJECT_TO_OBJECT (ANNOTSCALEOBJECTCONTEXTDATA)
-CAST_DWG_OBJECT_TO_OBJECT (ASSOC3POINTANGULARDIMACTIONBODY)
-CAST_DWG_OBJECT_TO_OBJECT (ASSOCALIGNEDDIMACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCARRAYMODIFYACTIONBODY)
-CAST_DWG_OBJECT_TO_OBJECT (ASSOCEDGEACTIONPARAM)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCBALLOONACTIONBODY)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCBENDIDACTIONBODY)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCBENDNODEACTIONBODY)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCBENDTABLEACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCEDGECHAMFERACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCEDGEFILLETACTIONBODY)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCFDMLEADERACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCMLEADERACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCORDINATEDIMACTIONBODY)
-CAST_DWG_OBJECT_TO_OBJECT (ASSOCPERSSUBENTMANAGER)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCPARTSLISTACTIONBODY)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCREFTABLEACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCRESTOREENTITYSTATEACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (ASSOCROTATEDDIMACTIONBODY)
-CAST_DWG_OBJECT_TO_OBJECT (ASSOCSWEPTSURFACEACTIONBODY)
+CAST_DWG_OBJECT_TO_OBJECT (ASSOCVIEWREPACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKPROPERTIESTABLE)
 CAST_DWG_OBJECT_TO_OBJECT (BLOCKPROPERTIESTABLEGRIP)
-CAST_DWG_OBJECT_TO_OBJECT (BREAKDATA)
-CAST_DWG_OBJECT_TO_OBJECT (BREAKPOINTREF)
+CAST_DWG_OBJECT_TO_OBJECT (CENTERLINEACTIONBODY)
+CAST_DWG_OBJECT_TO_OBJECT (CENTERMARKACTIONBODY)
+CAST_DWG_OBJECT_TO_OBJECT (CENTERMARKPATTERNACTIONBODY)
 CAST_DWG_OBJECT_TO_OBJECT (CONTEXTDATAMANAGER)
 CAST_DWG_OBJECT_TO_OBJECT (CSACDOCUMENTOPTIONS)
 CAST_DWG_OBJECT_TO_OBJECT (CURVEPATH)
-CAST_DWG_OBJECT_TO_OBJECT (DATATABLE)
-CAST_DWG_OBJECT_TO_OBJECT (DMDIMOBJECTCONTEXTDATA)
-CAST_DWG_OBJECT_TO_OBJECT (DYNAMICBLOCKPROXYNODE)
-CAST_DWG_OBJECT_TO_OBJECT (GEOMAPIMAGE)
-CAST_DWG_OBJECT_TO_OBJECT (MLEADEROBJECTCONTEXTDATA)
+CAST_DWG_OBJECT_TO_OBJECT (EDGEEXTENSIONACTIONBODY)
+CAST_DWG_OBJECT_TO_OBJECT (IM_STATIC_MAN)
+CAST_DWG_OBJECT_TO_OBJECT (MAPIAMMODULE)
 CAST_DWG_OBJECT_TO_OBJECT (MOTIONPATH)
-CAST_DWG_OBJECT_TO_OBJECT (MTEXTATTRIBUTEOBJECTCONTEXTDATA)
 CAST_DWG_OBJECT_TO_OBJECT (NAVISWORKSMODELDEF)
-CAST_DWG_OBJECT_TO_OBJECT (ORDDIMOBJECTCONTEXTDATA)
-CAST_DWG_OBJECT_TO_OBJECT (PERSUBENTMGR)
 CAST_DWG_OBJECT_TO_OBJECT (POINTPATH)
 CAST_DWG_OBJECT_TO_OBJECT (RADIMLGOBJECTCONTEXTDATA)
-CAST_DWG_OBJECT_TO_OBJECT (RADIMOBJECTCONTEXTDATA)
+CAST_DWG_OBJECT_TO_OBJECT (SMARTCENTERACTIONBODY)
+CAST_DWG_OBJECT_TO_OBJECT (SMARTCENTERACTIONBODYBASE)
 CAST_DWG_OBJECT_TO_OBJECT (SUNSTUDY)
+CAST_DWG_OBJECT_TO_OBJECT (SYSTEM_VAR_BASE)
 CAST_DWG_OBJECT_TO_OBJECT (TVDEVICEPROPERTIES)
+CAST_DWG_OBJECT_TO_OBJECT (VIEWREP)
 // CAST_DWG_OBJECT_TO_OBJECT (ABSHDRAWINGSETTINGS)
 // CAST_DWG_OBJECT_TO_OBJECT (ACAECUSTOBJ)
 // CAST_DWG_OBJECT_TO_OBJECT (ACAEEEMGROBJ)
-// CAST_DWG_OBJECT_TO_OBJECT (ACAMCOMP)
-// CAST_DWG_OBJECT_TO_OBJECT (ACAMCOMPDEF)
-// CAST_DWG_OBJECT_TO_OBJECT (ACAMCOMPDEFMGR)
-// CAST_DWG_OBJECT_TO_OBJECT (ACAMCONTEXTMODELER)
-// CAST_DWG_OBJECT_TO_OBJECT (ACAMGDIMSTD)
-// CAST_DWG_OBJECT_TO_OBJECT (ACAMGFILTERDAT)
-// CAST_DWG_OBJECT_TO_OBJECT (ACAMGHOLECHARTSTDCSN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACAMGHOLECHARTSTDDIN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACAMGHOLECHARTSTDISO)
-// CAST_DWG_OBJECT_TO_OBJECT (ACAMGLAYSTD)
-// CAST_DWG_OBJECT_TO_OBJECT (ACAMGRCOMPDEF)
 // CAST_DWG_OBJECT_TO_OBJECT (ACAMGRCOMPDEFSET)
-// CAST_DWG_OBJECT_TO_OBJECT (ACAMGTITLESTD)
 // CAST_DWG_OBJECT_TO_OBJECT (ACAMMVDBACKUPOBJECT)
-// CAST_DWG_OBJECT_TO_OBJECT (ACAMPROJECT)
-// CAST_DWG_OBJECT_TO_OBJECT (ACAMSHAFTCOMPDEF)
-// CAST_DWG_OBJECT_TO_OBJECT (ACAMSTDPCOMPDEF)
 // CAST_DWG_OBJECT_TO_OBJECT (ACAMWBLOCKTEMPENTS)
 // CAST_DWG_OBJECT_TO_OBJECT (ACARRAYJIGENTITY)
-// CAST_DWG_OBJECT_TO_OBJECT (ACCMCONTEXT)
-// CAST_DWG_OBJECT_TO_OBJECT (ACDBCIRCARCRES)
-// CAST_DWG_OBJECT_TO_OBJECT (ACDBDIMENSIONRES)
 // CAST_DWG_OBJECT_TO_OBJECT (ACDBENTITYCACHE)
-// CAST_DWG_OBJECT_TO_OBJECT (ACDBLINERES)
-// CAST_DWG_OBJECT_TO_OBJECT (ACDBSTDPARTRES_ARC)
-// CAST_DWG_OBJECT_TO_OBJECT (ACDBSTDPARTRES_LINE)
 // CAST_DWG_OBJECT_TO_OBJECT (ACDB_HATCHSCALECONTEXTDATA_CLASS)
 // CAST_DWG_OBJECT_TO_OBJECT (ACDB_HATCHVIEWCONTEXTDATA_CLASS)
 // CAST_DWG_OBJECT_TO_OBJECT (ACDB_PROXY_ENTITY_DATA)
 // CAST_DWG_OBJECT_TO_OBJECT (ACDSRECORD)
 // CAST_DWG_OBJECT_TO_OBJECT (ACDSSCHEMA)
-// CAST_DWG_OBJECT_TO_OBJECT (ACGREFACADMASTER)
-// CAST_DWG_OBJECT_TO_OBJECT (ACGREFMASTER)
-// CAST_DWG_OBJECT_TO_OBJECT (ACIMINTSYSVAR)
-// CAST_DWG_OBJECT_TO_OBJECT (ACIMREALSYSVAR)
-// CAST_DWG_OBJECT_TO_OBJECT (ACIMSTRSYSVAR)
-// CAST_DWG_OBJECT_TO_OBJECT (ACIMSYSVARMAN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMANOOTATIONVIEWSTANDARDANSI)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMANOOTATIONVIEWSTANDARDCSN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMANOOTATIONVIEWSTANDARDDIN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMANOOTATIONVIEWSTANDARDISO)
 // CAST_DWG_OBJECT_TO_OBJECT (ACMAPLEGENDDBOBJECT)
 // CAST_DWG_OBJECT_TO_OBJECT (ACMAPLEGENDITEMDBOBJECT)
 // CAST_DWG_OBJECT_TO_OBJECT (ACMAPMAPVIEWPORTDBOBJECT)
 // CAST_DWG_OBJECT_TO_OBJECT (ACMAPPRINTLAYOUTELEMENTDBOBJECTCONTAINER)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMBALLOON)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMBOM)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMBOMROW)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMBOMROWSTRUCT)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMBOMSTANDARDANSI)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMBOMSTANDARDCSN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMBOMSTANDARDDIN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMBOMSTANDARDISO)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMCENTERLINESTANDARDANSI)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMCENTERLINESTANDARDCSN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMCENTERLINESTANDARDDIN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMCENTERLINESTANDARDISO)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMDATADICTIONARY)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMDATAENTRY)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMDATAENTRYBLOCK)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMID)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDANSI)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDCSN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDDIN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDISO)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMDATUMSTANDARDISO2012)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMDETAILSTANDARDANSI)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMDETAILSTANDARDCSN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMDETAILSTANDARDDIN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMDETAILSTANDARDISO)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMDETAILTANDARDCUSTOM)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMDIMBREAKPERSREACTOR)
 // CAST_DWG_OBJECT_TO_OBJECT (ACMEDRAWINGMAN)
 // CAST_DWG_OBJECT_TO_OBJECT (ACMEVIEW)
 // CAST_DWG_OBJECT_TO_OBJECT (ACME_DATABASE)
 // CAST_DWG_OBJECT_TO_OBJECT (ACME_DOCUMENT)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMFCFRAME)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDANSI)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDCSN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDDIN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDISO)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDISO2004)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMFCFSTANDARDISO2012)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDANSI)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDCSN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDDIN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDISO)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDISO2004)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMIDSTANDARDISO2012)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMNOTESTANDARDANSI)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMNOTESTANDARDCSN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMNOTESTANDARDDIN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMNOTESTANDARDISO)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMPARTLIST)
 // CAST_DWG_OBJECT_TO_OBJECT (ACMPICKOBJ)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSTANDARDANSI)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSTANDARDCSN2002)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSTANDARDCUSTOM)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSTANDARDDIN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSTANDARDISO)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMSECTIONSTANDARDISO2001)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMSTANDARDANSI)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMSTANDARDCSN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMSTANDARDDIN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMSTANDARDISO)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMSURFSTANDARDANSI)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMSURFSTANDARDCSN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMSURFSTANDARDDIN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMSURFSTANDARDISO)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMSURFSTANDARDISO2002)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMSURFSYM)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMTAPERSTANDARDANSI)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMTAPERSTANDARDCSN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMTAPERSTANDARDDIN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMTAPERSTANDARDISO)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMTHREADLINESTANDARDANSI)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMTHREADLINESTANDARDCSN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMTHREADLINESTANDARDDIN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMTHREADLINESTANDARDISO)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMWELDSTANDARDANSI)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMWELDSTANDARDCSN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMWELDSTANDARDDIN)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMWELDSTANDARDISO)
-// CAST_DWG_OBJECT_TO_OBJECT (ACMWELDSYM)
-// CAST_DWG_OBJECT_TO_OBJECT (ACRFATTGENMGR)
-// CAST_DWG_OBJECT_TO_OBJECT (ACRFINSADJ)
-// CAST_DWG_OBJECT_TO_OBJECT (ACRFINSADJUSTERMGR)
-// CAST_DWG_OBJECT_TO_OBJECT (ACRFMCADAPIATTHOLDER)
-// CAST_DWG_OBJECT_TO_OBJECT (ACRFOBJATTMGR)
-// CAST_DWG_OBJECT_TO_OBJECT (ACSH_SUBENT_MATERIAL_CLASS)
-// CAST_DWG_OBJECT_TO_OBJECT (AC_AM_2D_XREF_MGR)
-// CAST_DWG_OBJECT_TO_OBJECT (AC_AM_BASIC_VIEW)
-// CAST_DWG_OBJECT_TO_OBJECT (AC_AM_BASIC_VIEW_DEF)
-// CAST_DWG_OBJECT_TO_OBJECT (AC_AM_COMPLEX_HIDE_SITUATION)
-// CAST_DWG_OBJECT_TO_OBJECT (AC_AM_COMP_VIEW_DEF)
-// CAST_DWG_OBJECT_TO_OBJECT (AC_AM_COMP_VIEW_INST)
 // CAST_DWG_OBJECT_TO_OBJECT (AC_AM_DIRTY_NODES)
-// CAST_DWG_OBJECT_TO_OBJECT (AC_AM_HIDE_SITUATION)
-// CAST_DWG_OBJECT_TO_OBJECT (AC_AM_MAPPER_CACHE)
-// CAST_DWG_OBJECT_TO_OBJECT (AC_AM_MASTER_VIEW_DEF)
-// CAST_DWG_OBJECT_TO_OBJECT (AC_AM_MVD_DEP_MGR)
-// CAST_DWG_OBJECT_TO_OBJECT (AC_AM_OVERRIDE_FILTER)
-// CAST_DWG_OBJECT_TO_OBJECT (AC_AM_PROPS_OVERRIDE)
-// CAST_DWG_OBJECT_TO_OBJECT (AC_AM_SHAFT_HIDE_SITUATION)
-// CAST_DWG_OBJECT_TO_OBJECT (AC_AM_STDP_VIEW_DEF)
 // CAST_DWG_OBJECT_TO_OBJECT (AC_AM_TRANSFORM_GHOST)
 // CAST_DWG_OBJECT_TO_OBJECT (ADAPPL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_ALIGNMENT_DESIGN_CHECK_SET)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_ALIGNMENT_LABEL_SET)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_ALIGNMENT_LABEL_SET_EXT)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_ALIGNMENT_PARCEL_NODE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_ALIGNMENT_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_APPURTENANCE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_ASSEMBLY_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_BUILDING_SITE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_CANT_DIAGRAM_VIEW_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_CATCHMENT_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_CLASS_NODE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_CONTOURVIEW)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_CORRIDOR_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_CANT_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_CSV)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_CURVE_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_DESIGNSPEED_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_GEOMPT_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_INDEXED_PI_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_MINOR_STATION_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_PI_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_SPIRAL_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_STAEQU_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_STATION_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_STATION_OFFSET_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_SUPERELEVATION_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_TABLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_TANGENT_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ALIGNMENT_VERTICAL_GEOMPT_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_APPURTENANCE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_APPURTENANCE_CSV)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_APPURTENANCE_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_APPURTENANCE_PROFILE_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_ASSEMBLY)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE_PROFILE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_AUTO_CORRIDOR_FEATURE_LINE_SECTION)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_AUTO_FEATURE_LINE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_AUTO_FEATURE_LINE_CSV)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_AUTO_FEATURE_LINE_PROFILE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_AUTO_FEATURE_LINE_SECTION)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_BUILDINGSITE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_BUILDINGUTIL_CONNECTOR)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_CANT_DIAGRAM_VIEW)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_CATCHMENT_AREA)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_CATCHMENT_AREA_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_CORRIDOR)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_CROSSING_PIPE_PROFILE_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_CROSSING_PRESSURE_PIPE_PROFILE_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_CSVSTATIONSLIDER)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FACE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FEATURE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FEATURE_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FEATURE_LINE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FEATURE_LINE_CSV)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FEATURE_LINE_PROFILE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FEATURE_LINE_SECTION)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FITTING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FITTING_CSV)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FITTING_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FITTING_PROFILE_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_FLOW_SEGMENT_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_GENERAL_SEGMENT_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_GRADING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_GRAPH)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_GRAPHPROFILE_NETWORKPART)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_GRAPHPROFILE_PRESSUREPART)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_GRID_SURFACE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_GRID_SURFACE_CSV)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_HORGEOMETRY_BAND_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_HYDRO_REGION)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_INTERFERENCE_CHECK)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_INTERFERENCE_PART)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_INTERFERENCE_PART_SECTION)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_INTERSECTION)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_INTERSECTION_LOCATION_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_LEGEND_TABLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_LINE_BETWEEN_POINTS_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_LOTLINE_CSV)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_MASSHAULLINE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_MASS_HAUL_VIEW)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_MATCHLINE_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_MATCH_LINE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_MATERIAL_SECTION)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_NETWORK)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_NOTE_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_OFFSET_ELEV_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PARCEL_BOUNDARY)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PARCEL_FACE_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PARCEL_SEGMENT)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PARCEL_SEGMENT_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PARCEL_SEGMENT_TABLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PARCEL_TABLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PIPE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PIPENETWORK_BAND_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PIPE_CSV)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PIPE_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PIPE_PROFILE_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PIPE_SECTION_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PIPE_TABLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_POINT_ENT)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_POINT_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_POINT_TABLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PRESSUREPIPENETWORK)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PRESSURE_PART_TABLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PRESSURE_PIPE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PRESSURE_PIPE_CSV)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PRESSURE_PIPE_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PRESSURE_PIPE_PROFILE_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PRESSURE_PIPE_SECTION_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PROFILE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PROFILEDATA_BAND_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PROFILE_PROJECTION)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PROFILE_PROJECTION_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PROFILE_VIEW)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_PROFILE_VIEW_DEPTH_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_QUANTITY_TAKEOFF_AGGREGATE_EARTHWORK_TABLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_RIGHT_OF_WAY)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SAMPLELINE_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SAMPLE_LINE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SAMPLE_LINE_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTIONALDATA_BAND_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTIONDATA_BAND_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTIONSEGMENT_BAND_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_CORRIDOR)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_CORRIDOR_POINT_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_GRADEBREAK_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_MINOR_OFFSET_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_OFFSET_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_PIPENETWORK)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_PRESSUREPIPENETWORK)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_PROJECTION)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_PROJECTION_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_SEGMENT_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_VIEW)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_VIEW_DEPTH_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SECTION_VIEW_QUANTITY_TAKEOFF_TABLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SHEET)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SPANNING_PIPE_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SPANNING_PIPE_PROFILE_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_STATION_ELEV_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_STRUCTURE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_STRUCTURE_CSV)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_STRUCTURE_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_STRUCTURE_PROFILE_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_STRUCTURE_SECTION_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SUBASSEMBLY)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SUPERELEVATION_BAND_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SUPERELEVATION_DIAGRAM_VIEW)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SURFACE_CONTOUR_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SURFACE_ELEVATION_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SURFACE_SLOPE_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SURVEY_FIGURE_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SVFIGURE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SVFIGURE_CSV)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SVFIGURE_PROFILE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SVFIGURE_SECTION)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SVFIGURE_SEGMENT_LABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_SVNETWORK)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_TANGENT_INTERSECTION_TABLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_TIN_SURFACE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_TIN_SURFACE_CSV)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VALIGNMENT_CRESTCURVE_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VALIGNMENT_CSV)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VALIGNMENT_HAGEOMPT_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VALIGNMENT_LINE_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VALIGNMENT_MINOR_STATION_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VALIGNMENT_PVI_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VALIGNMENT_SAGCURVE_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VALIGNMENT_STATION_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VERTICALGEOMETRY_BAND_LABEL_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VIEWFRAME_LABELING)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_DISP_REP_VIEW_FRAME)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_FEATURELINE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_FEATURE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_FITTING_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_FORMAT_MANAGER_OBJECT)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_GRADEVIEW)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_GRADING_CRITERIA)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_GRADING_CRITERIA_SET)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_GRADING_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_GRADING_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_IMPORT_STORM_SEWER_DEFAULTS)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_INTERFERENCE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_INTERSECTION_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_COLLECTOR_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_NODE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_RADIAL_LINE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_TEXT_ITERATOR_CURVE_OR_SPIRAL_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_TEXT_ITERATOR_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_TEXT_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_LABEL_VECTOR_ARROW_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_LEGEND_TABLE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_MASS_HAUL_LINE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_MASS_HAUL_VIEW_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_MATCHLINE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_MATERIAL_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_NETWORK_PART_CATALOG_DEF_NODE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_NETWORK_PART_FAMILY_ITEM)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_NETWORK_PART_LIST)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_NETWORK_RULE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PARCEL_NODE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PARCEL_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PART_SIZE_FILTER)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PIPE_RULES)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PIPE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PIPE_STYLE_EXTENSION)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_POINTCLOUD_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_POINTVIEW)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_POINT_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PRESSURE_PART_LIST)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PRESSURE_PIPE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILESECTIONENTITY_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_DESIGN_CHECK_SET)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_LABEL_SET)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_BAND_STYLE_SET)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_DATA_BAND_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_HORIZONTAL_GEOMETRY_BAND_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_PIPE_NETWORK_BAND_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_SECTIONAL_DATA_BAND_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_SUPERELEVATION_DIAGRAM_BAND_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_PROFILE_VIEW_VERTICAL_GEOMETRY_BAND_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_QUANTITY_TAKEOFF_CRITERIA)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_ROADWAYLINK_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_ROADWAYMARKER_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_ROADWAYSHAPE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_ROADWAY_STYLE_SET)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_ROOT_SETTINGS_NODE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_SAMPLE_LINE_GROUP_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_SAMPLE_LINE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_SECTION_LABEL_SET)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_SECTION_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_SECTION_VIEW_BAND_STYLE_SET)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_SECTION_VIEW_DATA_BAND_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_SECTION_VIEW_ROAD_SURFACE_BAND_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_SECTION_VIEW_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_SETTINGS_NODE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_SHEET_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_SLOPE_PATTERN_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_STATION_FORMAT_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_STRUCTURE_RULES)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_STUCTURE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_SUPERELEVATION_DIAGRAM_VIEW_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_SURFACE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_SVFIGURE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_SVNETWORK_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_TABLE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_TAG_MANAGER)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_TREE_NODE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_USER_DEFINED_ATTRIBUTE_CLASSIFICATION)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_VALIGNMENT_STYLE_EXTENSION)
-// CAST_DWG_OBJECT_TO_OBJECT (AECC_VIEW_FRAME_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_PROPS_MEMBER)
-// CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_PROPS_MEMBER_LOGICAL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_PROPS_MEMBER_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_PROPS_MEMBER_PLAN_SKETCH)
-// CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_PROPS_MEMBER_PROJECTED)
-// CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_ELEVATION_DESIGN)
-// CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_ELEVATION_DETAIL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_LOGICAL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_MODEL_DESIGN)
-// CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_MODEL_DETAIL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_PLAN_DESIGN)
-// CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_PLAN_DETAIL)
-// CAST_DWG_OBJECT_TO_OBJECT (AECS_DISP_REP_MEMBER_PLAN_SKETCH)
-// CAST_DWG_OBJECT_TO_OBJECT (AECS_MEMBER_NODE_SHAPE)
-// CAST_DWG_OBJECT_TO_OBJECT (AECS_MEMBER_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_2DSECTION_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPBDGELEVLINEPLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPBDGELEVLINEPLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPBDGSECTIONLINEPLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPBDGSECTIONLINEPLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCEILINGGRIDPLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCEILINGGRIDPLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCOLUMNGRIDPLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCOLUMNGRIDPLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCURTAINWALLLAYOUTPLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCURTAINWALLLAYOUTPLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCURTAINWALLUNITPLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPCURTAINWALLUNITPLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPMVBLOCKREFPLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPMVBLOCKREFPLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPROOFPLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPROOFPLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPROOFSLABPLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPROOFSLABPLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPSLABPLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPSLABPLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPSPACEPLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPSPACEPLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPWALLPLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPWALLPLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPWINDOWASSEMBLYPLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPWINDOWASSEMBLYPLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPZONE100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBDISPREPZONE50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBZONEDEF)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_AECDBZONESTYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_ANCHOR_OPENINGBASE_TO_WALL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_CLASSIFICATION_DEF)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_CLASSIFICATION_SYSTEM_DEF)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_CLEANUP_GROUP_DEF)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_CURTAIN_WALL_LAYOUT_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_CURTAIN_WALL_UNIT_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_CVSECTIONVIEW)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DB_DISP_REP_DIM_GROUP_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DB_DISP_REP_DIM_GROUP_PLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DB_DISP_REP_DIM_GROUP_PLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DIM_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPLAYTHEME_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPMASSELEMPLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPMASSELEMPLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPMASSGROUPPLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPMASSGROUPPLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGPLAN100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGPLAN50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGPLANREFLECTED)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPREPAECDBDISPREPOPENINGSILLPLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPROPSMASSELEMPLANCOMMON)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPROPSMASSGROUPPLANCOMMON)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPROPSOPENINGPLANCOMMON)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPROPSOPENINGPLANCOMMONHATCHED)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISPROPSOPENINGSILLPLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_2D_SECTION)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_CLIP_VOLUME)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_CLIP_VOLUME_RESULT)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DIM)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DISPLAYTHEME)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DOOR)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DOOR_NOMINAL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DOOR_PLAN_100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DOOR_PLAN_50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DOOR_THRESHOLD_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_DOOR_THRESHOLD_SYMBOL_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_EDITINPLACEPROFILE_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_ENT)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_ENT_REF)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_GRID_ASSEMBLY_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_GRID_ASSEMBLY_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_LAYOUT_CURVE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_LAYOUT_GRID2D)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_LAYOUT_GRID3D)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_MASKBLOCK)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_MASS_ELEM_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_MASS_GROUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_MATERIAL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_OPENING)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_POLYGON_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_POLYGON_TRUECOLOUR)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_RAILING_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_RAILING_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_ROOF)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_ROOFSLAB)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_ROOFSLAB_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_SCHEDULE_TABLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_SLAB)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_SLAB_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_SLICE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_SPACE_DECOMPOSED)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_SPACE_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_SPACE_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_STAIR_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_STAIR_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_STAIR_PLAN_OVERLAPPING)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WALL_GRAPH)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WALL_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WALL_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WALL_SCHEM)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WINDOW)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WINDOW_ASSEMBLY_SILL_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WINDOW_NOMINAL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WINDOW_PLAN_100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WINDOW_PLAN_50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_WINDOW_SILL_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_PROPS_ZONE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_2D_SECTION)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ANCHOR)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ANCHOR_BUB_TO_GRID)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ANCHOR_BUB_TO_GRID_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ANCHOR_BUB_TO_GRID_RCP)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ANCHOR_ENT_TO_NODE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ANCHOR_EXT_TAG_TO_ENT)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ANCHOR_TAG_TO_ENT)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_BDG_ELEVLINE_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_BDG_ELEVLINE_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_BDG_ELEVLINE_RCP)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_BDG_SECTIONLINE_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_BDG_SECTIONLINE_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_BDG_SECTIONLINE_RCP)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_BDG_SECTION_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_BDG_SECTION_SUBDIV)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CEILING_GRID)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CEILING_GRID_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CEILING_GRID_RCP)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CLIP_VOLUME_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CLIP_VOLUME_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CLIP_VOLUME_RESULT)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CLIP_VOLUME_RESULT_SUBDIV)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_COLUMN_GRID)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_COLUMN_GRID_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_COLUMN_GRID_RCP)
+// CAST_DWG_OBJECT_TO_OBJECT (AECIDBCOLOR)
+// CAST_DWG_OBJECT_TO_OBJECT (AECIDBCOLORMAP)
+// CAST_DWG_OBJECT_TO_OBJECT (AECIDBEMBEDDEDIMAGEDATA)
+// CAST_DWG_OBJECT_TO_OBJECT (AECIDBEMBEDDEDRASTERIMAGE)
+// CAST_DWG_OBJECT_TO_OBJECT (AECIDBEMBEDDEDRASTERIMAGEDEF)
+// CAST_DWG_OBJECT_TO_OBJECT (AECIDBRASTERIMAGEDEF)
 // CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_COL_BLOCK)
 // CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_COL_CIRCARC2D)
 // CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_COL_CONCOINCIDENT)
@@ -3431,155 +5632,19 @@ CAST_DWG_OBJECT_TO_OBJECT (TVDEVICEPROPERTIES)
 // CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_COL_PROFILE)
 // CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_COL_WORKPLANE)
 // CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_COL_WORKPLANE_REF)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CONFIG)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CURTAIN_WALL_LAYOUT_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CURTAIN_WALL_LAYOUT_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CURTAIN_WALL_UNIT_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_CURTAIN_WALL_UNIT_PLAN)
 // CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DCM_DIMRADIUS)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DISPLAYTHEME)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_ELEV)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_NOMINAL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_PLAN_50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_PLAN_HEKTO)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_RCP)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_THRESHOLD_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_DOOR_THRESHOLD_SYMBOL_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_EDITINPLACEPROFILE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ENT_REF)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_LAYOUT_CURVE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_LAYOUT_GRID2D)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_LAYOUT_GRID3D)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASKBLOCK_REF)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASKBLOCK_REF_RCP)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASS_ELEM_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASS_ELEM_RCP)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASS_ELEM_SCHEM)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASS_GROUP_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASS_GROUP_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MASS_GROUP_RCP)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MATERIAL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MVBLOCK_REF)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MVBLOCK_REF_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_MVBLOCK_REF_RCP)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_OPENING)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_OPENING_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_POLYGON_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_POLYGON_TRUECOLOUR)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_RAILING_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_RAILING_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_RAILING_PLAN_100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_RAILING_PLAN_50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ROOFSLAB_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ROOFSLAB_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ROOF_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ROOF_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ROOF_RCP)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SCHEDULE_TABLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SET)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SLAB_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SLAB_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SLICE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SPACE_DECOMPOSED)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SPACE_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SPACE_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SPACE_RCP)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_SPACE_VOLUME)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_STAIR_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_STAIR_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_STAIR_PLAN_100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_STAIR_PLAN_50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_STAIR_PLAN_OVERLAPPING)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_STAIR_RCP)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WALL_GRAPH)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WALL_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WALL_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WALL_RCP)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WALL_SCHEM)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOWASSEMBLY_SILL_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_ASSEMBLY_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_ASSEMBLY_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_ELEV)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_MODEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_NOMINAL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_PLAN_100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_PLAN_50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_RCP)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_WINDOW_SILL_PLAN)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_REP_ZONE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_ROPS_RAILING_PLAN_100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_ROPS_RAILING_PLAN_50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_ROPS_STAIR_PLAN_100)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DISP_ROPS_STAIR_PLAN_50)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_DOOR_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_ENDCAP_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_FRAME_DEF)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_LAYERKEY_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_LIST_DEF)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_MASKBLOCK_DEF)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_MASS_ELEM_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_MATERIAL_DEF)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_MVBLOCK_DEF)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_MVBLOCK_REF)
 // CAST_DWG_OBJECT_TO_OBJECT (AEC_NOTIFICATION_TRACKER)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_POLYGON)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_POLYGON_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_PROPERTY_SET_DEF)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_RAILING_STYLE)
 // CAST_DWG_OBJECT_TO_OBJECT (AEC_REFEDIT_STATUS_TRACKER)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_ROOFSLABEDGE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_ROOFSLAB_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_SCHEDULE_DATA_FORMAT)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_SLABEDGE_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_SLAB_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_SPACE_STYLES)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_STAIR_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_STAIR_WINDER_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_STAIR_WINDER_TYPE_BALANCED)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_STAIR_WINDER_TYPE_MANUAL)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_STAIR_WINDER_TYPE_SINGLE_POINT)
 // CAST_DWG_OBJECT_TO_OBJECT (AEC_VARS_AECBBLDSRV)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_VARS_ARCHBASE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_VARS_DWG_SETUP)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_VARS_MUNICH)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_VARS_STRUCTUREBASE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_WALLMOD_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_WALL_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_WINDOW_ASSEMBLY_STYLE)
-// CAST_DWG_OBJECT_TO_OBJECT (AEC_WINDOW_STYLE)
 // CAST_DWG_OBJECT_TO_OBJECT (ALIGNMENTGRIPENTITY)
-// CAST_DWG_OBJECT_TO_OBJECT (AMCONTEXTMGR)
 // CAST_DWG_OBJECT_TO_OBJECT (AMDTADMENUSTATE)
 // CAST_DWG_OBJECT_TO_OBJECT (AMDTAMMENUSTATE)
 // CAST_DWG_OBJECT_TO_OBJECT (AMDTBROWSERDBTAB)
 // CAST_DWG_OBJECT_TO_OBJECT (AMDTDMMENUSTATE)
-// CAST_DWG_OBJECT_TO_OBJECT (AMDTEDGESTANDARDDIN)
-// CAST_DWG_OBJECT_TO_OBJECT (AMDTEDGESTANDARDDIN13715)
-// CAST_DWG_OBJECT_TO_OBJECT (AMDTEDGESTANDARDISO)
-// CAST_DWG_OBJECT_TO_OBJECT (AMDTEDGESTANDARDISO13715)
-// CAST_DWG_OBJECT_TO_OBJECT (AMDTFORMULAUPDATEDISPATCHER)
-// CAST_DWG_OBJECT_TO_OBJECT (AMDTINTERNALREACTOR)
 // CAST_DWG_OBJECT_TO_OBJECT (AMDTMCOMMENUSTATE)
 // CAST_DWG_OBJECT_TO_OBJECT (AMDTMENUSTATEMGR)
-// CAST_DWG_OBJECT_TO_OBJECT (AMDTNOTE)
-// CAST_DWG_OBJECT_TO_OBJECT (AMDTNOTETEMPLATEDB)
-// CAST_DWG_OBJECT_TO_OBJECT (AMDTSECTIONSYM)
-// CAST_DWG_OBJECT_TO_OBJECT (AMDTSECTIONSYMLABEL)
-// CAST_DWG_OBJECT_TO_OBJECT (AMDTSYSATTR)
-// CAST_DWG_OBJECT_TO_OBJECT (AMGOBJPROPCFG)
-// CAST_DWG_OBJECT_TO_OBJECT (AMGSETTINGSOBJ)
-// CAST_DWG_OBJECT_TO_OBJECT (AMIMASTER)
-// CAST_DWG_OBJECT_TO_OBJECT (AM_DRAWING_MGR)
-// CAST_DWG_OBJECT_TO_OBJECT (AM_DWGMGR_NAME)
-// CAST_DWG_OBJECT_TO_OBJECT (AM_DWG_DOCUMENT)
-// CAST_DWG_OBJECT_TO_OBJECT (AM_DWG_SHEET)
-// CAST_DWG_OBJECT_TO_OBJECT (AM_VIEWDIMPARMAP)
 // CAST_DWG_OBJECT_TO_OBJECT (BINRECORD)
 // CAST_DWG_OBJECT_TO_OBJECT (CAMSCATALOGAPPOBJECT)
-// CAST_DWG_OBJECT_TO_OBJECT (CAMSSTRUCTBTNSTATE)
 // CAST_DWG_OBJECT_TO_OBJECT (CATALOGSTATE)
 // CAST_DWG_OBJECT_TO_OBJECT (CBROWSERAPPOBJECT)
 // CAST_DWG_OBJECT_TO_OBJECT (DEPMGR)
@@ -3608,14 +5673,12 @@ CAST_DWG_OBJECT_TO_OBJECT (TVDEVICEPROPERTIES)
 // CAST_DWG_OBJECT_TO_OBJECT (IRD_OBJ_RECORD)
 // CAST_DWG_OBJECT_TO_OBJECT (MAPFSMRVOBJECT)
 // CAST_DWG_OBJECT_TO_OBJECT (MAPGWSUNDOOBJECT)
-// CAST_DWG_OBJECT_TO_OBJECT (MAPIAMMOUDLE)
 // CAST_DWG_OBJECT_TO_OBJECT (MAPMETADATAOBJECT)
 // CAST_DWG_OBJECT_TO_OBJECT (MAPRESOURCEMANAGEROBJECT)
 // CAST_DWG_OBJECT_TO_OBJECT (MOVEACTIONENTITY)
 // CAST_DWG_OBJECT_TO_OBJECT (McDbContainer2)
 // CAST_DWG_OBJECT_TO_OBJECT (McDbMarker)
 // CAST_DWG_OBJECT_TO_OBJECT (NAMEDAPPL)
-// CAST_DWG_OBJECT_TO_OBJECT (NEWSTDPARTPARLIST)
 // CAST_DWG_OBJECT_TO_OBJECT (NPOCOLLECTION)
 // CAST_DWG_OBJECT_TO_OBJECT (OBJCLONER)
 // CAST_DWG_OBJECT_TO_OBJECT (PARAMMGR)
@@ -3623,7 +5686,6 @@ CAST_DWG_OBJECT_TO_OBJECT (TVDEVICEPROPERTIES)
 // CAST_DWG_OBJECT_TO_OBJECT (PILLAR)
 // CAST_DWG_OBJECT_TO_OBJECT (ROTATEACTIONENTITY)
 // CAST_DWG_OBJECT_TO_OBJECT (SCALEACTIONENTITY)
-// CAST_DWG_OBJECT_TO_OBJECT (STDPART2D)
 // CAST_DWG_OBJECT_TO_OBJECT (STRETCHACTIONENTITY)
 // CAST_DWG_OBJECT_TO_OBJECT (TCH_ARROW)
 // CAST_DWG_OBJECT_TO_OBJECT (TCH_AXIS_LABEL)
@@ -3750,7 +5812,8 @@ dwg_set_HEADER_utf8text (Dwg_Data *restrict dwg,
 #  ifndef HAVE_NONNULL
   if (dwg && fieldname && utf8)
 #  endif
-    return dwg_dynapi_header_set_value (dwg, fieldname, utf8, 0);
+    return dwg_dynapi_header_set_value (dwg, fieldname, (const void *)&utf8,
+                                        1);
 #  ifndef HAVE_NONNULL
   else
     return false;
@@ -3838,7 +5901,8 @@ dwg_set_ENTITY_common_utf8text (Dwg_Object_Entity *restrict obj,
 #  ifndef HAVE_NONNULL
   if (obj && fieldname && utf8)
 #  endif
-    return dwg_dynapi_common_set_value (obj, fieldname, utf8, 0);
+    return dwg_dynapi_common_set_value (obj, fieldname, (const void *)&utf8,
+                                        1);
 #  ifndef HAVE_NONNULL
   else
     return false;
@@ -3868,7 +5932,8 @@ dwg_set_OBJECT_common_utf8text (Dwg_Object_Object *restrict obj,
 #  ifndef HAVE_NONNULL
   if (obj && fieldname && utf8)
 #  endif
-    return dwg_dynapi_common_set_value (obj, fieldname, utf8, 1);
+    return dwg_dynapi_common_set_value (obj, fieldname, (const void *)&utf8,
+                                        1);
 #  ifndef HAVE_NONNULL
   else
     return false;
@@ -4040,7 +6105,7 @@ dwg_ent_get_STRING (const void *restrict _obj, const char *restrict fieldname)
     return NULL;
 #  endif
   {
-    char *str;
+    void *str;
     Dwg_DYNAPI_field field = { 0 };
     int error;
     const Dwg_Object *obj
@@ -4051,9 +6116,15 @@ dwg_ent_get_STRING (const void *restrict _obj, const char *restrict fieldname)
     if (!dwg_dynapi_entity_value ((void *)_obj, obj->name, fieldname, &str,
                                   &field))
       return NULL;
-    if (field.is_string || strEQc (field.type, "TF"))
+    if (field.is_string)
       {
-        return str;
+        // as UTF-8. A malloc'ed copy if the string needed a conversion,
+        // use dwg_ent_get_UTF8 to detect that.
+        return bit_T_to_utf8 ((BITCODE_T)str);
+      }
+    else if (strEQc (field.type, "TF"))
+      {
+        return (char *)str;
       }
     else
       {
@@ -4109,7 +6180,7 @@ dwg_ent_set_STRING (void *restrict _obj, const char *restrict fieldname,
     return false;
 #  endif
   {
-    char *dummy;
+    void *dummy;
     Dwg_DYNAPI_field field = { 0 };
     int error;
     const Dwg_Object *obj
@@ -4120,10 +6191,15 @@ dwg_ent_set_STRING (void *restrict _obj, const char *restrict fieldname,
     if (!dwg_dynapi_entity_value ((void *)_obj, obj->name, fieldname, &dummy,
                                   &field))
       return false;
-    if (field.is_string || strEQc (field.type, "TF"))
+    if (field.is_string)
       {
         return dwg_dynapi_entity_set_value ((void *)_obj, obj->name, fieldname,
-                                            str, 0);
+                                            (const void *)&str, 1);
+      }
+    else if (strEQc (field.type, "TF"))
+      {
+        return dwg_dynapi_entity_set_value ((void *)_obj, obj->name, fieldname,
+                                            (const void *)&str, 0);
       }
     else
       {
@@ -4143,7 +6219,7 @@ dwg_ent_set_UTF8 (void *restrict _obj, const char *restrict fieldname,
     return false;
 #  endif
   {
-    char *dummy;
+    void *dummy;
     Dwg_DYNAPI_field field = { 0 };
     int error;
     const Dwg_Object *obj
@@ -4154,10 +6230,15 @@ dwg_ent_set_UTF8 (void *restrict _obj, const char *restrict fieldname,
     if (!dwg_dynapi_entity_value ((void *)_obj, obj->name, fieldname, &dummy,
                                   &field))
       return false;
-    if (field.is_string || strEQc (field.type, "TF"))
+    if (field.is_string)
       {
         return dwg_dynapi_entity_set_value ((void *)_obj, obj->name, fieldname,
-                                            utf8text, 1);
+                                            (const void *)&utf8text, 1);
+      }
+    else if (strEQc (field.type, "TF"))
+      {
+        return dwg_dynapi_entity_set_value ((void *)_obj, obj->name, fieldname,
+                                            (const void *)&utf8text, 0);
       }
     else
       {
@@ -5498,10 +7579,7 @@ dwg_ent_text_get_text (const dwg_ent_text *restrict ent, int *restrict error)
   if (ent)
     {
       *error = 0;
-      if (dwg_version >= R_2007)
-        return bit_convert_TU ((BITCODE_TU)ent->text_value);
-      else
-        return ent->text_value;
+      return bit_T_to_utf8 (ent->text_value);
     }
   else
     {
@@ -5918,10 +7996,7 @@ dwg_ent_attrib_get_text (const dwg_ent_attrib *restrict ent,
   if (ent)
     {
       *error = 0;
-      if (dwg_version >= R_2007)
-        return bit_convert_TU ((BITCODE_TU)ent->text_value);
-      else
-        return ent->text_value;
+      return bit_T_to_utf8 (ent->text_value);
     }
   else
     {
@@ -6333,10 +8408,7 @@ dwg_ent_attdef_get_default_value (const dwg_ent_attdef *restrict ent,
   if (ent)
     {
       *error = 0;
-      if (dwg_version >= R_2007)
-        return bit_convert_TU ((BITCODE_TU)ent->default_value);
-      else
-        return ent->default_value;
+      return bit_T_to_utf8 (ent->default_value);
     }
   else
     {
@@ -7298,7 +9370,7 @@ dwg_ent_block_set_name (dwg_ent_block *restrict ent, const char *name,
   Dwg_Data *dwg = dwg_obj_generic_dwg (ent, error);
   if (ent && !error)
     {
-      ent->name = dwg_add_u8_input (dwg, default_value);
+      ent->name = dwg_add_u8_input (dwg, name);
     }
   else
     {
@@ -7322,10 +9394,7 @@ dwg_ent_block_get_name (const dwg_ent_block *restrict block,
   if (block)
     {
       *error = 0;
-      if (dwg_version >= R_2007)
-        return bit_convert_TU ((BITCODE_TU)block->name);
-      else
-        return block->name;
+      return bit_T_to_utf8 (block->name);
     }
   else
     {
@@ -9447,10 +11516,7 @@ dwg_obj_mlinestyle_get_name (const dwg_obj_mlinestyle *restrict mlinestyle,
   if (mlinestyle)
     {
       *error = 0;
-      if (dwg_version >= R_2007)
-        return bit_convert_TU ((BITCODE_TU)mlinestyle->name);
-      else
-        return mlinestyle->name;
+      return bit_T_to_utf8 (mlinestyle->name);
     }
   else
     {
@@ -9498,10 +11564,7 @@ dwg_obj_mlinestyle_get_desc (const dwg_obj_mlinestyle *restrict mlinestyle,
   if (mlinestyle)
     {
       *error = 0;
-      if (dwg_version >= R_2007)
-        return bit_convert_TU ((BITCODE_TU)mlinestyle->description);
-      else
-        return mlinestyle->description;
+      return bit_T_to_utf8 (mlinestyle->description);
     }
   else
     {
@@ -9735,7 +11798,7 @@ EXPORT dwg_object_ref *
 dwg_obj_appid_control_get_appid (const dwg_obj_appid_control *restrict appid,
                                  const BITCODE_BS idx, int *restrict error)
 {
-  if (appid != NULL && idx < appid->num_entries)
+  if (appid != NULL && appid->entries && idx < appid->num_entries)
     {
       *error = 0;
       return appid->entries[idx];
@@ -9766,10 +11829,7 @@ dwg_obj_appid_get_name (const dwg_obj_appid *restrict appid,
   if (appid)
     {
       *error = 0;
-      if (dwg_version >= R_2007)
-        return bit_convert_TU ((BITCODE_TU)appid->name);
-      else
-        return appid->name;
+      return bit_T_to_utf8 (appid->name);
     }
   else
     {
@@ -9871,13 +11931,10 @@ dwg_ent_dim_get_block_name (const dwg_ent_dim *restrict dim,
 {
   if (dim)
     {
-      char *name = ((dwg_ent_dim_linear *)dim)
-                       ->block->obj->tio.object->tio.BLOCK_HEADER->name;
+      BITCODE_T name = ((dwg_ent_dim_linear *)dim)
+                           ->block->obj->tio.object->tio.BLOCK_HEADER->name;
       *error = 0;
-      if (dwg_version >= R_2007)
-        return bit_convert_TU ((BITCODE_TU)name);
-      else
-        return name;
+      return bit_T_to_utf8 (name);
     }
   else
     {
@@ -10291,10 +12348,7 @@ dwg_ent_dim_get_user_text (const dwg_ent_dim *restrict dim,
   if (dim)
     {
       *error = 0;
-      if (dwg_version >= R_2007)
-        return bit_convert_TU ((BITCODE_TU)dim->user_text);
-      else
-        return dim->user_text;
+      return bit_T_to_utf8 (dim->user_text);
     }
   else
     {
@@ -10316,10 +12370,10 @@ EXPORT void
 dwg_ent_dim_set_user_text (dwg_ent_dim *restrict dim,
                            const char *restrict text, int *restrict error)
 {
-  Dwg_Data *dwg = dwg_obj_generic_dwg (ent, error);
-  if (ent && !error)
+  Dwg_Data *dwg = dwg_obj_generic_dwg (dim, error);
+  if (dim && !error)
     {
-      ent->user_text = dwg_add_u8_input (dwg, text);
+      dim->user_text = dwg_add_u8_input (dwg, text);
     }
   else
     {
@@ -13018,10 +15072,7 @@ dwg_ent_mtext_get_text (const dwg_ent_mtext *restrict ent, int *restrict error)
   if (ent)
     {
       *error = 0;
-      if (dwg_version >= R_2007)
-        return bit_convert_TU ((BITCODE_TU)ent->text); // a copy
-      else
-        return ent->text; // the ref
+      return bit_T_to_utf8 (ent->text); // a copy if converted, else the ref
     }
   else
     {
@@ -13952,10 +16003,10 @@ dwg_ent_tolerance_set_text_string (dwg_ent_tolerance *restrict tol,
                                    const char *restrict string,
                                    int *restrict error)
 {
-  Dwg_Data *dwg = dwg_obj_generic_dwg (ent, error);
-  if (ent && !error)
+  Dwg_Data *dwg = dwg_obj_generic_dwg (tol, error);
+  if (tol && !error)
     {
-      ent->text_value = dwg_add_u8_input (dwg, string);
+      tol->text_value = dwg_add_u8_input (dwg, string);
     }
   else
     {
@@ -13973,10 +16024,7 @@ dwg_ent_tolerance_get_text_string (const dwg_ent_tolerance *restrict tol,
   if (tol)
     {
       *error = 0;
-      if (dwg_version >= R_2007)
-        return bit_convert_TU ((BITCODE_TU)tol->text_value);
-      else
-        return tol->text_value;
+      return bit_T_to_utf8 (tol->text_value);
     }
   else
     {
@@ -15436,10 +17484,7 @@ dwg_ent_viewport_get_style_sheet (const dwg_ent_viewport *restrict vp,
   if (vp)
     {
       *error = 0;
-      if (dwg_version >= R_2007)
-        return bit_convert_TU ((BITCODE_TU)vp->style_sheet);
-      else
-        return vp->style_sheet;
+      return bit_T_to_utf8 (vp->style_sheet);
     }
   else
     {
@@ -17585,9 +19630,9 @@ dwg_ent_image_get_pt0 (const dwg_ent_image *restrict image,
   )
     {
       *error = 0;
-      point->x = image->pt0.x;
-      point->y = image->pt0.y;
-      point->z = image->pt0.z;
+      point->x = image->origin.x;
+      point->y = image->origin.y;
+      point->z = image->origin.z;
     }
   else
     {
@@ -17609,9 +19654,9 @@ dwg_ent_image_set_pt0 (dwg_ent_image *restrict image,
   )
     {
       *error = 0;
-      image->pt0.x = point->x;
-      image->pt0.y = point->y;
-      image->pt0.z = point->z;
+      image->origin.x = point->x;
+      image->origin.y = point->y;
+      image->origin.z = point->z;
     }
   else
     {
@@ -22462,6 +24507,20 @@ dwg_ent_table_get_data_vert_right_visibility (
 
 #endif /* __AFL_COMPILER ************************************************ */
 
+/* R13-R2000: the vertex after vobj of a POLYLINE, by its next_entity link
+   as dwg_next_entity: vertices added later, e.g. the fit vertices of a
+   spline-fit POLYLINE, are after the SEQEND in the objects but linked in
+   their place.  NULL after vlast, or after as many steps as objects,
+   which only a broken, cyclic chain takes.  */
+static Dwg_Object *
+polyline_next_vertex (const Dwg_Object *vobj, const Dwg_Object *vlast,
+                      BITCODE_BL *steps)
+{
+  if (vobj == vlast || ++*steps >= vobj->parent->num_objects)
+    return NULL;
+  return dwg_next_entity (vobj);
+}
+
 /** Returns number of vertices
  */
 EXPORT BITCODE_BL
@@ -22483,6 +24542,7 @@ dwg_object_polyline_2d_get_numpoints (const dwg_object *restrict obj,
         {
           Dwg_Object *vobj = dwg_ref_object (dwg, _obj->first_vertex);
           Dwg_Object *vlast = dwg_ref_object (dwg, _obj->last_vertex);
+          BITCODE_BL steps = 0;
           if (!vobj)
             *error = 1;
           else
@@ -22495,7 +24555,7 @@ dwg_object_polyline_2d_get_numpoints (const dwg_object *restrict obj,
                     *error = 1; // return not all vertices, but some
                 }
               // vlast is the last vertex, not one past it
-              while (vobj != vlast && (vobj = dwg_next_object (vobj)));
+              while ((vobj = polyline_next_vertex (vobj, vlast, &steps)));
             }
         }
       else // <r13: iterate over vertices until seqend
@@ -22570,11 +24630,11 @@ polyline_2d_vertices_r13 (Dwg_Data *restrict dwg,
   BITCODE_BL i = 0;
   Dwg_Object *vobj = dwg_ref_object (dwg, _obj->first_vertex);
   Dwg_Object *vlast = dwg_ref_object (dwg, _obj->last_vertex);
+  BITCODE_BL steps = 0;
   if (!vobj)
     *error = 1;
-  while (vobj && polyline_2d_add_vertex (verts, &i, num_points, vobj, error)
-         && vobj != vlast)
-    vobj = dwg_next_object (vobj);
+  while (vobj && polyline_2d_add_vertex (verts, &i, num_points, vobj, error))
+    vobj = polyline_next_vertex (vobj, vlast, &steps);
 }
 
 // <R13: iterate over the vertices until the SEQEND
@@ -22693,6 +24753,170 @@ dwg_object_polyline_2d_get_bulges (const dwg_object *restrict obj,
   return bulges;
 }
 
+/** Returns a copy of the start and end widths of the vertices, one pair per
+    vertex, in the order of dwg_object_polyline_2d_get_points.  The width
+    of the segment from a vertex to the next one goes from its start to its
+    end width.
+ */
+Dwg_LWPOLYLINE_width *
+dwg_object_polyline_2d_get_widths (const dwg_object *restrict obj,
+                                   int *restrict error)
+{
+  BITCODE_BL i, num_points;
+  Dwg_Entity_VERTEX_2D **verts;
+  Dwg_LWPOLYLINE_width *widths;
+
+  *error = 0;
+  if (!obj || obj->fixedtype != DWG_TYPE_POLYLINE_2D)
+    {
+      LOG_ERROR ("%s: empty arg", __FUNCTION__);
+      *error = 1;
+      return NULL;
+    }
+  verts = polyline_2d_vertices (obj, &num_points, error);
+  if (!verts)
+    return NULL;
+  widths = (Dwg_LWPOLYLINE_width *)calloc (num_points, sizeof (*widths));
+  if (!widths)
+    LOG_ERROR ("%s: Out of memory", __FUNCTION__);
+  for (i = 0; widths && i < num_points; i++)
+    if (verts[i])
+      {
+        widths[i].start = verts[i]->start_width;
+        widths[i].end = verts[i]->end_width;
+      }
+  if (!widths)
+    *error = 1;
+  free (verts);
+  return widths;
+}
+
+/** Returns a copy of the vertex flags, one per vertex, in the order of
+    dwg_object_polyline_2d_get_points.  E.g. a spline-fit POLYLINE_2D has
+    the frame vertices with flag 16 and the fit vertices with flag 8.
+ */
+BITCODE_RC *
+dwg_object_polyline_2d_get_flags (const dwg_object *restrict obj,
+                                  int *restrict error)
+{
+  BITCODE_BL i, num_points;
+  Dwg_Entity_VERTEX_2D **verts;
+  BITCODE_RC *flags;
+
+  *error = 0;
+  if (!obj || obj->fixedtype != DWG_TYPE_POLYLINE_2D)
+    {
+      LOG_ERROR ("%s: empty arg", __FUNCTION__);
+      *error = 1;
+      return NULL;
+    }
+  verts = polyline_2d_vertices (obj, &num_points, error);
+  if (!verts)
+    return NULL;
+  flags = (BITCODE_RC *)calloc (num_points, sizeof (BITCODE_RC));
+  if (!flags)
+    LOG_ERROR ("%s: Out of memory", __FUNCTION__);
+  for (i = 0; flags && i < num_points; i++)
+    if (verts[i])
+      flags[i] = verts[i]->flag;
+  if (!flags)
+    *error = 1;
+  free (verts);
+  return flags;
+}
+
+// The points of the vertices with (flag & mask) == value, z = 0.
+static BITCODE_BL
+polyline_2d_vertex_points (BITCODE_3DPOINT *out,
+                           Dwg_Entity_VERTEX_2D *const *verts,
+                           const BITCODE_BL num_points, const int mask,
+                           const int value)
+{
+  BITCODE_BL i, n = 0;
+  for (i = 0; i < num_points; i++)
+    if ((verts[i]->flag & mask) == value)
+      {
+        out[n].x = verts[i]->point.x;
+        out[n].y = verts[i]->point.y;
+        out[n].z = 0.0;
+        n++;
+      }
+  return n;
+}
+
+// Without a usable frame, the fit vertices as straight curves of degree 1,
+// closed by the first one.  Returns their number, 0 if under 2 vertices.
+static int
+polyline_2d_fit_chain (BITCODE_3DPOINT *vpts,
+                       Dwg_Entity_VERTEX_2D *const *verts,
+                       const BITCODE_BL num_points, const int closed)
+{
+  BITCODE_BL n = polyline_2d_vertex_points (vpts, verts, num_points, 16, 0);
+  if (n < 2)
+    return 0;
+  if (closed)
+    vpts[n++] = vpts[0];
+  return (int)(n - 1);
+}
+
+/** The curve of a spline-fit POLYLINE_2D (flag 4) in its OCS: Bezier curves
+    of *degree 2 or 3 from its frame vertices (flag 16), by
+    polyline_spline_to_bezier.  Without a usable frame its fit vertices,
+    as curves of degree 1.  Returns the number k of curves and sets *pts to
+    a malloc'ed array of k * *degree + 1 points, the last one the first if
+    closed; 0 if it is not spline-fit or has nothing usable.
+ */
+int
+dwg_object_polyline_2d_get_spline (const dwg_object *restrict obj,
+                                   BITCODE_3DPOINT **restrict pts,
+                                   int *restrict degree, int *restrict error)
+{
+  Dwg_Entity_POLYLINE_2D *_obj;
+  Dwg_Entity_VERTEX_2D **verts;
+  BITCODE_3DPOINT *vpts = NULL;
+  BITCODE_BL num_points;
+  int num_curves = 0;
+
+  *pts = NULL;
+  *degree = 0;
+  *error = 0;
+  if (!obj || obj->fixedtype != DWG_TYPE_POLYLINE_2D)
+    {
+      LOG_ERROR ("%s: empty arg", __FUNCTION__);
+      *error = 1;
+      return 0;
+    }
+  _obj = obj->tio.entity->tio.POLYLINE_2D;
+  if (!(_obj->flag & 4))
+    return 0;
+  verts = polyline_2d_vertices (obj, &num_points, error);
+  if (verts && !*error)
+    vpts = (BITCODE_3DPOINT *)malloc ((num_points + 1)
+                                      * sizeof (BITCODE_3DPOINT));
+  if (vpts)
+    {
+      const int closed = _obj->flag & 1;
+      const BITCODE_BL n
+          = polyline_2d_vertex_points (vpts, verts, num_points, 16, 16);
+      *degree = _obj->curve_type == 5 ? 2 : _obj->curve_type == 6 ? 3 : 0;
+      if (*degree)
+        num_curves = polyline_spline_to_bezier (vpts, n, *degree, closed, pts);
+      if (!num_curves)
+        {
+          num_curves = polyline_2d_fit_chain (vpts, verts, num_points, closed);
+          *degree = num_curves ? 1 : 0;
+          if (num_curves)
+            {
+              *pts = vpts;
+              vpts = NULL;
+            }
+        }
+    }
+  free (vpts);
+  free (verts);
+  return num_curves;
+}
+
 /** Returns the number of _dwg_object:: POLYLINE_3D vertices,
     the list of associated _dwg_object_VERTEX_3D:: points.
 */
@@ -22715,6 +24939,7 @@ dwg_object_polyline_3d_get_numpoints (const dwg_object *restrict obj,
         {
           Dwg_Object *vobj = dwg_ref_object (dwg, _obj->first_vertex);
           Dwg_Object *vlast = dwg_ref_object (dwg, _obj->last_vertex);
+          BITCODE_BL steps = 0;
           if (!vobj)
             *error = 1;
           else
@@ -22732,7 +24957,7 @@ dwg_object_polyline_3d_get_numpoints (const dwg_object *restrict obj,
                     }
                 }
               // vlast is the last vertex, not one past it
-              while (vobj != vlast && (vobj = dwg_next_object (vobj)));
+              while ((vobj = polyline_next_vertex (vobj, vlast, &steps)));
             }
         }
       else // <r13: iterate over vertices until seqend
@@ -22807,6 +25032,7 @@ dwg_object_polyline_3d_get_points (const dwg_object *restrict obj,
         {
           Dwg_Object *vobj = dwg_ref_object (dwg, _obj->first_vertex);
           Dwg_Object *vlast = dwg_ref_object (dwg, _obj->last_vertex);
+          BITCODE_BL steps = 0;
           if (!vobj)
             *error = 1;
           else
@@ -22817,15 +25043,15 @@ dwg_object_polyline_3d_get_points (const dwg_object *restrict obj,
                   if (vobj->fixedtype == DWG_TYPE_VERTEX_3D
                       && (vertex = dwg_object_to_VERTEX_3D (vobj)))
                     {
-                      ptx[i].x = vertex->point.x;
-                      ptx[i].y = vertex->point.y;
-                      ptx[i].z = vertex->point.z;
-                      i++;
-                      if (i > num_points)
+                      if (i >= num_points)
                         {
                           *error = 1;
                           break;
                         }
+                      ptx[i].x = vertex->point.x;
+                      ptx[i].y = vertex->point.y;
+                      ptx[i].z = vertex->point.z;
+                      i++;
                     }
                   else
                     {
@@ -22833,7 +25059,7 @@ dwg_object_polyline_3d_get_points (const dwg_object *restrict obj,
                     }
                 }
               // vlast is the last vertex, not one past it
-              while (vobj != vlast && (vobj = dwg_next_object (vobj)));
+              while ((vobj = polyline_next_vertex (vobj, vlast, &steps)));
             }
         }
       else // <r13: iterate over vertices until seqend
@@ -22846,15 +25072,15 @@ dwg_object_polyline_3d_get_points (const dwg_object *restrict obj,
               if (vobj->fixedtype == DWG_TYPE_VERTEX_3D
                   && (vertex = dwg_object_to_VERTEX_3D (vobj)))
                 {
-                  ptx[i].x = vertex->point.x;
-                  ptx[i].y = vertex->point.y;
-                  ptx[i].z = vertex->point.z;
-                  i++;
-                  if (i > num_points)
+                  if (i >= num_points)
                     {
                       *error = 1;
                       break;
                     }
+                  ptx[i].x = vertex->point.x;
+                  ptx[i].y = vertex->point.y;
+                  ptx[i].z = vertex->point.z;
+                  i++;
                 }
               else
                 {
@@ -23152,10 +25378,7 @@ dwg_obj_block_header_get_name (const dwg_obj_block_header *restrict hdr,
                                int *restrict error)
 {
   *error = 0;
-  if (dwg_version >= R_2007)
-    return bit_convert_TU ((BITCODE_TU)hdr->name);
-  else
-    return hdr->name;
+  return bit_T_to_utf8 (hdr->name);
 }
 
 /** Returns 1st block header present in the dwg file.
@@ -23198,9 +25421,9 @@ dwg_get_block_header (dwg_data *restrict dwg, int *restrict error)
           return NULL;
         }
       blk = obj->tio.object->tio.BLOCK_HEADER;
-      if (blk->name && strEQc (blk->name, "*Paper_Space"))
+      if (bit_eq_T (blk->name, "*Paper_Space"))
         dwg->pspace_block = obj;
-      else if (blk->name && strEQc (blk->name, "*Model_Space"))
+      else if (bit_eq_T (blk->name, "*Model_Space"))
         dwg->mspace_block = obj;
       return blk;
     }
@@ -23234,10 +25457,7 @@ dwg_obj_layer_get_name (const dwg_obj_layer *restrict layer,
       return NULL;
     }
   *error = 0;
-  if (dwg_version >= R_2007)
-    return bit_convert_TU ((BITCODE_TU)layer->name);
-  else
-    return layer->name;
+  return bit_T_to_utf8 (layer->name);
 }
 
 /** Change name of the layer (utf-8 encoded).
@@ -23261,10 +25481,7 @@ dwg_obj_layer_set_name (dwg_obj_layer *restrict layer,
       return;
     }
   *error = 0;
-  if (dwg_version >= R_2007)
-    layer->name = bit_convert_TU ((BITCODE_TU)layer->name);
-  else
-    layer->name = strdup (name);
+  layer->name = bit_utf8_to_T (name);
   return;
 }
 
@@ -23336,7 +25553,7 @@ dwg_object_tablectrl_get_entry (const dwg_object *restrict obj,
       // HACK: we can guarantee a common layout of the common fields
       Dwg_Object_STYLE_CONTROL *ctrl = obj->tio.object->tio.STYLE_CONTROL;
       const BITCODE_BS count = ctrl->num_entries;
-      if (idx < count)
+      if (ctrl->entries && idx < count)
         {
           *error = 0;
           return ctrl->entries[idx];
@@ -23426,8 +25643,9 @@ dwg_object_tablectrl_get_objid (const dwg_object *restrict obj,
 }
 
 /** Returns name of the referenced table entry (as UTF-8). Defaults to ByLayer
-    Since r2007 it returns a malloc'd copy, before the direct reference to the
-    dwg field or the constant "ByLayer".
+    Returns a malloc'd copy if the name had to be converted to UTF-8 (r2007+
+    DWG or non-ASCII), else the direct reference to the dwg field or the
+    constant "ByLayer".
   \code Usage: char* name = dwg_ref_get_table_name(ref, &error);
   \endcode
   \param[in]  ref     dwg_obj_ref*   A handle
@@ -23448,8 +25666,8 @@ dwg_ref_get_table_name (const dwg_object_ref *restrict ref,
 // TODO: the same for the dwg_tbl_generic obj
 
 /** Get name of the table object entry (utf-8 encoded)
-    Since r2007 it returns a malloc'd copy, before the direct reference to the
-    dwg field.
+    Returns a malloc'd copy if the name had to be converted to UTF-8 (r2007+
+    DWG or non-ASCII), else the direct reference to the dwg field.
     Should not be used for a BLOCK, rather use dwg_handle_name() then.
   \code Usage: char* name = dwg_obj_table_get_name(obj, &error);
   \endcode
@@ -23466,14 +25684,9 @@ dwg_obj_table_get_name (const dwg_object *restrict obj, int *restrict error)
       // HACK: we can guarantee that the table name is always the first field,
       // by using COMMON_TABLE_FLAGS.
       // TODO: Dictionary also?
-      const Dwg_Data *dwg = obj->parent;
       Dwg_Object_STYLE *table = obj->tio.object->tio.STYLE;
       *error = 0;
-      // importers are still a hack and don't store TU
-      if (IS_FROM_TU_DWG (dwg))
-        return bit_convert_TU ((BITCODE_TU)table->name); // creates a copy
-      else
-        return table->name;
+      return bit_T_to_utf8 (table->name); // a copy if converted
     }
   else
     {
@@ -23489,8 +25702,9 @@ dwg_obj_table_get_name (const dwg_object *restrict obj, int *restrict error)
  ********************************************************************/
 
 /** Returns the entity layer name (as UTF-8), or "0"
-    Since r2007 it returns a malloc'd copy, before the direct reference
-    to the dwg field or the constant "0".
+    Returns a malloc'd copy if the name had to be converted to UTF-8 (r2007+
+    DWG or non-ASCII), else the direct reference to the dwg field or the
+    constant "0".
   \code Usage: char* layer = dwg_ent_get_layer_name(ent, &error);
   \endcode
   \param[in]  ent     dwg_obj_ent*
@@ -23511,8 +25725,9 @@ dwg_ent_get_layer_name (const dwg_obj_ent *restrict ent, int *restrict error)
 }
 
 /** Returns the entity linetype name (as UTF-8), or "ByLayer"
-    Since r2007 it returns a malloc'd copy, before the direct reference
-    to the dwg field or the constant "ByLayer".
+    Returns a malloc'd copy if the name had to be converted to UTF-8 (r2007+
+    DWG or non-ASCII), else the direct reference to the dwg field or the
+    constant "ByLayer".
   \code Usage: char* ltype = dwg_ent_get_ltype_name(ent, &error);
   \endcode
   \param[in]  ent     dwg_obj_ent*
@@ -24369,7 +26584,7 @@ dwg_obj_generic_to_object (const void *restrict _vobj, int *restrict error)
     {
       dwg_data *dwg = _obj->parent->dwg;
       dwg_object *retval = dwg ? &dwg->object[_obj->parent->objid] : NULL;
-      if (!dwg || _obj->parent->objid > dwg->num_objects
+      if (!dwg || _obj->parent->objid >= dwg->num_objects
           || dwg->header.version > R_AFTER)
         {
           *error = 1;
@@ -24496,7 +26711,10 @@ dwg_encrypt_SAT1 (BITCODE_BL blocksize, BITCODE_RC *restrict acis_data,
 {
   BITCODE_RC *encr_sat_data = (BITCODE_RC *)calloc (blocksize + 1, 1);
   int i;
-  for (i = 0; i < (int)blocksize; i++)
+  if (!encr_sat_data)
+    return NULL;
+  // acis_data is a NUL-terminated SAT text: never read past its end
+  for (i = 0; i < (int)blocksize && acis_data[i]; i++)
     {
       if (acis_data[i] <= 32)
         encr_sat_data[i] = acis_data[i];
@@ -24662,9 +26880,8 @@ dwg_is_valid_tag (const char *tag)
     for (size_t i = 0; i < len; i++)
       {
         uint16_t c = wstr[i];
-        if (iswlower (c)
-            || !(c == '$' || c == '_' || c == '-' || c == '#'
-                 || iswalnum (c)))
+        // any character but space and !, as AutoCAD
+        if (c == ' ' || c == '!')
           goto fail1;
       }
     free (wstr);
@@ -24675,13 +26892,14 @@ dwg_is_valid_tag (const char *tag)
   }
 #else
   // only ascii support, no wctype nor maxlen checks
+  // any character but space and !, as AutoCAD. Reject the empty tag.
   {
     uint8_t c;
-    while (c = *tag++)
+    if (!*tag)
+      return false;
+    while ((c = *tag++))
       {
-        if (islower (c)
-            || !(c == '$' || c == '_' || c == '-' || c == '#'
-                 || isalnum (c)))
+        if (c == ' ' || c == '!')
           return false;
       }
   }
@@ -24829,90 +27047,31 @@ add_obj_reactor (Dwg_Object_Object *obj, BITCODE_RLL absolute_ref)
       return NULL;                                                            \
     }
 
-/* Convert UTF-8 strings to BITCODE_T fields */
+/* Convert UTF-8 strings to BITCODE_T fields. Stored unconverted as UTF-8,
+   the writers convert it to the target encoding. */
 EXPORT __nonnull_all BITCODE_T
 dwg_add_u8_input (Dwg_Data *restrict dwg, const char *restrict u8str)
 {
-  if (IS_FROM_TU_DWG (dwg))
-    {
-      return (BITCODE_T)bit_utf8_to_TU ((char *restrict)u8str, 0);
-    }
-  else
-    {
-      // Encode UTF-8 to the target codepage via bit_utf8_to_TV, escaping
-      // characters unrepresentable in that codepage as \U+XXXX, the same
-      // way AutoCAD itself encodes them.
-      size_t len = strlen (u8str);
-      size_t size = (len * 4) + 8;
-      char *dest = (char *)malloc (size);
-      char *tgt;
-      if (!dest)
-        {
-          LOG_ERROR ("%s: Out of memory", __FUNCTION__);
-          return NULL;
-        }
-      tgt = bit_utf8_to_TV (dest, (const unsigned char *)u8str, size, len, 0,
-                            dwg->header.codepage);
-      while (!tgt)
-        {
-          char *tmp;
-          size *= 2;
-          tmp = (char *)realloc (dest, size);
-          if (!tmp)
-            {
-              LOG_ERROR ("%s: Out of memory", __FUNCTION__);
-              free (dest);
-              return NULL;
-            }
-          dest = tmp;
-          tgt = bit_utf8_to_TV (dest, (const unsigned char *)u8str, size, len,
-                                0, dwg->header.codepage);
-        }
-      if (dwg->header.version <= R_12 && strlen (tgt) < 32)
-        {
-          // those old names are usually 32byte, and bit_write_TF
-          // might heap-overflow then.
-          char *buf = (char *)malloc (33);
-          strncpy (buf, tgt, 32);
-          buf[32] = '\0';
-          free (tgt);
-          return buf;
-        }
-      return tgt;
-    }
+  (void)dwg;
+  return bit_utf8_to_T (u8str);
 }
 
-static void
-default_numheader_vars (Dwg_Data *dwg, const Dwg_Version_Type version)
+/* The UTF-8 text of a string. *isnew is set to 1 if it had to be converted,
+   and the result must be freed by the caller. */
+EXPORT char *
+dwg_string_utf8 (const BITCODE_T str, int *isnew)
 {
-  if (version < R_2_0b)
-    ;
-  else if (version <= R_2_0b)
-    dwg->header.numheader_vars = 74;
-  else if (version <= R_2_22)
-    dwg->header.numheader_vars = 83;
-  else if (version <= R_2_4)
-    dwg->header.numheader_vars = 101;
-  else if (version <= R_2_5)
-    dwg->header.numheader_vars = 104;
-  // dead code
-  else if (version <= R_2_5 && dwg->header.maint_version > 9)
-    dwg->header.numheader_vars = 114;
-  else if (version <= R_2_6)
-    dwg->header.numheader_vars = 120;
-  // dead code
-  else if (version <= R_2_6 && dwg->header.maint_version > 10)
-    dwg->header.numheader_vars = 122;
-  else if (version <= R_9)
-    dwg->header.numheader_vars = 129;
-  else if (version <= R_9c1)
-    dwg->header.numheader_vars = 158;
-  else if (version <= R_10)
-    dwg->header.numheader_vars = 160;
-  else if (version < R_11)
-    dwg->header.numheader_vars = 204;
-  else if (version <= R_13b1)
-    dwg->header.numheader_vars = 205;
+  char *u8 = bit_T_to_utf8 (str);
+  if (isnew)
+    *isnew = (u8 && u8 != str->str) ? 1 : 0;
+  return u8;
+}
+
+/* Creates a new string from UTF-8 text. Free it with free() */
+EXPORT BITCODE_T
+dwg_string_new (const char *restrict u8str)
+{
+  return bit_utf8_to_T (u8str);
 }
 
 // preR13 --disable-write support
@@ -24940,61 +27099,11 @@ default_numheader_vars (Dwg_Data *dwg, const Dwg_Version_Type version)
 
 #define CMC_DEFAULTS 0, 0, 0, 0, NULL, NULL, NULL, 0, 0, 0
 
-/* The internal driver, which takes an existing dwg */
-EXPORT int
-dwg_add_Document (Dwg_Data *restrict dwg, const int imperial)
+/* The header variable defaults of a new document */
+static void
+add_Document_header_vars (Dwg_Data *restrict dwg, const int imperial)
 {
-  int error;
-  Dwg_Object_BLOCK_CONTROL *block_control;
-  Dwg_Object_BLOCK_HEADER *mspace, *pspace = NULL;
-  Dwg_Object_STYLE *style;
-  Dwg_Object_LAYER *layer;
-  Dwg_Object_LTYPE *ltype;
-  Dwg_Object_LTYPE_CONTROL *ltype_ctrl;
-  Dwg_Object_DICTIONARY *nod, *dict, *layoutdict;
-  Dwg_Object_MLINESTYLE *mlstyle;
-  Dwg_Object_LAYOUT *layout;
-  Dwg_Object_VPORT *vport_active;
-  Dwg_Entity_VIEWPORT *pviewport;
-  dwg_point_3d pt0 = { 0.0, 1.0, 0.0 };
-  Dwg_Object *obj, *ctrl, *mspaceobj;
-  const char *canonical_media_name;
-  struct dwg_versions *dwg_ver_struct;
-  Dwg_Version_Type version = dwg->header.version;
-
-  loglevel = dwg->opts & DWG_OPTS_LOGLEVEL;
-  /* Set the import flag, so we don't encode to TU, just TV */
-  if (version >= R_13b1)
-    dwg->opts |= DWG_OPTS_IN;
-  dwg->dirty_refs = 0;
-
-  if (!dwg->object_map)
-    dwg->object_map = hash_new (200);
-
-  if (version)
-    dwg->header.from_version = version;
-  else
-    version = dwg->header.version = dwg->header.from_version;
-
-  // dwg->header.maint_rel_version = 0xf;
-  if (version > R_2_5)
-    dwg->header.zero_one_or_three = 1;
-  // dwg->header.dwg_version = 0x17; // prefer encode if dwg_version is 0
-  dwg_ver_struct = (struct dwg_versions *)dwg_version_struct (version);
-  if (!dwg->header.codepage)
-    dwg->header.codepage = 30; // FIXME: local OS codepage
-
-  // with decode_r11 we already have proper numheader_vars
-  if (!dwg->header.numheader_vars
-      || dwg->header.version != dwg->header.from_version)
-    {
-      dwg->header.dwg_version = dwg_ver_struct->dwg_version;
-      // dwg->header.maint_version = 29;
-      default_numheader_vars (dwg, version);
-    }
-  error = dwg_sections_init (dwg);
-  if (error) // DWG_ERR_OUTOFMEM or DWG_ERR_INVALIDDWG
-    return error;
+  const Dwg_Version_Type version = dwg->header.version;
 
   dwg->header_vars.unit1_ratio = 412148564080.0; // m to ??
   if (version >= R_13 && version < R_2000)
@@ -25090,12 +27199,6 @@ dwg_add_Document (Dwg_Data *restrict dwg, const int imperial)
   dwg->header_vars.TDUUPDATE = dwg->header_vars.TDUCREATE;
   // CECOLOR.index: 256 [CMC.BS 62]
   dwg->header_vars.CECOLOR = (BITCODE_CMC){ 256, CMC_DEFAULTS }; // ByLayer
-  if (version > R_9)
-    {
-      // HANDSEED: 0.1.49 [H 0] // FIXME needs to be updated on encode
-      dwg->header_vars.HANDSEED
-          = dwg_add_handleref (dwg, 0, UINT64_C (0x2c), NULL);
-    }
   if (version > R_10)
     {
       dwg->header_vars.PEXTMIN
@@ -25109,7 +27212,7 @@ dwg_add_Document (Dwg_Data *restrict dwg, const int imperial)
       dwg->header_vars.PUCSYDIR = (BITCODE_3BD){ 0.0, 1.0, 0.0 };
       // PUCSNAME: (5.0.0) abs:0 [H 2]
     }
-  if (version > R_1_4 && version < R_13b1)
+  if (version > R_1_40 && version < R_13b1)
     dwg->header_vars.oldCECOLOR_lo = 15;
   if (version < R_10)
     {
@@ -25180,6 +27283,73 @@ dwg_add_Document (Dwg_Data *restrict dwg, const int imperial)
   dwg->header_vars.DIMCLRT = (BITCODE_CMC){ 0, CMC_DEFAULTS };
 
   dwg->header_vars.MEASUREMENT = imperial ? 0 : 1;
+}
+
+/* The internal driver, which takes an existing dwg */
+EXPORT int
+dwg_add_Document (Dwg_Data *restrict dwg, const int imperial)
+{
+  int error;
+  Dwg_Object_BLOCK_CONTROL *block_control;
+  Dwg_Object_BLOCK_HEADER *mspace, *pspace = NULL;
+  Dwg_Object_STYLE *style;
+  Dwg_Object_LAYER *layer;
+  Dwg_Object_LTYPE *ltype;
+  Dwg_Object_LTYPE_CONTROL *ltype_ctrl;
+  Dwg_Object_DICTIONARY *nod, *dict, *layoutdict;
+  Dwg_Object_MLINESTYLE *mlstyle;
+  Dwg_Object_LAYOUT *layout;
+  Dwg_Object_VPORT *vport_active;
+  Dwg_Entity_VIEWPORT *pviewport;
+  dwg_point_3d pt0 = { 0.0, 1.0, 0.0 };
+  Dwg_Object *obj, *ctrl, *mspaceobj;
+  const char *canonical_media_name;
+  struct dwg_versions *dwg_ver_struct;
+  Dwg_Version_Type version = dwg->header.version;
+
+  loglevel = dwg->opts & DWG_OPTS_LOGLEVEL;
+  // Set the import flag. Only INDXF, not INJSON: obj->name stays static.
+  // The add API stores all strings unconverted as UTF-8 (dwg_add_u8_input),
+  // the writers convert them.
+  if (version >= R_13b1)
+    dwg->opts |= DWG_OPTS_INDXF;
+  dwg->dirty_refs = 0;
+
+  if (!dwg->object_map)
+    dwg->object_map = hash_new (200);
+
+  if (version)
+    dwg->header.from_version = version;
+  else
+    version = dwg->header.version = dwg->header.from_version;
+
+  // dwg->header.maint_rel_version = 0xf;
+  if (version > R_2_5)
+    dwg->header.zero_one_or_three = 1;
+  // dwg->header.dwg_version = 0x17; // prefer encode if dwg_version is 0
+  dwg_ver_struct = (struct dwg_versions *)dwg_version_struct (version);
+  if (!dwg->header.codepage)
+    dwg->header.codepage = 30; // FIXME: local OS codepage
+
+  // with decode_r11 we already have proper numheader_vars, else
+  // dwg_sections_init sets the default of the version
+  if (!dwg->header.numheader_vars
+      || dwg->header.version != dwg->header.from_version)
+    {
+      dwg->header.dwg_version = dwg_ver_struct->dwg_version;
+      // dwg->header.maint_version = 29;
+    }
+  error = dwg_sections_init (dwg);
+  if (error) // DWG_ERR_OUTOFMEM or DWG_ERR_INVALIDDWG
+    return error;
+
+  add_Document_header_vars (dwg, imperial);
+  if (version > R_9)
+    {
+      // HANDSEED: 0.1.49 [H 0] // FIXME needs to be updated on encode
+      dwg->header_vars.HANDSEED
+          = dwg_add_handleref (dwg, 0, UINT64_C (0x2c), NULL);
+    }
   canonical_media_name = imperial ? "ANSI_A_(8.50_x_11.00_Inches)"
                                   : "ISO_A1_(841.00_x_594.00_MM)";
 
@@ -25234,26 +27404,23 @@ dwg_add_Document (Dwg_Data *restrict dwg, const int imperial)
     {
       // DICTIONARY_NAMED_OBJECT: (3.1.C) abs:C [H 0]
       dwg_set_next_hdl (dwg, UINT64_C (0xC));
-      nod = dwg_add_DICTIONARY (dwg, NULL, (const BITCODE_T) "NAMED_OBJECT",
-                                0UL);
+      nod = dwg_add_DICTIONARY (dwg, NULL, "NAMED_OBJECT", 0UL);
       dwg->header_vars.DICTIONARY_NAMED_OBJECT
           = dwg_add_handleref (dwg, 3, UINT64_C (0xC), NULL);
       // DICTIONARY_ACAD_GROUP: (5.1.D) abs:D [H 0]
       dwg_set_next_hdl (dwg, UINT64_C (0xD));
-      dwg_add_DICTIONARY (dwg, (const BITCODE_T) "ACAD_GROUP", NULL,
-                          UINT64_C (0));
+      dwg_add_DICTIONARY (dwg, "ACAD_GROUP", NULL, UINT64_C (0));
       dwg->header_vars.DICTIONARY_ACAD_GROUP
           = dwg_add_handleref (dwg, 5, UINT64_C (0xD), NULL);
-      dwg_add_DICTIONARY_item (nod, (const BITCODE_T) "ACAD_GROUP",
-                               UINT64_C (0xD));
+      dwg_add_DICTIONARY_item (nod, "ACAD_GROUP", UINT64_C (0xD));
     }
   if (version >= R_2000)
     {
       Dwg_Object_PLACEHOLDER *plh;
       // DICTIONARY (5.1.E) //FIXME
       dwg_set_next_hdl (dwg, UINT64_C (0xE));
-      dwg_add_DICTIONARYWDFLT (dwg, (const BITCODE_T) "ACAD_PLOTSTYLENAME",
-                               (const BITCODE_T) "Normal", UINT64_C (0xF));
+      dwg_add_DICTIONARYWDFLT (dwg, "ACAD_PLOTSTYLENAME", "Normal",
+                               UINT64_C (0xF));
       dwg->header_vars.DICTIONARY_PLOTSTYLENAME
           = dwg_add_handleref (dwg, 5, UINT64_C (0xE), NULL);
       // PLOTSTYLE (2.1.F)
@@ -25274,7 +27441,7 @@ dwg_add_Document (Dwg_Data *restrict dwg, const int imperial)
           = dwg->header.version < R_13 ? "STANDARD" : "Standard";
       // LAYER: (0.1.10)
       dwg_set_next_hdl (dwg, UINT64_C (0x10));
-      layer = dwg_add_LAYER (dwg, (const BITCODE_T) "0");
+      layer = dwg_add_LAYER (dwg, "0");
       if (layer)
         {
           layer->color = (BITCODE_CMC){ 7, CMC_DEFAULTS };
@@ -25508,6 +27675,1611 @@ dwg_add_Document (Dwg_Data *restrict dwg, const int imperial)
   return 0;
 }
 
+/* The BLOCK_HEADER of the model or paper space, by its reference or name */
+static Dwg_Object *
+complete_find_block (Dwg_Data *restrict dwg, const BITCODE_H blkref,
+                     const char *restrict name)
+{
+  BITCODE_H ref = blkref;
+  Dwg_Object *obj = ref && ref->absolute_ref
+                        ? dwg_resolve_handle_silent (dwg, ref->absolute_ref)
+                        : NULL;
+  if (!obj || obj->fixedtype != DWG_TYPE_BLOCK_HEADER)
+    {
+      ref = dwg_find_tablehandle_silent (dwg, name, "BLOCK");
+      obj = ref && ref->absolute_ref
+                ? dwg_resolve_handle_silent (dwg, ref->absolute_ref)
+                : NULL;
+    }
+  return obj && obj->fixedtype == DWG_TYPE_BLOCK_HEADER ? obj : NULL;
+}
+
+/* Every table record is owned by its control. The records of a pre-r13
+   drawing have no owner. */
+static void
+complete_table_owners (Dwg_Data *restrict dwg)
+{
+  for (BITCODE_BL i = 0; i < dwg->num_objects; i++)
+    {
+      Dwg_Object *obj = &dwg->object[i];
+      Dwg_Object *ctrl;
+      Dwg_Object_Type type;
+      BITCODE_H owner;
+      if (!dwg_obj_is_table (obj))
+        continue;
+      owner = obj->tio.object->ownerhandle;
+      if (owner && owner->absolute_ref)
+        continue;
+      switch (obj->fixedtype)
+        {
+        case DWG_TYPE_BLOCK_HEADER:
+          type = DWG_TYPE_BLOCK_CONTROL;
+          break;
+        case DWG_TYPE_LAYER:
+          type = DWG_TYPE_LAYER_CONTROL;
+          break;
+        case DWG_TYPE_STYLE:
+          type = DWG_TYPE_STYLE_CONTROL;
+          break;
+        case DWG_TYPE_LTYPE:
+          type = DWG_TYPE_LTYPE_CONTROL;
+          break;
+        case DWG_TYPE_VIEW:
+          type = DWG_TYPE_VIEW_CONTROL;
+          break;
+        case DWG_TYPE_UCS:
+          type = DWG_TYPE_UCS_CONTROL;
+          break;
+        case DWG_TYPE_VPORT:
+          type = DWG_TYPE_VPORT_CONTROL;
+          break;
+        case DWG_TYPE_APPID:
+          type = DWG_TYPE_APPID_CONTROL;
+          break;
+        case DWG_TYPE_DIMSTYLE:
+          type = DWG_TYPE_DIMSTYLE_CONTROL;
+          break;
+        default:
+          type = DWG_TYPE_VX_CONTROL;
+          break;
+        }
+      ctrl = dwg_get_first_object (dwg, type);
+      if (!ctrl)
+        continue;
+      // a decoded, not shared ref belongs to the object
+      if (owner && !owner->handleref.is_global)
+        free (owner);
+      obj->tio.object->ownerhandle
+          = dwg_add_handleref (dwg, 4, ctrl->handle.value, NULL);
+      LOG_TRACE ("%s.ownerhandle = " FORMAT_REF " [H 330]\n", obj->name,
+                 ARGS_REF (obj->tio.object->ownerhandle));
+    }
+}
+
+EXPORT int dwg_complete_Document (Dwg_Data *restrict dwg, const int header_vars);
+
+/* Not public. Add what a document of r13 and later needs, and what an import
+   of a DXF without HEADER, TABLES or OBJECTS section, or of a pre-r13 DXF did
+   not bring: the table controls, the layer 0, the standard linetypes, text
+   style and viewport, the dictionaries, the BLOCK and ENDBLK of the model
+   and paper space and its layouts. Nothing which exists already is touched,
+   and the new objects get the next free handles.
+   With header_vars also set the header variables to its defaults.
+   The target version must be set already. Returns 0 on success. */
+EXPORT int
+dwg_complete_Document (Dwg_Data *restrict dwg, const int header_vars)
+{
+  const Dwg_Version_Type version = dwg->header.version;
+  Dwg_Header_Variables *vars = &dwg->header_vars;
+  const char *media = "ISO_A1_(841.00_x_594.00_MM)";
+  dwg_point_3d pt0 = { 0.0, 1.0, 0.0 };
+  Dwg_Object *obj;
+  Dwg_Object_BLOCK_CONTROL *block_control;
+  Dwg_Object_BLOCK_HEADER *mspace, *pspace;
+  Dwg_Object_LTYPE_CONTROL *ltype_ctrl;
+  Dwg_Object_LTYPE *ltype;
+  BITCODE_H ref;
+  BITCODE_RLL seed, ctrl_hdl, mspace_hdl, pspace_hdl, plotstyle = 0;
+
+  loglevel = dwg->opts & DWG_OPTS_LOGLEVEL;
+  if (version < R_13b1 || !dwg->num_objects)
+    return 1;
+  LOG_TRACE ("Complete the document\n");
+  if (header_vars)
+    add_Document_header_vars (dwg, 0);
+  // the new handles start after the highest one, also of the references
+  seed = dwg_next_handle (dwg);
+  if (!vars->HANDSEED)
+    vars->HANDSEED = dwg_add_handleref (dwg, 0, seed, NULL);
+  else if (vars->HANDSEED->absolute_ref < seed)
+    {
+      vars->HANDSEED->absolute_ref = seed;
+      vars->HANDSEED->handleref.value = seed;
+    }
+
+  // the import starts with the model space
+  obj = complete_find_block (dwg, vars->BLOCK_RECORD_MSPACE, "*Model_Space");
+  if (!obj && dwg->object[0].fixedtype == DWG_TYPE_BLOCK_HEADER)
+    obj = &dwg->object[0];
+  if (!obj)
+    {
+      LOG_ERROR ("Missing BLOCK_HEADER *Model_Space");
+      return 1;
+    }
+  mspace = obj->tio.object->tio.BLOCK_HEADER;
+  mspace_hdl = obj->handle.value;
+
+  if (!dwg_get_first_object (dwg, DWG_TYPE_BLOCK_CONTROL))
+    {
+      dwg_set_next_hdl (dwg, UINT64_C (0x1)); // if still free
+      dwg_add_BLOCK_CONTROL (dwg, 0, 0);
+      vars->BLOCK_CONTROL_OBJECT = NULL;
+    }
+  obj = dwg_get_first_object (dwg, DWG_TYPE_BLOCK_CONTROL);
+  block_control = obj->tio.object->tio.BLOCK_CONTROL;
+  ctrl_hdl = obj->handle.value;
+  if (!vars->BLOCK_CONTROL_OBJECT)
+    vars->BLOCK_CONTROL_OBJECT = dwg_add_handleref (dwg, 3, ctrl_hdl, NULL);
+  // A reference to some other object, e.g. of a damaged import, is replaced.
+  // Our new references do not point to their object yet: set it, else
+  // dwg_model_space_ref fails and dwg_insert_entity has no model space.
+  obj = dwg_resolve_handle_silent (dwg, mspace_hdl);
+  if (!block_control->model_space
+      || block_control->model_space->absolute_ref != mspace_hdl)
+    block_control->model_space = dwg_add_handleref (dwg, 3, mspace_hdl, NULL);
+  if (!vars->BLOCK_RECORD_MSPACE
+      || vars->BLOCK_RECORD_MSPACE->absolute_ref != mspace_hdl)
+    vars->BLOCK_RECORD_MSPACE = dwg_add_handleref (dwg, 5, mspace_hdl, NULL);
+  block_control->model_space->obj = obj;
+  vars->BLOCK_RECORD_MSPACE->obj = obj;
+  if (obj
+      && (!obj->tio.object->ownerhandle
+          || obj->tio.object->ownerhandle->absolute_ref != ctrl_hdl))
+    obj->tio.object->ownerhandle = dwg_add_handleref (dwg, 4, ctrl_hdl, NULL);
+
+#define COMPLETE_CONTROL(TABLE, add)                                          \
+  if (!dwg_get_first_object (dwg, DWG_TYPE_##TABLE##_CONTROL))                \
+    add;                                                                      \
+  if (!vars->TABLE##_CONTROL_OBJECT                                           \
+      && (obj = dwg_get_first_object (dwg, DWG_TYPE_##TABLE##_CONTROL)))      \
+    vars->TABLE##_CONTROL_OBJECT                                              \
+        = dwg_add_handleref (dwg, 3, obj->handle.value, NULL)
+
+  COMPLETE_CONTROL (LAYER, dwg_add_LAYER (dwg, NULL));
+  COMPLETE_CONTROL (STYLE, dwg_add_STYLE (dwg, NULL));
+  COMPLETE_CONTROL (LTYPE, dwg_add_LTYPE (dwg, NULL));
+  COMPLETE_CONTROL (VIEW, dwg_add_VIEW (dwg, NULL));
+  COMPLETE_CONTROL (UCS, dwg_add_UCS (dwg, &pt0, NULL, NULL, NULL));
+  COMPLETE_CONTROL (VPORT, dwg_add_VPORT (dwg, NULL));
+  COMPLETE_CONTROL (APPID, dwg_add_APPID (dwg, NULL));
+  COMPLETE_CONTROL (DIMSTYLE, dwg_add_DIMSTYLE (dwg, NULL));
+  if (version <= R_2000)
+    {
+      COMPLETE_CONTROL (VX, dwg_add_VX (dwg, NULL));
+    }
+#undef COMPLETE_CONTROL
+
+  // the dictionaries. the NOD must be the first
+  if (!dwg_get_first_object (dwg, DWG_TYPE_DICTIONARY))
+    dwg_add_DICTIONARY (dwg, NULL, "NAMED_OBJECT", UINT64_C (0));
+  obj = dwg_get_first_object (dwg, DWG_TYPE_DICTIONARY);
+  if (obj && !vars->DICTIONARY_NAMED_OBJECT)
+    vars->DICTIONARY_NAMED_OBJECT
+        = dwg_add_handleref (dwg, 3, obj->handle.value, NULL);
+
+#define COMPLETE_DICT(var, name, add)                                         \
+  ref = dwg_find_dictionary (dwg, name);                                      \
+  if (!ref)                                                                   \
+    {                                                                         \
+      add;                                                                    \
+      ref = dwg_find_dictionary (dwg, name);                                  \
+    }                                                                         \
+  if (ref && (!vars->var || !vars->var->absolute_ref))                        \
+    vars->var = ref
+
+  COMPLETE_DICT (DICTIONARY_ACAD_GROUP, "ACAD_GROUP",
+                 dwg_add_DICTIONARY (dwg, "ACAD_GROUP", NULL, UINT64_C (0)));
+  if (version >= R_2000)
+    {
+      Dwg_Object_PLACEHOLDER *plh = NULL;
+      COMPLETE_DICT (DICTIONARY_PLOTSTYLENAME, "ACAD_PLOTSTYLENAME", {
+        plh = dwg_add_PLACEHOLDER (dwg);
+        if (plh)
+          {
+            plotstyle = dwg_obj_generic_handlevalue (plh);
+            dwg_add_DICTIONARYWDFLT (dwg, "ACAD_PLOTSTYLENAME", "Normal",
+                                     plotstyle);
+          }
+      });
+      if (plh && ref)
+        {
+          // owned by its dictionary
+          plh->parent->ownerhandle
+              = dwg_add_handleref (dwg, 4, ref->absolute_ref, NULL);
+          add_obj_reactor (plh->parent, ref->absolute_ref);
+        }
+      else if (ref
+               && (obj = dwg_resolve_handle_silent (dwg, ref->absolute_ref))
+               && obj->fixedtype == DWG_TYPE_DICTIONARYWDFLT
+               && obj->tio.object->tio.DICTIONARYWDFLT->defaultid)
+        plotstyle
+            = obj->tio.object->tio.DICTIONARYWDFLT->defaultid->absolute_ref;
+    }
+  COMPLETE_DICT (DICTIONARY_ACAD_MLINESTYLE, "ACAD_MLINESTYLE", {
+    Dwg_Object_MLINESTYLE *mlstyle = dwg_add_MLINESTYLE (dwg, "Standard");
+    if (mlstyle && !vars->CMLSTYLE)
+      vars->CMLSTYLE = dwg_add_handleref (
+          dwg, 5, dwg_obj_generic_handlevalue (mlstyle), NULL);
+  });
+  COMPLETE_DICT (
+      DICTIONARY_PLOTSETTINGS, "ACAD_PLOTSETTINGS",
+      dwg_add_DICTIONARY (dwg, "ACAD_PLOTSETTINGS", NULL, UINT64_C (0)));
+  if (version >= R_2000)
+    {
+      COMPLETE_DICT (
+          DICTIONARY_LAYOUT, "ACAD_LAYOUT",
+          dwg_add_DICTIONARY (dwg, "ACAD_LAYOUT", NULL, UINT64_C (0)));
+    }
+#undef COMPLETE_DICT
+
+  // the linetypes ByBlock and ByLayer are no entries of its control
+  obj = dwg_get_first_object (dwg, DWG_TYPE_LTYPE_CONTROL);
+  ltype_ctrl = obj ? obj->tio.object->tio.LTYPE_CONTROL : NULL;
+  if (ltype_ctrl && !ltype_ctrl->byblock)
+    {
+      ltype = dwg_add_LTYPE (dwg, "ByBlock");
+      if (ltype)
+        {
+          ltype->flag &= ~64; // not loaded
+          ltype_ctrl->num_entries--;
+          ltype_ctrl->byblock = dwg_add_handleref (
+              dwg, 3, dwg_obj_generic_handlevalue (ltype), NULL);
+        }
+    }
+  if (ltype_ctrl && !ltype_ctrl->bylayer)
+    {
+      ltype = dwg_add_LTYPE (dwg, "ByLayer");
+      if (ltype)
+        {
+          ltype->flag &= ~64; // not loaded
+          ltype_ctrl->num_entries--;
+          ltype_ctrl->bylayer = dwg_add_handleref (
+              dwg, 3, dwg_obj_generic_handlevalue (ltype), NULL);
+        }
+    }
+  if (ltype_ctrl && ltype_ctrl->byblock && !vars->LTYPE_BYBLOCK)
+    vars->LTYPE_BYBLOCK
+        = dwg_add_handleref (dwg, 5, ltype_ctrl->byblock->absolute_ref, NULL);
+  if (ltype_ctrl && ltype_ctrl->bylayer && !vars->LTYPE_BYLAYER)
+    vars->LTYPE_BYLAYER
+        = dwg_add_handleref (dwg, 5, ltype_ctrl->bylayer->absolute_ref, NULL);
+  if (vars->LTYPE_BYLAYER && !vars->CELTYPE)
+    vars->CELTYPE
+        = dwg_add_handleref (dwg, 5, vars->LTYPE_BYLAYER->absolute_ref, NULL);
+  if (!vars->LTYPE_CONTINUOUS)
+    {
+      ref = dwg_find_tablehandle_silent (dwg, "Continuous", "LTYPE");
+      if (ref)
+        vars->LTYPE_CONTINUOUS
+            = dwg_add_handleref (dwg, 5, ref->absolute_ref, NULL);
+      else if ((ltype = dwg_add_LTYPE (dwg, "Continuous")))
+        {
+          ltype->description = dwg_add_u8_input (dwg, "Solid line");
+          vars->LTYPE_CONTINUOUS = dwg_add_handleref (
+              dwg, 5, dwg_obj_generic_handlevalue (ltype), NULL);
+        }
+    }
+
+  ref = dwg_find_tablehandle_silent (dwg, "0", "LAYER");
+  if (!ref)
+    {
+      Dwg_Object_LAYER *layer = dwg_add_LAYER (dwg, "0");
+      if (layer)
+        {
+          layer->color = (BITCODE_CMC){ 7, CMC_DEFAULTS };
+          // the add API has the fixed PLACEHOLDER handle of a new document
+          layer->plotstyle = NULL;
+          ref = dwg_add_handleref (dwg, 5, dwg_obj_generic_handlevalue (layer),
+                                   NULL);
+        }
+    }
+  // also the layers added by the import
+  for (BITCODE_BL i = 0; i < dwg->num_objects; i++)
+    {
+      Dwg_Object_LAYER *layer;
+      if (dwg->object[i].fixedtype != DWG_TYPE_LAYER)
+        continue;
+      layer = dwg->object[i].tio.object->tio.LAYER;
+      if (!layer->ltype && vars->LTYPE_CONTINUOUS)
+        layer->ltype = dwg_add_handleref (
+            dwg, 5, vars->LTYPE_CONTINUOUS->absolute_ref, NULL);
+      if (!layer->plotstyle && plotstyle)
+        layer->plotstyle = dwg_add_handleref (dwg, 5, plotstyle, NULL);
+    }
+  if (ref && !vars->CLAYER)
+    vars->CLAYER = dwg_add_handleref (dwg, 5, ref->absolute_ref, NULL);
+
+  if (!vars->TEXTSTYLE)
+    {
+      ref = dwg_find_tablehandle_silent (dwg, "Standard", "STYLE");
+      if (ref)
+        vars->TEXTSTYLE = dwg_add_handleref (dwg, 5, ref->absolute_ref, NULL);
+      else
+        {
+          Dwg_Object_STYLE *style = dwg_add_STYLE (dwg, "Standard");
+          if (style)
+            {
+              style->font_file = dwg_add_u8_input (dwg, "txt");
+              style->last_height = 0.2;
+              style->width_factor = 1.0;
+              vars->TEXTSTYLE = dwg_add_handleref (
+                  dwg, 5, dwg_obj_generic_handlevalue (style), NULL);
+            }
+        }
+    }
+  if (vars->TEXTSTYLE && !vars->DIMTXSTY)
+    vars->DIMTXSTY
+        = dwg_add_handleref (dwg, 5, vars->TEXTSTYLE->absolute_ref, NULL);
+  if (!dwg_find_tablehandle_silent (dwg, "ACAD", "APPID"))
+    dwg_add_APPID (dwg, "ACAD");
+  if (!dwg_find_tablehandle_silent (dwg, "*Active", "VPORT"))
+    dwg_add_VPORT (dwg, "*Active");
+
+  // the paper space, and the BLOCK and ENDBLK of both
+  obj = complete_find_block (dwg, vars->BLOCK_RECORD_PSPACE, "*Paper_Space");
+  if (obj)
+    pspace = obj->tio.object->tio.BLOCK_HEADER;
+  else
+    {
+      pspace = dwg_add_BLOCK_HEADER (dwg, "*Paper_Space");
+      if (!pspace)
+        return 1;
+      block_control->num_entries--;
+      if (!block_control->num_entries)
+        {
+          free (block_control->entries);
+          block_control->entries = NULL;
+        }
+    }
+  pspace_hdl = dwg_obj_generic_handlevalue (pspace);
+  if (!block_control->paper_space)
+    block_control->paper_space = dwg_add_handleref (dwg, 3, pspace_hdl, NULL);
+  if (!vars->BLOCK_RECORD_PSPACE)
+    vars->BLOCK_RECORD_PSPACE = dwg_add_handleref (dwg, 5, pspace_hdl, NULL);
+  dwg->block_control = *block_control;
+  if (!pspace->block_entity)
+    dwg_add_BLOCK (pspace, "*Paper_Space");
+  if (!pspace->endblk_entity)
+    dwg_add_ENDBLK (pspace);
+  if (!mspace->block_entity)
+    dwg_add_BLOCK (mspace, "*Model_Space");
+  if (!mspace->endblk_entity)
+    dwg_add_ENDBLK (mspace);
+
+  if (version >= R_2000)
+    {
+      if ((!mspace->layout || !mspace->layout->absolute_ref)
+          && (obj = dwg_resolve_handle_silent (dwg, mspace_hdl)))
+        dwg_add_LAYOUT (obj, "Model", media);
+      if ((!pspace->layout || !pspace->layout->absolute_ref)
+          && (obj = dwg_resolve_handle_silent (dwg, pspace_hdl)))
+        dwg_add_LAYOUT (obj, "Layout1", media);
+    }
+  complete_table_owners (dwg);
+  return 0;
+}
+
+/* A pre-r13 drawing, decoded from a DWG, imported from its JSON or created
+   via the add API, has its entities in the order of the sections, with the
+   table indices and the flags of the old format. For r13 and later convert
+   it to handles, owners and lists of owned entities. */
+
+typedef struct
+{
+  BITCODE_RLL from; // a handle
+  BITCODE_RLL to;   // its new handle, or a sort key
+} Upconv_Pair;
+
+static int
+upconv_pair_cmp (const void *a, const void *b)
+{
+  const Upconv_Pair *pa = (const Upconv_Pair *)a;
+  const Upconv_Pair *pb = (const Upconv_Pair *)b;
+  if (pa->from != pb->from)
+    return pa->from < pb->from ? -1 : 1;
+  return pa->to < pb->to ? -1 : pa->to > pb->to;
+}
+
+static int
+upconv_from_cmp (const void *key, const void *elem)
+{
+  const BITCODE_RLL from = ((const Upconv_Pair *)key)->from;
+  const Upconv_Pair *pe = (const Upconv_Pair *)elem;
+  return from < pe->from ? -1 : from > pe->from;
+}
+
+#define UPCONV_IS_LIVE(obj)                                                   \
+  ((obj)->fixedtype != DWG_TYPE_FREED && (obj)->tio.object)
+#define UPCONV_IS_ENTITY(obj)                                                 \
+  (UPCONV_IS_LIVE (obj) && (obj)->supertype == DWG_SUPERTYPE_ENTITY)
+
+/* An object which r13 does not have: it is not written, and nothing may
+   refer to it. */
+static void
+upconv_drop (Dwg_Object *restrict obj)
+{
+  Dwg_Data *dwg = obj->parent;
+  LOG_TRACE ("Drop %s [%u] " FORMAT_HV "\n", obj->name ? obj->name : "",
+             (unsigned)obj->index, obj->handle.value);
+  dwg_free_object (obj);
+  obj->parent = dwg;
+  obj->supertype = DWG_SUPERTYPE_OBJECT;
+  obj->fixedtype = DWG_TYPE_FREED;
+  obj->type = DWG_TYPE_FREED;
+  obj->handle.value = 0;
+}
+
+/* The object_map by the current handles */
+static void
+upconv_object_map (Dwg_Data *restrict dwg)
+{
+  if (dwg->object_map)
+    hash_free (dwg->object_map);
+  dwg->object_map = hash_new (dwg->num_objects + 100);
+  for (BITCODE_BL i = 0; i < dwg->num_objects; i++)
+    {
+      const Dwg_Object *obj = &dwg->object[i];
+      if (UPCONV_IS_LIVE (obj) && obj->handle.value)
+        hash_set (dwg->object_map, obj->handle.value, (uint64_t)i);
+    }
+}
+
+/* All references to the handles map[].from point to map[].to. When objects
+   got another handle the offsets of the relative references are wrong: all
+   references are made absolute then. */
+static void
+upconv_remap_refs (Dwg_Data *restrict dwg, Upconv_Pair *restrict map,
+                   const BITCODE_BL num, const bool rehandled)
+{
+  if (!num && !rehandled)
+    return;
+  if (num)
+    qsort (map, num, sizeof (Upconv_Pair), upconv_pair_cmp);
+  for (BITCODE_BL i = 0; i < dwg->num_object_refs; i++)
+    {
+      Dwg_Object_Ref *ref = dwg->object_ref[i];
+      const Upconv_Pair *m = NULL;
+      // code 0: a handle value like the HANDSEED, or a table index
+      if (!ref || !ref->handleref.code || !ref->absolute_ref)
+        continue;
+      if (num)
+        {
+          Upconv_Pair key;
+          key.from = ref->absolute_ref;
+          key.to = 0;
+          m = (const Upconv_Pair *)bsearch (
+              &key, map, num, sizeof (Upconv_Pair), upconv_from_cmp);
+        }
+      if (!m && !(rehandled && ref->handleref.code > 5))
+        continue;
+      if (m)
+        ref->absolute_ref = m->to;
+      dwg_add_handle (&ref->handleref,
+                      ref->handleref.code > 5 ? 4 : ref->handleref.code,
+                      ref->absolute_ref, NULL);
+      ref->obj = NULL;
+    }
+  ordered_ref_sort (dwg);
+  dwg->dirty_refs = 1;
+}
+
+/* Every object needs a handle of its own. The entities of a JSON have none
+   without HANDLING. With HANDLING the entities have theirs from the DWG, and
+   the tables and the added objects got ones which an entity may have too:
+   these get a new handle, above all others. */
+static int
+upconv_handles (Dwg_Data *restrict dwg)
+{
+  BITCODE_RLL next = dwg_next_handle (dwg);
+  Upconv_Pair *hdls, *map = NULL;
+  BITCODE_BL num = 0, num_map = 0;
+  bool rehandled = false;
+
+  if (dwg->header_vars.HANDSEED
+      && dwg->header_vars.HANDSEED->absolute_ref > next)
+    next = dwg->header_vars.HANDSEED->absolute_ref;
+  hdls = (Upconv_Pair *)calloc (dwg->num_objects, sizeof (Upconv_Pair));
+  if (!hdls)
+    return DWG_ERR_OUTOFMEM;
+  for (BITCODE_BL i = 0; i < dwg->num_objects; i++)
+    {
+      Dwg_Object *obj = &dwg->object[i];
+      if (!UPCONV_IS_LIVE (obj))
+        continue;
+      if (!obj->handle.value)
+        {
+          dwg_add_handle (&obj->handle, 0, next++, NULL);
+          LOG_TRACE ("%s [%u].handle = " FORMAT_H "\n", obj->name, (unsigned)i,
+                     ARGS_H (obj->handle));
+          continue;
+        }
+      hdls[num].from = obj->handle.value;
+      // the entities with a handle from the DWG first
+      hdls[num].to = i;
+      if (obj->supertype != DWG_SUPERTYPE_ENTITY
+          || !(obj->tio.entity->flag_r11 & FLAG_R11_HAS_HANDLING))
+        hdls[num].to |= UINT64_C (1) << 32;
+      num++;
+    }
+  qsort (hdls, num, sizeof (Upconv_Pair), upconv_pair_cmp);
+  for (BITCODE_BL i = 1; i < num; i++)
+    {
+      Dwg_Object *obj;
+      if (hdls[i].from != hdls[i - 1].from)
+        continue;
+      // the first of them keeps it. If that is an entity of the DWG, the
+      // references are to the next one, which had no such handle in the DWG
+      if (!map)
+        map = (Upconv_Pair *)calloc (num, sizeof (Upconv_Pair));
+      if (!map)
+        {
+          free (hdls);
+          return DWG_ERR_OUTOFMEM;
+        }
+      obj = &dwg->object[hdls[i].to & 0xFFFFFFFF];
+      if (!(hdls[i - 1].to >> 32) && (hdls[i].to >> 32)
+          && (i < 2 || hdls[i - 2].from != hdls[i].from))
+        {
+          map[num_map].from = obj->handle.value;
+          map[num_map].to = next;
+          num_map++;
+        }
+      LOG_TRACE ("%s [%u].handle " FORMAT_HV " => " FORMAT_HV "\n", obj->name,
+                 (unsigned)obj->index, obj->handle.value, next);
+      dwg_add_handle (&obj->handle, 0, next++, NULL);
+      rehandled = true;
+    }
+  upconv_remap_refs (dwg, map, num_map, rehandled);
+  free (map);
+  free (hdls);
+  return 0;
+}
+
+/* The name of a table record as UTF-8, to be freed. */
+static char *
+upconv_record_name (const Dwg_Object *restrict obj)
+{
+  const Dwg_Object_APPID *_obj = obj->tio.object->tio.APPID;
+  char *u8 = bit_T_to_utf8 (_obj->name);
+  char *name = u8 ? strdup (u8) : NULL;
+  bit_free_T_utf8 (u8, _obj->name);
+  return name;
+}
+
+static const char *
+upconv_table (const Dwg_Object_Type type)
+{
+  switch (type)
+    {
+    case DWG_TYPE_BLOCK_HEADER:
+      return "BLOCK";
+    case DWG_TYPE_LAYER:
+      return "LAYER";
+    case DWG_TYPE_STYLE:
+      return "STYLE";
+    case DWG_TYPE_LTYPE:
+      return "LTYPE";
+    case DWG_TYPE_VIEW:
+      return "VIEW";
+    case DWG_TYPE_UCS:
+      return "UCS";
+    case DWG_TYPE_VPORT:
+      return "VPORT";
+    case DWG_TYPE_APPID:
+      return "APPID";
+    case DWG_TYPE_DIMSTYLE:
+      return "DIMSTYLE";
+    case DWG_TYPE_VX_TABLE_RECORD:
+      return "VX";
+    default:
+      return NULL;
+    }
+}
+
+/* The entry of a table with this name, or NULL */
+static BITCODE_H
+upconv_find_entry (Dwg_Data *restrict dwg, const Dwg_Object *restrict ctrl,
+                   const char *restrict name)
+{
+  const Dwg_Object_APPID_CONTROL *_ctrl = ctrl->tio.object->tio.APPID_CONTROL;
+  for (BITCODE_BL j = 0; _ctrl->entries && j < _ctrl->num_entries; j++)
+    {
+      const BITCODE_H ref = _ctrl->entries[j];
+      const Dwg_Object *o
+          = ref && ref->absolute_ref
+                ? dwg_resolve_handle_silent (dwg, ref->absolute_ref)
+                : NULL;
+      BITCODE_T tname;
+      char *u8;
+      bool found;
+      if (!o || !UPCONV_IS_LIVE (o) || !dwg_obj_is_table (o))
+        continue;
+      tname = o->tio.object->tio.APPID->name;
+      u8 = bit_T_to_utf8 (tname);
+      found = u8 && !strcasecmp (u8, name);
+      bit_free_T_utf8 (u8, tname);
+      if (found)
+        return ref;
+    }
+  return NULL;
+}
+
+/* The control of a table record */
+static Dwg_Object *
+upconv_control (Dwg_Data *restrict dwg, const Dwg_Object_Type type)
+{
+  const char *table = upconv_table (type);
+  BITCODE_H ref = table ? dwg_ctrl_table (dwg, table) : NULL;
+  Dwg_Object *ctrl = ref && ref->absolute_ref
+                         ? dwg_resolve_handle_silent (dwg, ref->absolute_ref)
+                         : NULL;
+  return ctrl && dwg_obj_is_control (ctrl) && ctrl->tio.object ? ctrl : NULL;
+}
+
+/* The tables of the DWG come with their own layer 0, text style STANDARD,
+   linetype CONTINUOUS, viewport *ACTIVE and application ACAD. The ones which
+   dwg_add_Document added before are no entries of their table then: two
+   records with one name. Drop them, with their references to the records of
+   the DWG. The same for the records which the DWG marks as deleted. */
+static int
+upconv_tables (Dwg_Data *restrict dwg)
+{
+  unsigned char *seen;
+  Upconv_Pair *map = NULL;
+  BITCODE_BL num_map = 0;
+
+  seen = (unsigned char *)calloc (dwg->num_objects, 1);
+  if (!seen)
+    return DWG_ERR_OUTOFMEM;
+#define UPCONV_SEEN(ref)                                                      \
+  if ((ref) && (ref)->absolute_ref                                            \
+      && (o = dwg_resolve_handle_silent (dwg, (ref)->absolute_ref)))          \
+    seen[o->index] = 1
+  for (BITCODE_BL i = 0; i < dwg->num_objects; i++)
+    {
+      Dwg_Object *obj = &dwg->object[i];
+      Dwg_Object *o;
+      Dwg_Object_APPID_CONTROL *_ctrl;
+      if (!UPCONV_IS_LIVE (obj) || !dwg_obj_is_control (obj))
+        continue;
+      _ctrl = obj->tio.object->tio.APPID_CONTROL;
+      for (BITCODE_BL j = 0; _ctrl->entries && j < _ctrl->num_entries; j++)
+        {
+          BITCODE_H ref = _ctrl->entries[j];
+          if (!ref || !ref->absolute_ref
+              || !(o = dwg_resolve_handle_silent (dwg, ref->absolute_ref)))
+            continue;
+          // deleted
+          if (dwg_obj_is_table (o) && UPCONV_IS_LIVE (o)
+              && (o->tio.object->tio.APPID->flag & 0x80))
+            {
+              upconv_drop (o);
+              // keeps the indices of the others
+              _ctrl->entries[j] = dwg_add_handleref (dwg, 2, 0, NULL);
+            }
+          else
+            seen[o->index] = 1;
+        }
+      if (obj->fixedtype == DWG_TYPE_BLOCK_CONTROL)
+        {
+          UPCONV_SEEN (obj->tio.object->tio.BLOCK_CONTROL->model_space);
+          UPCONV_SEEN (obj->tio.object->tio.BLOCK_CONTROL->paper_space);
+        }
+      else if (obj->fixedtype == DWG_TYPE_LTYPE_CONTROL)
+        {
+          UPCONV_SEEN (obj->tio.object->tio.LTYPE_CONTROL->bylayer);
+          UPCONV_SEEN (obj->tio.object->tio.LTYPE_CONTROL->byblock);
+        }
+    }
+#undef UPCONV_SEEN
+
+  for (BITCODE_BL i = 0; i < dwg->num_objects; i++)
+    {
+      Dwg_Object *obj = &dwg->object[i];
+      Dwg_Object *ctrl;
+      Dwg_Object_APPID_CONTROL *_ctrl;
+      BITCODE_H *special = NULL, ref;
+      char *name;
+      if (seen[i] || !UPCONV_IS_LIVE (obj) || !dwg_obj_is_table (obj))
+        continue;
+      ctrl = upconv_control (dwg, obj->fixedtype);
+      if (!ctrl)
+        continue;
+      _ctrl = ctrl->tio.object->tio.APPID_CONTROL;
+      name = upconv_record_name (obj);
+      if (!name)
+        continue;
+      // these are no entries
+      if (ctrl->fixedtype == DWG_TYPE_BLOCK_CONTROL)
+        {
+          if (!strcasecmp (name, "*MODEL_SPACE"))
+            special = &ctrl->tio.object->tio.BLOCK_CONTROL->model_space;
+          else if (!strcasecmp (name, "*PAPER_SPACE"))
+            special = &ctrl->tio.object->tio.BLOCK_CONTROL->paper_space;
+        }
+      else if (ctrl->fixedtype == DWG_TYPE_LTYPE_CONTROL)
+        {
+          if (!strcasecmp (name, "BYLAYER"))
+            special = &ctrl->tio.object->tio.LTYPE_CONTROL->bylayer;
+          else if (!strcasecmp (name, "BYBLOCK"))
+            special = &ctrl->tio.object->tio.LTYPE_CONTROL->byblock;
+        }
+      if (special && (!*special || !(*special)->absolute_ref))
+        {
+          *special = dwg_add_handleref (dwg, 3, obj->handle.value, NULL);
+          LOG_TRACE ("%s.%s = " FORMAT_REF "\n", ctrl->name, name,
+                     ARGS_REF (*special));
+          free (name);
+          continue;
+        }
+      ref = special ? *special : upconv_find_entry (dwg, ctrl, name);
+      if (ref && ref->absolute_ref && ref->absolute_ref != obj->handle.value)
+        {
+          if (!map)
+            map = (Upconv_Pair *)calloc (dwg->num_objects,
+                                         sizeof (Upconv_Pair));
+          if (!map)
+            {
+              free (name);
+              free (seen);
+              return DWG_ERR_OUTOFMEM;
+            }
+          LOG_TRACE ("%s \"%s\" " FORMAT_HV " is " FORMAT_HV " of the %s\n",
+                     obj->name, name, obj->handle.value, ref->absolute_ref,
+                     ctrl->name);
+          map[num_map].from = obj->handle.value;
+          map[num_map].to = ref->absolute_ref;
+          num_map++;
+          upconv_drop (obj);
+        }
+      else
+        {
+          // the table has no such record
+          ref = dwg_add_handleref (dwg, 2, obj->handle.value, NULL);
+          PUSH_HV (_ctrl, num_entries, entries, ref);
+        }
+      free (name);
+    }
+  free (seen);
+  upconv_remap_refs (dwg, map, num_map, false);
+  free (map);
+  return 0;
+}
+
+/* The BLOCK_HEADER of an owner reference, or NULL */
+static Dwg_Object *
+upconv_owner_block (Dwg_Data *restrict dwg, const BITCODE_H restrict ref)
+{
+  Dwg_Object *hdr = ref && ref->absolute_ref
+                        ? dwg_resolve_handle_silent (dwg, ref->absolute_ref)
+                        : NULL;
+  return hdr && UPCONV_IS_LIVE (hdr) && hdr->fixedtype == DWG_TYPE_BLOCK_HEADER
+             ? hdr
+             : NULL;
+}
+
+/* The BLOCK_HEADER of a BLOCK entity without owner, as in a JSON. With the
+   name of the BLOCK. Before r11 it has none: then the nth BLOCK of the
+   blocks section is the one of the BLOCK_HEADER with the nth offset into
+   it. Or NULL */
+static Dwg_Object *
+upconv_named_block (Dwg_Data *restrict dwg, const Dwg_Object *restrict obj,
+                    const BITCODE_BL nth)
+{
+  const Dwg_Object *ctrl = upconv_control (dwg, DWG_TYPE_BLOCK_HEADER);
+  const Dwg_Object_BLOCK_CONTROL *_ctrl
+      = ctrl ? ctrl->tio.object->tio.BLOCK_CONTROL : NULL;
+  const BITCODE_T tname = obj->tio.entity->tio.BLOCK->name;
+  char *name = bit_T_to_utf8 (tname);
+  const bool has_name = name && *name;
+  BITCODE_H ref
+      = ctrl && has_name ? upconv_find_entry (dwg, ctrl, name) : NULL;
+  Dwg_Object *hdr = upconv_owner_block (dwg, ref);
+  Upconv_Pair *offsets;
+  BITCODE_BL num = 0;
+
+  bit_free_T_utf8 (name, tname);
+  if (hdr || has_name || !_ctrl || !_ctrl->entries
+      || nth >= _ctrl->num_entries)
+    return hdr;
+  offsets = (Upconv_Pair *)calloc (_ctrl->num_entries, sizeof (Upconv_Pair));
+  if (!offsets)
+    return NULL;
+  for (BITCODE_BL j = 0; j < _ctrl->num_entries; j++)
+    {
+      const Dwg_Object *o = upconv_owner_block (dwg, _ctrl->entries[j]);
+      if (!o)
+        continue;
+      offsets[num].from = o->tio.object->tio.BLOCK_HEADER->block_offset_r11;
+      offsets[num].to = o->index;
+      num++;
+    }
+  qsort (offsets, num, sizeof (Upconv_Pair), upconv_pair_cmp);
+  hdr = nth < num ? &dwg->object[offsets[nth].to] : NULL;
+  free (offsets);
+  return hdr;
+}
+
+static bool
+upconv_is_vertex (const Dwg_Object_Type type)
+{
+  return type == DWG_TYPE_VERTEX_2D || type == DWG_TYPE_VERTEX_3D
+         || type == DWG_TYPE_VERTEX_MESH || type == DWG_TYPE_VERTEX_PFACE
+         || type == DWG_TYPE_VERTEX_PFACE_FACE;
+}
+
+static bool
+upconv_is_polyline (const Dwg_Object_Type type)
+{
+  return type == DWG_TYPE_POLYLINE_2D || type == DWG_TYPE_POLYLINE_3D
+         || type == DWG_TYPE_POLYLINE_MESH || type == DWG_TYPE_POLYLINE_PFACE;
+}
+
+/* The entity types whose sub-entity fields upconv_owners links. */
+static bool
+upconv_is_seq_owner (const Dwg_Object_Type type)
+{
+  return upconv_is_polyline (type) || type == DWG_TYPE_INSERT
+         || type == DWG_TYPE_MINSERT;
+}
+
+/* A POLYLINE, or an INSERT with attributes: the next entities until the
+   SEQEND are theirs. */
+static bool
+upconv_has_sequence (const Dwg_Object *restrict obj)
+{
+  const Dwg_Object_Entity *ent = obj->tio.entity;
+  if (upconv_is_polyline (obj->fixedtype))
+    return true;
+  if (obj->fixedtype == DWG_TYPE_INSERT)
+    return (ent->flag_r11 & FLAG_R11_HAS_ATTRIBS)
+           || ent->tio.INSERT->has_attribs;
+  if (obj->fixedtype == DWG_TYPE_MINSERT)
+    return (ent->flag_r11 & FLAG_R11_HAS_ATTRIBS)
+           || ent->tio.MINSERT->has_attribs;
+  return false;
+}
+
+/* The entity is owned by this object. Linked to the previous entity of the
+   owner, if any. */
+static void
+upconv_set_owner (Dwg_Object *restrict obj, const Dwg_Object *restrict owner,
+                  const BITCODE_BB entmode, const Dwg_Object *restrict prev)
+{
+  Dwg_Data *dwg = obj->parent;
+  Dwg_Object_Entity *ent = obj->tio.entity;
+
+  ent->entmode = entmode;
+  ent->ownerhandle = dwg_add_handleref (dwg, 4, owner->handle.value, obj);
+  ent->nolinks = 0;
+  ent->prev_entity
+      = dwg_add_handleref (dwg, 4, prev ? prev->handle.value : 0, obj);
+  ent->next_entity = dwg_add_handleref (dwg, 4, 0, obj);
+  if (prev)
+    prev->tio.entity->next_entity
+        = dwg_add_handleref (dwg, 4, obj->handle.value, prev);
+}
+
+/* r13 has no sections of entities, and no ranges of them in a block. Each
+   block owns its entities, each POLYLINE its vertices and each INSERT its
+   attributes: with a list of them, and they with the handle of their owner.
+   Until r2000 the entities of an owner are linked instead. The owner is
+   taken from the owner handle if it is a block, else from the order: the
+   entities from a BLOCK to its ENDBLK, and the others by their space.
+   The order is the one of the sections, but a JUMP continues with an entity
+   elsewhere: a changed entity in the extras section, which jumps back. */
+static int
+upconv_owners (Dwg_Data *restrict dwg)
+{
+  const BITCODE_BL num_objects = dwg->num_objects;
+  const Dwg_Object *mspace = dwg_model_space_object (dwg);
+  const Dwg_Object *pspace = dwg_paper_space_object (dwg);
+  // per object: the index of its owner + 1, of its previous entity + 1,
+  // the number of its entities. And the objects in their order.
+  BITCODE_BL *owner, *last, *num, *order;
+  BITCODE_BL cur_blk = 0, cur_seq = 0, num_order = 0, num_blk = 0;
+
+  if (!mspace || mspace->fixedtype != DWG_TYPE_BLOCK_HEADER)
+    return 0;
+  if (pspace == mspace)
+    pspace = NULL;
+  owner = (BITCODE_BL *)calloc (num_objects, sizeof (BITCODE_BL));
+  last = (BITCODE_BL *)calloc (num_objects, sizeof (BITCODE_BL));
+  num = (BITCODE_BL *)calloc (num_objects, sizeof (BITCODE_BL));
+  order = (BITCODE_BL *)calloc (num_objects, sizeof (BITCODE_BL));
+  if (!owner || !last || !num || !order)
+    {
+      free (owner);
+      free (last);
+      free (num);
+      free (order);
+      return DWG_ERR_OUTOFMEM;
+    }
+  for (BITCODE_BL i = 0; i < num_objects; i++)
+    {
+      Dwg_Object *obj = &dwg->object[i];
+      if (!UPCONV_IS_LIVE (obj))
+        continue;
+      if (obj->fixedtype == DWG_TYPE_BLOCK_HEADER)
+        {
+          // all found anew
+          Dwg_Object_BLOCK_HEADER *_hdr = obj->tio.object->tio.BLOCK_HEADER;
+          _hdr->block_entity = NULL;
+          _hdr->endblk_entity = NULL;
+          _hdr->first_entity = dwg_add_handleref (dwg, 4, 0, NULL);
+          _hdr->last_entity = _hdr->first_entity;
+          free (_hdr->entities);
+          _hdr->entities = NULL;
+          _hdr->num_owned = 0;
+        }
+    }
+  // the order, with last as seen
+  for (BITCODE_BL start = 0; start < num_objects; start++)
+    {
+      BITCODE_BL i = start;
+      while (i < num_objects && !last[i])
+        {
+          Dwg_Object *obj = &dwg->object[i];
+          last[i] = 1;
+          if (UPCONV_IS_ENTITY (obj) && obj->fixedtype == DWG_TYPE_JUMP)
+            {
+              const Dwg_Object *next = dwg_resolve_jump (obj);
+              upconv_drop (obj);
+              if (!next)
+                break;
+              i = next->index;
+            }
+          else
+            order[num_order++] = i++;
+        }
+    }
+  memset (last, 0, num_objects * sizeof (BITCODE_BL));
+  // the owners
+  for (BITCODE_BL k = 0; k < num_order; k++)
+    {
+      const BITCODE_BL i = order[k];
+      Dwg_Object *obj = &dwg->object[i];
+      const Dwg_Object *hdr;
+      Dwg_Object_Entity *ent;
+      Dwg_Object_Type type;
+      if (!UPCONV_IS_ENTITY (obj))
+        continue;
+      ent = obj->tio.entity;
+      type = obj->fixedtype;
+      if (upconv_is_vertex (type) || type == DWG_TYPE_ATTRIB
+          || type == DWG_TYPE_SEQEND)
+        {
+          // of the entity which the add API gave it, or of the last one
+          const Dwg_Object *o
+              = ent->ownerhandle && ent->ownerhandle->absolute_ref
+                    ? dwg_resolve_handle_silent (
+                          dwg, ent->ownerhandle->absolute_ref)
+                    : NULL;
+          const BITCODE_BL seq
+              = o && UPCONV_IS_ENTITY (o)
+                        && upconv_is_seq_owner (o->fixedtype)
+                    ? o->index + 1
+                    : cur_seq;
+          if (!seq)
+            {
+              upconv_drop (obj); // of no entity
+              continue;
+            }
+          owner[i] = seq;
+          if (type != DWG_TYPE_SEQEND)
+            num[seq - 1]++;
+          else if (seq == cur_seq)
+            cur_seq = 0;
+          continue;
+        }
+      cur_seq = 0;
+      hdr = upconv_owner_block (dwg, ent->ownerhandle);
+      if (type == DWG_TYPE_BLOCK)
+        {
+          if (ent->entmode == 3)
+            {
+              if (!hdr)
+                hdr = upconv_named_block (dwg, obj, num_blk);
+              num_blk++;
+            }
+          else if (!hdr)
+            hdr = ent->entmode == 1 ? pspace : mspace;
+          cur_blk = hdr ? hdr->index + 1 : 0;
+        }
+      else if (!hdr)
+        {
+          if (cur_blk)
+            hdr = &dwg->object[cur_blk - 1];
+          else if (ent->entmode != 3)
+            hdr = ent->entmode == 1 ? pspace : mspace;
+        }
+      if (type == DWG_TYPE_ENDBLK)
+        cur_blk = 0;
+      if (!hdr
+          || (type == DWG_TYPE_BLOCK
+              && hdr->tio.object->tio.BLOCK_HEADER->block_entity)
+          || (type == DWG_TYPE_ENDBLK
+              && hdr->tio.object->tio.BLOCK_HEADER->endblk_entity))
+        {
+          upconv_drop (obj); // in no block, or a second one
+          continue;
+        }
+      owner[i] = hdr->index + 1;
+      if (type == DWG_TYPE_BLOCK)
+        hdr->tio.object->tio.BLOCK_HEADER->block_entity
+            = dwg_add_handleref (dwg, 3, obj->handle.value, NULL);
+      else if (type == DWG_TYPE_ENDBLK)
+        hdr->tio.object->tio.BLOCK_HEADER->endblk_entity
+            = dwg_add_handleref (dwg, 3, obj->handle.value, NULL);
+      else
+        {
+          num[hdr->index]++;
+          if (upconv_has_sequence (obj))
+            cur_seq = i + 1;
+        }
+    }
+  // their lists and links
+  for (BITCODE_BL k = 0; k < num_order; k++)
+    {
+      const BITCODE_BL i = order[k];
+      Dwg_Object *obj = &dwg->object[i];
+      Dwg_Object *own, *prev;
+      Dwg_Object_Type type;
+      BITCODE_H **hvp, *firstp, *lastp, ref;
+      BITCODE_BL *nump;
+      // announced, but without any
+      if (!num[i] && UPCONV_IS_ENTITY (obj))
+        {
+          if (obj->fixedtype == DWG_TYPE_INSERT)
+            obj->tio.entity->tio.INSERT->has_attribs = 0;
+          else if (obj->fixedtype == DWG_TYPE_MINSERT)
+            obj->tio.entity->tio.MINSERT->has_attribs = 0;
+        }
+      if (!owner[i])
+        continue;
+      own = &dwg->object[owner[i] - 1];
+      if (!UPCONV_IS_LIVE (own))
+        {
+          upconv_drop (obj); // its owner was dropped
+          continue;
+        }
+      prev = last[own->index] ? &dwg->object[last[own->index] - 1] : NULL;
+      type = obj->fixedtype;
+      if (own->fixedtype == DWG_TYPE_BLOCK_HEADER)
+        {
+          Dwg_Object_BLOCK_HEADER *_hdr = own->tio.object->tio.BLOCK_HEADER;
+          const BITCODE_BB entmode = own == mspace ? 2 : own == pspace ? 1 : 0;
+          if (type == DWG_TYPE_BLOCK || type == DWG_TYPE_ENDBLK)
+            {
+              upconv_set_owner (obj, own, entmode, NULL);
+              continue;
+            }
+          upconv_set_owner (obj, own, entmode, prev);
+          hvp = &_hdr->entities;
+          nump = &_hdr->num_owned;
+          firstp = &_hdr->first_entity;
+          lastp = &_hdr->last_entity;
+        }
+      else
+        {
+          // the first fields of all 4 kinds of polylines are the same
+          Dwg_Entity_POLYLINE_2D *_pl = own->tio.entity->tio.POLYLINE_2D;
+          Dwg_Entity_INSERT *_ins = own->tio.entity->tio.INSERT;
+          Dwg_Entity_MINSERT *_mins = own->tio.entity->tio.MINSERT;
+          const bool is_pl = upconv_is_polyline (own->fixedtype);
+          const bool is_ins = own->fixedtype == DWG_TYPE_INSERT;
+          if (type == DWG_TYPE_SEQEND)
+            {
+              if (!is_pl && !num[own->index])
+                {
+                  upconv_drop (obj); // without attributes
+                  continue;
+                }
+              upconv_set_owner (obj, own, 0, NULL);
+              ref = dwg_add_handleref (dwg, 3, obj->handle.value, NULL);
+              if (is_pl)
+                _pl->seqend = ref;
+              else if (is_ins)
+                _ins->seqend = ref;
+              else
+                _mins->seqend = ref;
+              continue;
+            }
+          upconv_set_owner (obj, own, 0, prev);
+          if (is_pl)
+            {
+              _pl->has_vertex = 1;
+              hvp = &_pl->vertex;
+              nump = &_pl->num_owned;
+              firstp = &_pl->first_vertex;
+              lastp = &_pl->last_vertex;
+            }
+          else if (is_ins)
+            {
+              _ins->has_attribs = 1;
+              hvp = &_ins->attribs;
+              nump = &_ins->num_owned;
+              firstp = &_ins->first_attrib;
+              lastp = &_ins->last_attrib;
+            }
+          else
+            {
+              _mins->has_attribs = 1;
+              hvp = &_mins->attribs;
+              nump = &_mins->num_owned;
+              firstp = &_mins->first_attrib;
+              lastp = &_mins->last_attrib;
+            }
+        }
+      if (!prev) // the first
+        {
+          free (*hvp);
+          *hvp = (BITCODE_H *)calloc (num[own->index], sizeof (BITCODE_H));
+          *nump = 0;
+          if (!*hvp)
+            {
+              free (owner);
+              free (last);
+              free (num);
+              free (order);
+              return DWG_ERR_OUTOFMEM;
+            }
+          *firstp = dwg_add_handleref (dwg, 4, obj->handle.value, NULL);
+        }
+      if (*nump >= num[own->index]) // not counted
+        continue;
+      (*hvp)[*nump] = dwg_add_handleref (
+          dwg,
+          own->fixedtype == DWG_TYPE_BLOCK_HEADER
+                  || own->fixedtype == DWG_TYPE_POLYLINE_2D
+                  || own->fixedtype == DWG_TYPE_POLYLINE_3D
+              ? 3
+              : 4,
+          obj->handle.value, NULL);
+      (*nump)++;
+      if (*nump == num[own->index]) // the last
+        *lastp = dwg_add_handleref (dwg, 4, obj->handle.value, NULL);
+      last[own->index] = i + 1;
+    }
+  free (owner);
+  free (last);
+  free (num);
+  free (order);
+  dwg->dirty_refs = 1;
+  return 0;
+}
+
+/* The handle of the table record with the index of a pre-r13 reference.
+   Sets *refp, to NULL if there is no such record. */
+static void
+upconv_index_ref (Dwg_Data *restrict dwg, BITCODE_H *restrict refp,
+                  const char *restrict table)
+{
+  const BITCODE_H ref = *refp;
+  BITCODE_H hdl;
+  if (!ref || ref->absolute_ref)
+    return;
+  hdl = ref->r11_idx >= 0
+            ? dwg_find_tablehandle_index (dwg, ref->r11_idx, table)
+            : NULL;
+  if (hdl && hdl->absolute_ref)
+    {
+      *refp = dwg_add_handleref (dwg, 5, hdl->absolute_ref, NULL);
+      (*refp)->r11_idx = ref->r11_idx; // still the index for pre-r13
+      LOG_HANDLE ("%s[%d] => " FORMAT_REF "\n", table, (int)ref->r11_idx,
+                  ARGS_REF (*refp));
+    }
+  else
+    *refp = NULL;
+}
+
+/* The same for a linetype, which may be ByLayer or ByBlock without such a
+   record. Returns the r2000 ltype_flags. */
+static BITCODE_BB
+upconv_ltype_ref (Dwg_Data *restrict dwg, BITCODE_H *restrict refp)
+{
+  const BITCODE_H ref = *refp;
+  if (!ref)
+    return 0;
+  if (!ref->absolute_ref)
+    {
+      // as short or char
+      const int idx = ref->r11_idx;
+      if (idx == 32767 || (ref->handleref.size == 1 && idx == -1))
+        {
+          *refp = NULL;
+          return 0;
+        }
+      if (idx == 32766 || (ref->handleref.size == 1 && idx == -2))
+        {
+          *refp = NULL;
+          return 1;
+        }
+      upconv_index_ref (dwg, refp, "LTYPE");
+    }
+  return *refp ? 3 : 0;
+}
+
+/* The elevation and thickness of a pre-r13 entity are common fields, with a
+   flag. In r13 each entity has its own, or the elevation as z. */
+static void
+upconv_common (Dwg_Object *restrict obj)
+{
+  Dwg_Object_Entity *ent = obj->tio.entity;
+  const double z
+      = ent->flag_r11 & FLAG_R11_HAS_ELEVATION ? ent->elevation_r11 : 0.0;
+  const double thickness
+      = ent->flag_r11 & FLAG_R11_HAS_THICKNESS ? ent->thickness_r11 : 0.0;
+
+#define UPCONV_Z(token, field)                                                  if (z != 0.0 && ent->tio.token->field == 0.0)                                   ent->tio.token->field = z
+#define UPCONV_THICKNESS(token)                                                 if (thickness != 0.0 && ent->tio.token->thickness == 0.0)                       ent->tio.token->thickness = thickness
+#define UPCONV_WIDTH_FACTOR(token)                                              if (ent->tio.token->width_factor == 0.0)                                        ent->tio.token->width_factor = 1.0
+  switch (obj->fixedtype)
+    {
+    case DWG_TYPE_TEXT:
+      UPCONV_Z (TEXT, elevation);
+      UPCONV_THICKNESS (TEXT);
+      UPCONV_WIDTH_FACTOR (TEXT);
+      break;
+    case DWG_TYPE_ATTRIB:
+      UPCONV_Z (ATTRIB, elevation);
+      UPCONV_THICKNESS (ATTRIB);
+      UPCONV_WIDTH_FACTOR (ATTRIB);
+      break;
+    case DWG_TYPE_ATTDEF:
+      UPCONV_Z (ATTDEF, elevation);
+      UPCONV_THICKNESS (ATTDEF);
+      UPCONV_WIDTH_FACTOR (ATTDEF);
+      break;
+    case DWG_TYPE_SHAPE:
+      UPCONV_Z (SHAPE, ins_pt.z);
+      UPCONV_THICKNESS (SHAPE);
+      UPCONV_WIDTH_FACTOR (SHAPE);
+      break;
+    case DWG_TYPE_INSERT:
+      UPCONV_Z (INSERT, ins_pt.z);
+      break;
+    case DWG_TYPE_MINSERT:
+      UPCONV_Z (MINSERT, ins_pt.z);
+      break;
+    case DWG_TYPE_ARC:
+      UPCONV_Z (ARC, center.z);
+      UPCONV_THICKNESS (ARC);
+      break;
+    case DWG_TYPE_CIRCLE:
+      UPCONV_Z (CIRCLE, center.z);
+      UPCONV_THICKNESS (CIRCLE);
+      break;
+    case DWG_TYPE_LINE:
+      // 2D with the flag
+      if (z != 0.0 && ent->tio.LINE->start.z == 0.0
+          && ent->tio.LINE->end.z == 0.0)
+        ent->tio.LINE->start.z = ent->tio.LINE->end.z = z;
+      UPCONV_THICKNESS (LINE);
+      break;
+    case DWG_TYPE_POINT:
+      UPCONV_Z (POINT, z);
+      UPCONV_THICKNESS (POINT);
+      break;
+    case DWG_TYPE_SOLID:
+      UPCONV_Z (SOLID, elevation);
+      UPCONV_THICKNESS (SOLID);
+      break;
+    case DWG_TYPE_TRACE:
+      UPCONV_Z (TRACE, elevation);
+      UPCONV_THICKNESS (TRACE);
+      break;
+    case DWG_TYPE_POLYLINE_2D:
+      UPCONV_Z (POLYLINE_2D, elevation);
+      UPCONV_THICKNESS (POLYLINE_2D);
+      break;
+    default:
+      break;
+    }
+#undef UPCONV_Z
+#undef UPCONV_THICKNESS
+#undef UPCONV_WIDTH_FACTOR
+}
+
+/* The xdata of a pre-r13 object is a single group. The application of the
+   next items is an item too, with its table index. In r13 each application
+   has its own group, with the handle of the APPID. A layer is an index as
+   well. */
+static void
+upconv_eed (Dwg_Data *restrict dwg, Dwg_Object *restrict obj)
+{
+  // the same for entities
+  Dwg_Object_Object *_obj = obj->tio.object;
+  Dwg_Eed *eed = _obj->eed;
+  Dwg_Handle hdl;
+  BITCODE_BL num = 0;
+  bool is_start = false, has_appid = false, is_old = false;
+
+  for (BITCODE_BL i = 0; eed && i < _obj->num_eed; i++)
+    if (eed[i].data && eed[i].data->code == 1)
+      is_old = true;
+  if (!is_old)
+    return;
+  memset (&hdl, 0, sizeof (hdl));
+  for (BITCODE_BL i = 0; i < _obj->num_eed; i++)
+    {
+      Dwg_Eed_Data *data = eed[i].data;
+      // the old group, not encoded as such anymore
+      free (eed[i].raw);
+      eed[i].raw = NULL;
+      if (data && data->code == 1)
+        {
+          BITCODE_H ref = dwg_find_tablehandle_index (
+              dwg, data->u.eed_1.appid_index, "APPID");
+          has_appid = ref && ref->absolute_ref;
+          if (has_appid)
+            dwg_add_handle (&hdl, 5, ref->absolute_ref, NULL);
+          is_start = true;
+        }
+      if (!data || data->code == 1 || !has_appid)
+        {
+          free (data);
+          eed[i].data = NULL;
+          continue;
+        }
+      if (data->code == 3)
+        {
+          BITCODE_H ref = dwg_find_tablehandle_index (
+              dwg, (int)data->u.eed_3.layer, "LAYER");
+          data->u.eed_3.layer = ref ? ref->absolute_ref : 0;
+        }
+      eed[num] = eed[i];
+      // the encoder computes the size of a group, it only needs one
+      eed[num].size = is_start ? 1 : 0;
+      memset (&eed[num].handle, 0, sizeof (Dwg_Handle));
+      if (is_start)
+        eed[num].handle = hdl;
+      is_start = false;
+      num++;
+    }
+  LOG_TRACE ("%s " FORMAT_HV ".num_eed %u => %u\n", obj->name,
+             obj->handle.value, (unsigned)_obj->num_eed, (unsigned)num);
+  _obj->num_eed = num;
+  if (!num)
+    {
+      free (_obj->eed);
+      _obj->eed = NULL;
+    }
+}
+
+/* The table indices of a pre-r13 drawing as handles, and the properties
+   which r13 keeps elsewhere. */
+static void
+upconv_refs (Dwg_Data *restrict dwg)
+{
+  Dwg_Header_Variables *vars = &dwg->header_vars;
+  BITCODE_H ref, style0, layer0;
+
+  ref = dwg_find_tablehandle_index (dwg, 0, "STYLE");
+  style0 = ref && ref->absolute_ref
+               ? dwg_add_handleref (dwg, 5, ref->absolute_ref, NULL)
+               : NULL;
+  ref = dwg_find_tablehandle_index (dwg, 0, "LAYER");
+  layer0 = ref && ref->absolute_ref
+               ? dwg_add_handleref (dwg, 5, ref->absolute_ref, NULL)
+               : NULL;
+  upconv_index_ref (dwg, &vars->CLAYER, "LAYER");
+  upconv_index_ref (dwg, &vars->TEXTSTYLE, "STYLE");
+  upconv_index_ref (dwg, &vars->UCSNAME, "UCS");
+  upconv_index_ref (dwg, &vars->PUCSNAME, "UCS");
+  if (vars->CELTYPE && !vars->CELTYPE->absolute_ref)
+    {
+      const BITCODE_BB flags = upconv_ltype_ref (dwg, &vars->CELTYPE);
+      ref = flags == 1 ? vars->LTYPE_BYBLOCK : NULL; // else ByLayer
+      if (!vars->CELTYPE && ref && ref->absolute_ref)
+        vars->CELTYPE = dwg_add_handleref (dwg, 5, ref->absolute_ref, NULL);
+    }
+  for (BITCODE_BL i = 0; i < dwg->num_objects; i++)
+    {
+      Dwg_Object *obj = &dwg->object[i];
+      Dwg_Object_Entity *ent;
+      if (!UPCONV_IS_LIVE (obj))
+        continue;
+      upconv_eed (dwg, obj);
+      if (dwg_obj_is_table (obj) && obj->tio.object->tio.APPID)
+        obj->tio.object->tio.APPID->is_xref_ref = 1; // always
+      if (obj->fixedtype == DWG_TYPE_LAYER)
+        {
+          Dwg_Object_LAYER *layer = obj->tio.object->tio.LAYER;
+          upconv_index_ref (dwg, &layer->ltype, "LTYPE");
+          // off is a flag, not the negative color. Plotted, with the
+          // default lineweight
+          if (layer->color.index < 0)
+            {
+              layer->color.index = -layer->color.index;
+              layer->off = 1;
+            }
+          layer->frozen = layer->flag & 1;
+          layer->frozen_in_new = (layer->flag & 2) ? 1 : 0;
+          layer->locked = (layer->flag & 4) ? 1 : 0;
+          layer->plotflag = 1;
+          if (!layer->linewt)
+            layer->linewt = 0x1f;
+          layer->flag0
+              = (BITCODE_BS)((layer->frozen ? 1 : 0) | (layer->off ? 2 : 0)
+                             | (layer->frozen_in_new ? 4 : 0)
+                             | (layer->locked ? 8 : 0) | 16
+                             | ((layer->linewt & 0x1F) << 5));
+        }
+      else if (obj->fixedtype == DWG_TYPE_VPORT)
+        {
+          // the UCS of a viewport came with r2000
+          Dwg_Object_VPORT *vport = obj->tio.object->tio.VPORT;
+          if (vport->ucsxdir.x == 0.0 && vport->ucsxdir.y == 0.0
+              && vport->ucsxdir.z == 0.0 && vport->ucsydir.x == 0.0
+              && vport->ucsydir.y == 0.0 && vport->ucsydir.z == 0.0)
+            {
+              vport->ucsxdir.x = 1.0;
+              vport->ucsydir.y = 1.0;
+            }
+        }
+      else if (obj->fixedtype == DWG_TYPE_LTYPE)
+        {
+          // only lengths
+          Dwg_Object_LTYPE *ltype = obj->tio.object->tio.LTYPE;
+          if (ltype->numdashes > 12)
+            ltype->numdashes = 12;
+          if (ltype->numdashes && !ltype->dashes)
+            {
+              ltype->dashes = (Dwg_LTYPE_dash *)calloc (
+                  ltype->numdashes, sizeof (Dwg_LTYPE_dash));
+              if (!ltype->dashes)
+                ltype->numdashes = 0;
+              for (BITCODE_BL j = 0; j < ltype->numdashes; j++)
+                {
+                  ltype->dashes[j].parent = ltype;
+                  ltype->dashes[j].length = ltype->dashes_r11[j];
+                }
+            }
+        }
+      if (obj->supertype != DWG_SUPERTYPE_ENTITY)
+        continue;
+      ent = obj->tio.entity;
+      upconv_index_ref (dwg, &ent->layer, "LAYER");
+      if (!ent->layer) // needs one
+        ent->layer = layer0;
+      upconv_common (obj);
+      if (ent->ltype && !ent->ltype->absolute_ref)
+        ent->ltype_flags = upconv_ltype_ref (dwg, &ent->ltype);
+      if (!ent->ltype)
+        ent->isbylayerlt = ent->ltype_flags == 0;
+      // ByLayer without HAS_COLOR
+      if (ent->flag_r11 & FLAG_R11_HAS_COLOR)
+        ent->color.index = (BITCODE_BSd)ent->color_r11;
+      else if (!ent->color.index)
+        ent->color.index = 256;
+      if (ent->ltype_scale == 0.0)
+        ent->ltype_scale = 1.0;
+      switch (obj->fixedtype)
+        {
+        // without style it is the first one, STANDARD
+        case DWG_TYPE_TEXT:
+          if (!ent->tio.TEXT->style)
+            ent->tio.TEXT->style = style0;
+          upconv_index_ref (dwg, &ent->tio.TEXT->style, "STYLE");
+          break;
+        case DWG_TYPE_ATTRIB:
+          if (!ent->tio.ATTRIB->style)
+            ent->tio.ATTRIB->style = style0;
+          upconv_index_ref (dwg, &ent->tio.ATTRIB->style, "STYLE");
+          break;
+        case DWG_TYPE_ATTDEF:
+          if (!ent->tio.ATTDEF->style)
+            ent->tio.ATTDEF->style = style0;
+          upconv_index_ref (dwg, &ent->tio.ATTDEF->style, "STYLE");
+          break;
+        case DWG_TYPE_SHAPE:
+          upconv_index_ref (dwg, &ent->tio.SHAPE->style, "STYLE");
+          break;
+        case DWG_TYPE_INSERT:
+          upconv_index_ref (dwg, &ent->tio.INSERT->block_header, "BLOCK");
+          break;
+        case DWG_TYPE_MINSERT:
+          upconv_index_ref (dwg, &ent->tio.MINSERT->block_header, "BLOCK");
+          break;
+        case DWG_TYPE_DIMENSION_ORDINATE:
+        case DWG_TYPE_DIMENSION_LINEAR:
+        case DWG_TYPE_DIMENSION_ALIGNED:
+        case DWG_TYPE_DIMENSION_ANG3PT:
+        case DWG_TYPE_DIMENSION_ANG2LN:
+        case DWG_TYPE_DIMENSION_RADIUS:
+        case DWG_TYPE_DIMENSION_DIAMETER:
+          {
+            Dwg_DIMENSION_common *dim
+                = (Dwg_DIMENSION_common *)ent->tio.DIMENSION_ANG2LN;
+            upconv_index_ref (dwg, &dim->block, "BLOCK");
+            upconv_index_ref (dwg, &dim->dimstyle, "DIMSTYLE");
+          }
+          break;
+        case DWG_TYPE_VIEWPORT:
+          // the entity has the index of its VX record
+          ref = ent->viewport && !ent->viewport->absolute_ref
+                        && ent->viewport->r11_idx >= 0
+                    ? dwg_find_tablehandle_index (dwg, ent->viewport->r11_idx,
+                                                  "VX")
+                    : NULL;
+          if (ref && ref->absolute_ref)
+            {
+              Dwg_Object *vx
+                  = dwg_resolve_handle_silent (dwg, ref->absolute_ref);
+              if (vx && vx->fixedtype == DWG_TYPE_VX_TABLE_RECORD
+                  && vx->tio.object)
+                {
+                  vx->tio.object->tio.VX_TABLE_RECORD->viewport
+                      = dwg_add_handleref (dwg, 4, obj->handle.value, NULL);
+                  ent->tio.VIEWPORT->vport_entity_header
+                      = dwg_add_handleref (dwg, 5, ref->absolute_ref, NULL);
+                }
+            }
+          break;
+        default:
+          break;
+        }
+    }
+}
+
+EXPORT int dwg_upconvert_preR13 (Dwg_Data *restrict dwg);
+
+/* Not public. Converts the structures of a pre-r13 drawing to the ones of
+   r13: see above. Not for a DXF import, which has them already.
+   The target version must be set already. Returns 0 or an error. */
+EXPORT int
+dwg_upconvert_preR13 (Dwg_Data *restrict dwg)
+{
+  int error;
+
+  loglevel = dwg->opts & DWG_OPTS_LOGLEVEL;
+  if (dwg->header.version < R_13b1 || dwg->header.from_version >= R_13b1
+      || (dwg->opts & DWG_OPTS_INDXF) || !dwg->num_objects)
+    return 0;
+  LOG_TRACE ("Upconvert the pre-r13 entities and tables\n");
+  if (!dwg->object_map)
+    dwg->object_map = hash_new (dwg->num_objects + 100);
+  for (BITCODE_BL i = 0; i < dwg->num_objects; i++)
+    {
+      Dwg_Object *obj = &dwg->object[i];
+      if (!UPCONV_IS_ENTITY (obj))
+        continue;
+      // deleted, or without counterpart. The entities from a REPEAT to
+      // its ENDREP are kept once.
+      if ((obj->type > 127 && obj->type != (BITCODE_BS)obj->fixedtype)
+          || obj->fixedtype == DWG_TYPE_REPEAT
+          || obj->fixedtype == DWG_TYPE_ENDREP
+          || obj->fixedtype == DWG_TYPE_LOAD
+          || obj->fixedtype == DWG_TYPE_UNKNOWN_ENT)
+        upconv_drop (obj);
+    }
+  error = upconv_handles (dwg);
+  if (error)
+    return error;
+  upconv_object_map (dwg);
+  error = upconv_tables (dwg);
+  if (error)
+    return error;
+  upconv_object_map (dwg);
+  error = upconv_owners (dwg);
+  if (error)
+    return error;
+  upconv_refs (dwg);
+  upconv_object_map (dwg);
+  dwg_resolve_objectrefs_silent (dwg);
+  return 0;
+}
 /* Initialize a new dwg. Which template, imperial or metric */
 EXPORT Dwg_Data *
 dwg_new_Document (const Dwg_Version_Type version, const int imperial,
@@ -25532,16 +29304,16 @@ dwg_add_class (Dwg_Data *restrict dwg, const char *const restrict dxfname,
   /* calc. new number, no proxy, no is_zombie */
   BITCODE_BS i = dwg->num_classes;
   Dwg_Class *klass;
-  if (i == 0)
-    dwg->dwg_class = (Dwg_Class *)malloc (sizeof (Dwg_Class));
-  else
-    dwg->dwg_class
-        = (Dwg_Class *)realloc (dwg->dwg_class, (i + 1) * sizeof (Dwg_Class));
-  if (!dwg->dwg_class)
+  /* Also with i == 0: the importers may have allocated the first (not yet
+     counted) one. */
+  Dwg_Class *classes
+      = (Dwg_Class *)realloc (dwg->dwg_class, (i + 1) * sizeof (Dwg_Class));
+  if (!classes)
     {
       LOG_ERROR ("%s: Out of memory", __FUNCTION__);
       return -1;
     }
+  dwg->dwg_class = classes;
   klass = &dwg->dwg_class[i];
   memset (klass, 0, sizeof (Dwg_Class));
   klass->number = i + 500;
@@ -25644,7 +29416,16 @@ dwg_add_class (Dwg_Data *restrict dwg, const char *const restrict dxfname,
       return NULL;                                                            \
     }
 
+/* An add between API_ADD_PREP and here (dwg_add_VX, dwg_add_DIMSTYLE, ...)
+   may have realloced dwg->object[], so blkobj is stale. Resolve it again.
+   GHSA-4cc5-r3qr-m9w3 */
 #define API_ADD_ENTITY2(token)                                                \
+  blkobj = dwg_obj_generic_to_object (blkhdr, &error);                        \
+  if (!blkobj || error)                                                       \
+    {                                                                         \
+      LOG_ERROR ("Entity %s: lost the block", #token);                        \
+      return NULL;                                                            \
+    }                                                                         \
   NEW_ENTITY (dwg, obj);                                                      \
   ADD_ENTITY (token);                                                         \
   obj->tio.entity->ownerhandle                                                \
@@ -25751,7 +29532,11 @@ dwg_insert_entity (Dwg_Object_BLOCK_HEADER *restrict _owner,
   const Dwg_Object_Ref *pspace = dwg_paper_space_ref (dwg);
   Dwg_Object_Entity *ent = obj->tio.entity;
 
-  assert (mspace);
+  if (!mspace)
+    {
+      LOG_ERROR ("dwg_insert_entity: no model space");
+      return DWG_ERR_INVALIDDWG;
+    }
   // set entmode and ownerhandle
   if (owner->fixedtype == DWG_TYPE_BLOCK_HEADER
       && owner->handle.value == mspace->absolute_ref)
@@ -25798,6 +29583,13 @@ dwg_insert_entity (Dwg_Object_BLOCK_HEADER *restrict _owner,
                && !_owner->num_owned && !dwg_obj_is_subentity (obj))
         {
           BITCODE_H ref;
+          /* decoded, not shared refs belong to the block */
+          if (_owner->last_entity && _owner->last_entity != _owner->first_entity
+              && !_owner->last_entity->handleref.is_global)
+            free (_owner->last_entity);
+          if (_owner->first_entity
+              && !_owner->first_entity->handleref.is_global)
+            free (_owner->first_entity);
           _owner->first_entity = _owner->last_entity
               = dwg_add_handleref (dwg, 4, obj->handle.value, NULL);
           LOG_TRACE ("%s.{first,last}_entity = " FORMAT_REF "\n", owner->name,
@@ -25824,6 +29616,9 @@ dwg_insert_entity (Dwg_Object_BLOCK_HEADER *restrict _owner,
             {
               BITCODE_H ref = _owner->last_entity;
               prev = ref ? dwg_ref_object (dwg, ref) : NULL; // may fail!
+              if (ref && ref != _owner->first_entity
+                  && !ref->handleref.is_global)
+                free (ref);
               _owner->last_entity
                   = dwg_add_handleref (dwg, 4, obj->handle.value, NULL);
               LOG_TRACE ("%s.last_entity = " FORMAT_REF "\n", owner->name,
@@ -25847,6 +29642,11 @@ dwg_insert_entity (Dwg_Object_BLOCK_HEADER *restrict _owner,
                 }
               else
                 {
+                  /* a decoded, not shared ref (the NULL handle) belongs to
+                     the entity */
+                  if (prev->tio.entity->next_entity
+                      && !prev->tio.entity->next_entity->handleref.is_global)
+                    free (prev->tio.entity->next_entity);
                   prev->tio.entity->next_entity
                       = dwg_add_handleref (dwg, 4, obj->handle.value, prev);
                   LOG_TRACE ("prev.next_entity = " FORMAT_REF "\n",
@@ -25865,6 +29665,9 @@ dwg_insert_entity (Dwg_Object_BLOCK_HEADER *restrict _owner,
                   && (!_owner->first_entity
                       || !_owner->first_entity->absolute_ref))
                 {
+                  if (_owner->first_entity
+                      && !_owner->first_entity->handleref.is_global)
+                    free (_owner->first_entity);
                   _owner->first_entity
                       = dwg_add_handleref (dwg, 4, obj->handle.value, NULL);
                   LOG_TRACE ("%s.first_entity = " FORMAT_REF "\n", owner->name,
@@ -25917,7 +29720,11 @@ add_attrib_links (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
   Dwg_Object *lastobj = dwg_ref_object (insobj->parent, insert->last_attrib);
   if (!insert->has_attribs || !seqend || !lastobj) // no ATTRIB and SEQEND yet
     {
+      // adding the SEQEND might realloc dwg->object[]: GHSA-4cc5-r3qr-m9w3
+      const BITCODE_BL ins_idx = insobj->index, att_idx = attobj->index;
       API_ADD_ENTITY (SEQEND);
+      insobj = &dwg->object[ins_idx];
+      attobj = &dwg->object[att_idx];
       if (dwg->header.version <= R_12)
         obj->type = DWG_TYPE_SEQEND_r11;
       insert->has_attribs = 1;
@@ -26008,6 +29815,13 @@ dwg_add_Attribute (Dwg_Entity_INSERT *restrict insert, const double height,
       LOG_ERROR ("No ATTRIB %s added", tag);
       return NULL;
     }
+  // the adds might have realloced dwg->object[]: GHSA-4cc5-r3qr-m9w3
+  insobj = dwg_obj_generic_to_object (insert, &err);
+  if (!insobj || err)
+    {
+      LOG_ERROR ("add_Attribute: INSERT lost");
+      return NULL;
+    }
   // dwg->header_vars.AFLAGS = flags; FIXME
   add_attrib_links (blkhdr, insert, insobj, attobj);
   return attrib;
@@ -26020,10 +29834,12 @@ dwg_add_ATTRIB (Dwg_Entity_INSERT *restrict insert, const double height,
 {
   int err;
   Dwg_Object_BLOCK_HEADER *restrict blkhdr = dwg_entity_owner (insert);
-  Dwg_Object *restrict insobj = dwg_obj_generic_to_object (insert, &err);
+  Dwg_Object *restrict insobj;
   API_ADD_ENTITY (ATTRIB);
   ADD_CHECK_3DPOINT (ins_pt);
   ADD_CHECK_DOUBLE (height);
+  // after the add, which might have realloced dwg->object[]
+  insobj = dwg_obj_generic_to_object (insert, &err);
   if (!insobj || err)
     {
       LOG_ERROR ("add_ATTRIB: No INSERT found");
@@ -26069,7 +29885,7 @@ dwg_add_ATTDEF (Dwg_Object_BLOCK_HEADER *restrict blkhdr, const double height,
                 const char *restrict default_value)
 {
   API_ADD_ENTITY (ATTDEF);
-  if (dwg->header.version < R_2_0b)
+  if (dwg->header.version < R_2_20b)
     {
       LOG_ERROR ("Invalid entity %s <r2.0b", "ATTDEF");
       API_UNADD_ENTITY;
@@ -26224,8 +30040,8 @@ dwg_add_INSERT (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
       LOG_ERROR ("block %s not found", name);
       return NULL;
     }
-  if (dwg->header.version < R_2_0b)
-    _obj->block_name = strdup (name);
+  if (dwg->header.version < R_2_20b)
+    _obj->block_name = dwg_add_u8_input (dwg, name);
   if (dwg->header.version <= R_12)
     {
       obj->type = DWG_TYPE_INSERT_r11;
@@ -26343,17 +30159,24 @@ dwg_add_VERTEX_3D (Dwg_Entity_POLYLINE_3D *restrict pline,
   return _obj;
 }
 
+/* dwg_add_VERTEX_* and dwg_add_SEQEND may realloc dwg->object[], which
+   invalidates every held Dwg_Object*. Re-resolve the polyline by index.
+   GHSA-vj62-wp5x-vw7v, GHSA-c5qq-r34g-qgpc */
+#define REFRESH_PL() pl = obj = &dwg->object[pl_idx]
+
 EXPORT Dwg_Entity_POLYLINE_2D *
 dwg_add_POLYLINE_2D (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
                      const int num_pts, const dwg_point_2d *restrict pts)
 {
   Dwg_Object *pl, *seq, *vtx = NULL;
+  BITCODE_BL pl_idx;
   Dwg_Entity_POLYLINE_2D *_pl;
   Dwg_Entity_VERTEX_2D *_vtx;
   Dwg_Entity_SEQEND *_seq;
 
   API_ADD_ENTITY (POLYLINE_2D);
   pl = obj;
+  pl_idx = obj->index;
   _pl = _obj;
   _pl->vertex = (BITCODE_H *)malloc (num_pts * sizeof (BITCODE_H));
   if (!_pl->vertex)
@@ -26372,6 +30195,7 @@ dwg_add_POLYLINE_2D (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
           LOG_ERROR ("No VERTEX_2D[%d] added", i);
           return NULL;
         }
+      REFRESH_PL ();
       vtx = dwg_obj_generic_to_object (_vtx, &error);
       if (!vtx || !vtx->tio.entity || vtx->supertype != DWG_SUPERTYPE_ENTITY)
         goto vtx_2d_err;
@@ -26400,6 +30224,7 @@ dwg_add_POLYLINE_2D (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
       LOG_ERROR ("No SEQEND added");
       return NULL;
     }
+  REFRESH_PL ();
   seq = dwg_obj_generic_to_object (_seq, &error);
   _pl->seqend
       = dwg_add_handleref (dwg, 3, dwg_obj_generic_handlevalue (_seq), pl);
@@ -26417,12 +30242,14 @@ dwg_add_POLYLINE_3D (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
                      const int num_pts, const dwg_point_3d *restrict pts)
 {
   Dwg_Object *pl, *seq, *vtx = NULL;
+  BITCODE_BL pl_idx;
   Dwg_Entity_POLYLINE_3D *_pl;
   Dwg_Entity_VERTEX_3D *_vtx;
   Dwg_Entity_SEQEND *_seq;
 
   API_ADD_ENTITY (POLYLINE_3D);
   pl = obj;
+  pl_idx = obj->index;
   _pl = _obj;
   _pl->vertex = (BITCODE_H *)malloc (num_pts * sizeof (BITCODE_H));
   if (!_pl->vertex)
@@ -26446,6 +30273,7 @@ dwg_add_POLYLINE_3D (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
           LOG_ERROR ("No VERTEX_3D[%d] added", i);
           return NULL;
         }
+      REFRESH_PL ();
       vtx = dwg_obj_generic_to_object (_vtx, &error);
       if (!vtx || !vtx->tio.entity || vtx->supertype != DWG_SUPERTYPE_ENTITY)
         goto vtx_3d_err;
@@ -26472,6 +30300,7 @@ dwg_add_POLYLINE_3D (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
       LOG_ERROR ("No SEQEND added");
       return NULL;
     }
+  REFRESH_PL ();
   seq = dwg_obj_generic_to_object (_seq, &error);
   _pl->seqend
       = dwg_add_handleref (dwg, 3, dwg_obj_generic_handlevalue (_seq), pl);
@@ -26549,6 +30378,7 @@ dwg_add_POLYLINE_PFACE (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
                         const dwg_face *restrict faces)
 {
   Dwg_Object *pl, *seq, *vtx;
+  BITCODE_BL pl_idx;
   Dwg_Entity_POLYLINE_PFACE *_pl;
   Dwg_Entity_VERTEX_PFACE *_vtx;
   Dwg_Entity_VERTEX_PFACE_FACE *_vtxf;
@@ -26556,6 +30386,7 @@ dwg_add_POLYLINE_PFACE (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
 
   API_ADD_ENTITY (POLYLINE_PFACE);
   pl = obj;
+  pl_idx = obj->index;
   _pl = _obj;
   _pl->vertex = (BITCODE_H *)malloc (((unsigned long)numverts + numfaces)
                                      * sizeof (BITCODE_H));
@@ -26582,6 +30413,7 @@ dwg_add_POLYLINE_PFACE (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
           LOG_ERROR ("No VERTEX_PFACE[%d] added", i);
           return NULL;
         }
+      REFRESH_PL ();
       vtx = dwg_obj_generic_to_object (_vtx, &error);
       if (!vtx || !vtx->tio.entity || vtx->supertype != DWG_SUPERTYPE_ENTITY)
         goto vtx_pface_err;
@@ -26599,6 +30431,7 @@ dwg_add_POLYLINE_PFACE (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
           LOG_ERROR ("No VERTEX_PFACE_FACE[%d] added", j);
           return NULL;
         }
+      REFRESH_PL ();
       vtx = dwg_obj_generic_to_object (_vtxf, &error);
       if (!vtx || !vtx->tio.entity || vtx->supertype != DWG_SUPERTYPE_ENTITY)
         goto vtx_pface_face_err;
@@ -26620,6 +30453,7 @@ dwg_add_POLYLINE_PFACE (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
       LOG_ERROR ("No SEQEND added");
       return NULL;
     }
+  REFRESH_PL ();
   seq = dwg_obj_generic_to_object (_seq, &error);
   _pl->seqend
       = dwg_add_handleref (dwg, 3, dwg_obj_generic_handlevalue (_seq), pl);
@@ -26664,12 +30498,14 @@ dwg_add_POLYLINE_MESH (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
                        const dwg_point_3d *restrict verts)
 {
   Dwg_Object *pl, *seq, *vtx;
+  BITCODE_BL pl_idx;
   Dwg_Entity_POLYLINE_MESH *_pl;
   Dwg_Entity_VERTEX_MESH *_vtx;
   Dwg_Entity_SEQEND *_seq;
 
   API_ADD_ENTITY (POLYLINE_MESH);
   pl = obj;
+  pl_idx = obj->index;
   _pl = _obj;
   _pl->vertex = (BITCODE_H *)malloc ((unsigned long)num_m_verts * num_n_verts
                                      * sizeof (BITCODE_H));
@@ -26693,6 +30529,7 @@ dwg_add_POLYLINE_MESH (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
           LOG_ERROR ("No VERTEX_MESH[%d] added", i);
           return NULL;
         }
+      REFRESH_PL ();
       vtx = dwg_obj_generic_to_object (_vtx, &error);
       if (!vtx || !vtx->tio.entity || vtx->supertype != DWG_SUPERTYPE_ENTITY)
         goto vtx_mesh_err;
@@ -26715,6 +30552,7 @@ dwg_add_POLYLINE_MESH (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
       LOG_ERROR ("No SEQEND added");
       return NULL;
     }
+  REFRESH_PL ();
   seq = dwg_obj_generic_to_object (_seq, &error);
   _pl->seqend
       = dwg_add_handleref (dwg, 3, dwg_obj_generic_handlevalue (_seq), pl);
@@ -27643,7 +31481,7 @@ dwg_add_DICTIONARY_item (Dwg_Object_DICTIONARY *_obj, const char *restrict key,
     }
   if (!_obj->numitems)
     {
-      _obj->texts = (char **)calloc (1, sizeof (BITCODE_T));
+      _obj->texts = (BITCODE_T *)calloc (1, sizeof (BITCODE_T));
       _obj->itemhandles = (BITCODE_H *)calloc (1, sizeof (BITCODE_H));
     }
   else
@@ -27651,36 +31489,22 @@ dwg_add_DICTIONARY_item (Dwg_Object_DICTIONARY *_obj, const char *restrict key,
       // check if text already exists, and if so just replace handle.
       for (unsigned i = 0; i < _obj->numitems; i++)
         {
-          char **texts = _obj->texts;
+          BITCODE_T *texts = _obj->texts;
           BITCODE_H *hdlv = _obj->itemhandles;
           if (!hdlv || !texts || !texts[i])
             continue;
-          if (IS_FROM_TU_DWG (dwg))
+          if (bit_eq_T (texts[i], key))
             {
-              if (bit_eq_TU (key, (BITCODE_TU)texts[i]))
-                {
-                  _obj->itemhandles[i]
-                      = dwg_add_handleref (dwg, 2, absolute_ref, NULL);
-                  LOG_TRACE ("replace DICTIONARY_item %s=> " FORMAT_REF "\n",
-                             key, ARGS_REF (_obj->itemhandles[i]));
-                  return _obj;
-                }
-            }
-          else
-            {
-              if (strEQ (key, texts[i]))
-                {
-                  _obj->itemhandles[i]
-                      = dwg_add_handleref (dwg, 2, absolute_ref, NULL);
-                  LOG_TRACE ("replace DICTIONARY_item %s => " FORMAT_REF "\n",
-                             key, ARGS_REF (_obj->itemhandles[i]));
-                  return _obj;
-                }
+              _obj->itemhandles[i]
+                  = dwg_add_handleref (dwg, 2, absolute_ref, NULL);
+              LOG_TRACE ("replace DICTIONARY_item %s => " FORMAT_REF "\n", key,
+                         ARGS_REF (_obj->itemhandles[i]));
+              return _obj;
             }
         }
       // not found:
-      _obj->texts = (char **)realloc (_obj->texts, (_obj->numitems + 1)
-                                                       * sizeof (BITCODE_T));
+      _obj->texts = (BITCODE_T *)realloc (
+          _obj->texts, (_obj->numitems + 1) * sizeof (BITCODE_T));
       _obj->itemhandles = (BITCODE_H *)realloc (
           _obj->itemhandles, (_obj->numitems + 1) * sizeof (BITCODE_H));
     }
@@ -27745,6 +31569,65 @@ dwg_add_DICTIONARYWDFLT (Dwg_Data *restrict dwg,
   }
 }
 
+/* A color book entry: a DBCOLOR in the ACAD_COLOR dictionary with the
+ * key "BOOK$NAME" or "NAME". The rgb and the names are copied from the
+ * color. The entity color references it by handle (flag 0x40). */
+EXPORT Dwg_Object_DBCOLOR *
+dwg_add_DBCOLOR (Dwg_Data *restrict dwg, const Dwg_Color *restrict color)
+{
+  BITCODE_H dictref;
+  Dwg_Object *dict;
+  BITCODE_RLL dict_hdl;
+  char *book;
+  char *name;
+  char key[512];
+  if (dwg->header.version < R_2004
+      || (bit_empty_T (color->name) && bit_empty_T (color->book_name)))
+    return NULL;
+  {
+    REQUIRE_CLASS ("DBCOLOR");
+  }
+  dictref = dwg_find_dictionary (dwg, "ACAD_COLOR");
+  if (!dictref)
+    {
+      dwg_add_DICTIONARY (dwg, "ACAD_COLOR", NULL, UINT64_C (0));
+      dictref = dwg_find_dictionary (dwg, "ACAD_COLOR");
+    }
+  dict = dictref ? dwg_resolve_handle (dwg, dictref->absolute_ref) : NULL;
+  if (!dict || dict->fixedtype != DWG_TYPE_DICTIONARY)
+    return NULL;
+  dict_hdl = dict->handle.value;
+  book = color->book_name ? bit_T_to_utf8 (color->book_name) : NULL;
+  name = color->name ? bit_T_to_utf8 (color->name) : NULL;
+  snprintf (key, sizeof (key), "%s%s%s", book && *book ? book : "",
+            book && *book ? "$" : "", name ? name : "");
+  if (book)
+    bit_free_T_utf8 (book, color->book_name);
+  if (name)
+    bit_free_T_utf8 (name, color->name);
+  {
+    API_ADD_OBJECT (DBCOLOR);
+    dict = dwg_resolve_handle (dwg, dict_hdl); // the objects may have moved
+    // the same as the one decoded from a color book: no index, the rgb
+    _obj->color.index = 256;
+    _obj->color.method = 0xc2;
+    _obj->color.rgb = 0xc2000000 | (color->rgb & 0x00ffffff);
+    _obj->color.name = bit_dup_T (color->name);
+    _obj->color.book_name = bit_dup_T (color->book_name);
+    if (_obj->color.name && !bit_empty_T (_obj->color.name))
+      _obj->color.flag |= 1;
+    if (_obj->color.book_name && !bit_empty_T (_obj->color.book_name))
+      _obj->color.flag |= 2;
+    obj->tio.object->is_xdic_missing = 1;
+    obj->tio.object->ownerhandle = dwg_add_handleref (dwg, 4, dict_hdl, obj);
+    add_obj_reactor (obj->tio.object, dict_hdl);
+    if (dict && dict->fixedtype == DWG_TYPE_DICTIONARY)
+      dwg_add_DICTIONARY_item (dict->tio.object->tio.DICTIONARY, key,
+                               obj->handle.value);
+    return _obj;
+  }
+}
+
 EXPORT Dwg_Entity_OLE2FRAME *
 dwg_add_OLE2FRAME (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
                    const dwg_point_3d *restrict pt1,
@@ -27764,8 +31647,11 @@ dwg_add_OLE2FRAME (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
   _obj->pt2.x = pt2->x;
   _obj->pt2.y = pt2->y;
   _obj->pt2.z = pt2->z;
+  _obj->pt_ur.x = pt2->x;
+  _obj->pt_ur.y = pt1->y;
+  _obj->pt_ur.z = pt1->z;
   _obj->oleversion = 2;
-  if (strEQ (blkhdr->name, "*PAPER_SPACE"))
+  if (bit_eq_T (blkhdr->name, "*PAPER_SPACE"))
     _obj->mode = 1;
   return _obj;
 }
@@ -27808,6 +31694,7 @@ dwg_add_LEADER (
   BITCODE_H annotative = NULL;
   Dwg_Object_DIMSTYLE *annot_style = NULL;
   Dwg_Object *annot_o = NULL;
+  BITCODE_BL annot_idx = 0;
   API_ADD_PREP (LEADER);
   if (!num_points)
     {
@@ -27828,11 +31715,12 @@ dwg_add_LEADER (
           LOG_ERROR ("Invalid associated_annotation object");
           return NULL;
         }
+      annot_idx = annot_o->index; // dwg->object[] might move
       // use DIMSTYLE "Annotative"
       annotative = dwg_find_tablehandle (dwg, "Annotative", "DIMSTYLE");
       if (!annotative)
         { // create it
-          annot_style = dwg_add_DIMSTYLE (dwg, (const BITCODE_T) "Annotative");
+          annot_style = dwg_add_DIMSTYLE (dwg, "Annotative");
         }
     }
 
@@ -27866,6 +31754,7 @@ dwg_add_LEADER (
   _obj->arrowhead_type = 8;
   if (associated_annotation)
     {
+      annot_o = &dwg->object[annot_idx];
       _obj->annot_type = 1;
       _obj->associated_annotation = dwg_add_handleref (
           dwg, 5, dwg_obj_generic_handlevalue ((void *)associated_annotation),
@@ -28093,7 +31982,7 @@ dwg_add_BLOCK_CONTROL (Dwg_Data *restrict dwg, const unsigned ms,
       _record = _obj;                                                         \
       _obj->used = -1;                                                        \
       _obj->name = dwg_add_u8_input (dwg, name);                              \
-      LOG_TRACE (#record ".name = %s\n", _obj->name);                         \
+      LOG_TRACE (#record ".name = %s\n", name);                               \
       ctrl = &dwg->object[ctrlidx];                                           \
       ctrl->size = 0;                                                         \
       ctrl->bitsize = 0;                                                      \
@@ -28312,16 +32201,14 @@ dwg_add_GROUP (Dwg_Data *restrict dwg,
     groupdict = dwg_ctrl_table (dwg, "GROUP");
     if (!groupdict)
       {
-        dict = dwg_add_DICTIONARY (dwg, (const BITCODE_T) "ACAD_GROUP", name,
-                                   obj->handle.value);
+        dict = dwg_add_DICTIONARY (dwg, "ACAD_GROUP", name, obj->handle.value);
       }
     else
       {
         Dwg_Object *group = dwg_ref_object (dwg, groupdict);
         if (group)
           dict = dwg_add_DICTIONARY_item (obj->tio.object->tio.DICTIONARY,
-                                          (const BITCODE_T) "ACAD_GROUP",
-                                          group->handle.value);
+                                          "ACAD_GROUP", group->handle.value);
       }
     if (dict)
       {
@@ -28359,8 +32246,8 @@ dwg_add_MLINESTYLE (Dwg_Data *restrict dwg, const char *restrict name)
         // realloc dwg->object[], invalidating obj. Re-fetch by index before
         // dereferencing it again (GHSA-q4c2-xfww-pp93).
         BITCODE_BL obj_idx = obj->index;
-        dict = dwg_add_DICTIONARY (dwg, (const BITCODE_T) "ACAD_MLINESTYLE",
-                                   name, obj->handle.value);
+        dict = dwg_add_DICTIONARY (dwg, "ACAD_MLINESTYLE", name,
+                                   obj->handle.value);
         obj = &dwg->object[obj_idx];
         if (dict)
           {
@@ -28477,7 +32364,7 @@ dwg_add_HATCH (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
         // predefined (acad.pat), user-defined (ltype), custom (some.pat file)
         _obj->pattern_type = pattern_type;
       }
-    if (strEQc (_obj->name, "SOLID"))
+    if (bit_eq_T (_obj->name, "SOLID"))
       _obj->is_solid_fill = 1;
     _obj->is_associative = is_associative;
     _obj->scale_spacing = 1.0;
@@ -30891,9 +34778,9 @@ dwg_add_IMAGE (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
       return NULL;
     _img = _obj;
     ADD_CHECK_3DPOINT (ins_pt);
-    _obj->pt0.x = ins_pt->x;
-    _obj->pt0.y = ins_pt->y;
-    _obj->pt0.z = ins_pt->z;
+    _obj->origin.x = ins_pt->x;
+    _obj->origin.y = ins_pt->y;
+    _obj->origin.z = ins_pt->z;
     ADD_CHECK_DOUBLE (scale_factor);
     // TODO rotation cos()
     // ADD_CHECK_ANGLE (_obj->rotation);
@@ -30939,7 +34826,7 @@ dwg_add_PDFUNDERLAY (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
   Dwg_Object *und, *dict = NULL, *def = NULL;
   Dwg_Object_DICTIONARY *_dict;
   Dwg_Data *_dwg;
-  char name[80], *base, *ext;
+  char name[80], basebuf[64], *base, *ext;
   unsigned int i;
   {
     int err;
@@ -30958,6 +34845,9 @@ dwg_add_PDFUNDERLAY (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
     // name = "dxf - 1";
     // search/register in NOD
     base = split_filepath (filename, &ext);
+    snprintf (basebuf, sizeof (basebuf), "%s", base);
+    free (base);
+    base = basebuf;
     snprintf (name, 80, "%d", i);
     snprintf (base_1, 80, "%s - %d", base, i);
     defsref = dwg_find_dictionary (dwg, "ACAD_PDFDEFINITIONS");
@@ -30977,22 +34867,23 @@ dwg_add_PDFUNDERLAY (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
             Dwg_Object *o = dwg_ref_object (dwg, ref);
             if (o && o->fixedtype == DWG_TYPE_PDFDEFINITION)
               {
-                Bit_Chain dat = { 0 };
                 Dwg_Object_PDFDEFINITION *_def
                     = o->tio.object->tio.PDFDEFINITION;
                 char text1[80];
+                char *u8;
                 int i1;
-                // for IS_FROM_TU in bit_eq_T: don't convert with DXF
-                dat.from_version = dwg->header.from_version;
-                dat.opts = dwg->opts;
-                if (bit_eq_T (&dat, _def->filename, filename))
+                if (bit_eq_T (_def->filename, filename))
                   {
                     // same filename: re-use
                     def = o;
                     break;
                   }
                 // same base: i++ and inc name
-                sscanf (text, "%79s - %d", text1, &i1);
+                text1[0] = '\0';
+                u8 = bit_T_to_utf8 (text);
+                if (u8)
+                  sscanf (u8, "%79s - %d", text1, &i1);
+                bit_free_T_utf8 (u8, text);
                 if (strEQ (text1, base))
                   {
                     i++;
@@ -31014,7 +34905,7 @@ dwg_add_PDFUNDERLAY (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
         _dict->itemhandles[_dict->numitems - 1]
             = dwg_add_handleref (dwg, 2, obj->handle.value, NULL);
         _obj->filename = dwg_add_u8_input (dwg, filename);
-        _obj->name = strdup (name);
+        _obj->name = dwg_add_u8_input (dwg, name);
         if (!dict)
           dict = dwg_obj_generic_to_object (_dict, &error);
         if (dict)

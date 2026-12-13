@@ -185,21 +185,21 @@ fn dwg_layout_has(name: &str, version: i32, numheader_vars: u16, template_read: 
         };
     }
     // Before R13 the header is one run of variables whose length the file
-    // header states; the early releases stop sooner still.
-    let r1_3 = version == sys::DWG_VERSION_TYPE_R_1_3 as i32;
-    let r2_0 = at_least(sys::DWG_VERSION_TYPE_R_2_0);
+    // header states; the early releases stop sooner still (AC1.40 after the
+    // linear units, AC1.50 after the dimension sizes).
+    let r2_20 = at_least(sys::DWG_VERSION_TYPE_R_2_20);
     match name {
         "EXTMIN" | "EXTMAX" | "LIMMIN" | "LIMMAX" | "TEXTSIZE" | "CLAYER" => true,
-        "LUNITS" | "LUPREC" => r1_3 || at_least(sys::DWG_VERSION_TYPE_R_1_4),
+        "LUNITS" | "LUPREC" => at_least(sys::DWG_VERSION_TYPE_R_1_40),
         "AUNITS" | "AUPREC" | "DIMSCALE" | "DIMASZ" | "DIMTXT" => {
-            r1_3 || at_least(sys::DWG_VERSION_TYPE_R_2_0b)
+            at_least(sys::DWG_VERSION_TYPE_R_1_50)
         }
-        "LTSCALE" => r2_0,
-        "DIMZIN" | "DIMRND" => r2_0 && numheader_vars > 83,
-        "PDMODE" | "PDSIZE" => r2_0 && numheader_vars > 101,
-        "DIMPOST" => r2_0 && numheader_vars > 114,
-        "DIMLFAC" => r2_0 && numheader_vars > 120,
-        "PEXTMIN" | "PEXTMAX" | "PLIMMIN" | "PLIMMAX" => r2_0 && numheader_vars > 160,
+        "LTSCALE" => r2_20,
+        "DIMZIN" | "DIMRND" => r2_20 && numheader_vars > 83,
+        "PDMODE" | "PDSIZE" => r2_20 && numheader_vars > 101,
+        "DIMPOST" => r2_20 && numheader_vars > 114,
+        "DIMLFAC" => r2_20 && numheader_vars > 120,
+        "PEXTMIN" | "PEXTMAX" | "PLIMMIN" | "PLIMMAX" => r2_20 && numheader_vars > 160,
         // INSUNITS, DIMDEC, DIMAUNIT, DIMADEC, DIMFRAC, DIMLUNIT, FINGERPRINTGUID,
         // VERSIONGUID: R13 and later.
         _ => false,

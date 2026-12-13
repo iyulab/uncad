@@ -24,7 +24,7 @@
   VERSIONS (R_10, R_11) {
     FIELD_CAST (PLINEGEN, RS, B, 70); //ok
   } else {
-    PRE (R_2_0)
+    PRE (R_2_20)
       FIELD_RL (dwg_size, 0);
     PRE (R_10)
       FIELD_RS (numentities, 0);
@@ -36,7 +36,7 @@
   FIELD_3RD (VIEWCTR, 10);
   FIELD_RD (VIEWSIZE, 40);
   FIELD_RS (SNAPMODE, 70);    //unhandled by ODA
-  PRE (R_2_0) {
+  PRE (R_2_20) {
 #ifdef IS_JSON
     FIELD_2RD (SNAPUNIT, 10);
 #else
@@ -51,7 +51,7 @@
     FIELD_RS (SNAPISOPAIR, 70); //78 ??
   }
   FIELD_RS (GRIDMODE, 70);    //76 ??
-  PRE (R_2_0) {
+  PRE (R_2_20) {
 #ifdef IS_JSON
     FIELD_2RD (GRIDUNIT, 10);
 #else
@@ -64,7 +64,7 @@
   FIELD_CAST (ORTHOMODE, RS, B, 70); //ok
   FIELD_CAST (REGENMODE, RS, B, 70); //ok
   FIELD_CAST (FILLMODE, RS, B, 70);  //ok
-  SINCE (R_2_0) {
+  SINCE (R_2_20) {
     FIELD_CAST (QTEXTMODE, RS, B, 70); //ok
     FIELD_RS (DRAGMODE, 70); // 2 ineffective with r12
     FIELD_RD (LTSCALE, 40);  // 16.0 confirmed
@@ -72,7 +72,7 @@
   FIELD_RD (TEXTSIZE, 40); //ok ineffective with r12
   FIELD_RD (TRACEWID, 40); //ok
   FIELD_HANDLE (CLAYER, 2, 8);
-  PRE (R_2_0) {
+  PRE (R_2_20) {
 #ifdef IS_JSON
     FIELD_CMC (CECOLOR, 62);
 #else
@@ -82,15 +82,17 @@
     FIELD_RL (oldCECOLOR_lo, 0); // CECOLOR converted from older DWG file
     FIELD_RL (oldCECOLOR_hi, 0); //            -"-
   }
-  VERSIONS (R_1_1, R_1_4) {
+  VERSIONS (R_1_1, R_1_40) {
+#ifndef IS_DECODER
     BITCODE_BL vcount;
+#endif
     FIELD_VECTOR_INL (layer_colors, RS, 128, 0); // color of each layer
     VERSION (R_1_1) {
       dwg->header.dwg_version = 1;
       return error;
     }
   }
-  VERSIONS (R_1_2, R_1_4) {
+  VERSIONS (R_1_2, R_1_40) {
     FIELD_RD (DIMARROW, 40); //ok
     FIELD_RD (aspect_ratio, 40); // calculated
     VERSION (R_1_2) {
@@ -99,7 +101,7 @@
     }
   } else {
     FIELD_RS (unknown_5, 0);
-    VERSIONS (R_2_0b, R_9) {
+    VERSIONS (R_2_20b, R_9) {
       FIELD_RS (unknown_6a, 0);
       FIELD_RS (unknown_6b, 0);
       FIELD_RS (unknown_6c, 0);
@@ -112,7 +114,7 @@
   }
   FIELD_RS (LUNITS, 70); //ok
   FIELD_RS (LUPREC, 70); //ok
-  VERSION (R_1_4) {
+  VERSION (R_1_40) {
     FIELD_RS (DIMTOL, 70); // dim_text_within_dimension
     FIELD_RS (DIMLIM, 70); // dim_text_outside_of_dimension
   }
@@ -120,7 +122,7 @@
   FIELD_2RD (AXISUNIT, 10);
   FIELD_RD (SKETCHINC, 40); //ok default 0.1
   FIELD_RD (FILLETRAD, 40); //ok
-  VERSION (R_1_4) {
+  VERSION (R_1_40) {
     dwg->header.dwg_version = 3;
     return error;
   }
@@ -145,8 +147,12 @@
   FIELD_RD (DIMTXT, 40); //ok
   FIELD_RD (DIMCEN, 40); //ok
   FIELD_RD (DIMTSZ, 40); //ok
-  PRE (R_2_0) // AC1.2 definitely
-    return 0;
+  // the free must free the strings below, also of another version
+  PRE (R_2_20) // AC1.2 definitely
+  {
+    if (!IF_IS_FREE)
+      return 0;
+  }
   FIELD_RC (DIMTOL, 70); //ok 1f3
   FIELD_RC (DIMLIM, 70); //ok 1f4
   FIELD_RC (DIMTIH, 70); //ok 1f5
@@ -154,18 +160,26 @@
   FIELD_RC (DIMSE1, 70); //ok
   FIELD_RC (DIMSE2, 70); //ok
   FIELD_CAST (DIMTAD, RC, RS, 70); //ok
-  if (dwg->header.numheader_vars <= 74)
+  if (!IF_IS_FREE && dwg->header.numheader_vars <= 74)
     return 0;
   FIELD_RC (LIMCHECK, 70); //ok 1fa
 #ifndef IS_JSON
   FIELD_TFF (MENUEXT, 46, 0);
 #endif
   DECODER {
-    if (_obj->MENUEXT[1]) {
-      size_t len = strlen ((char*)&_obj->MENUEXT[1]) + 1;
-      _obj->MENU = (char*)realloc (_obj->MENU, strlen (_obj->MENU) + len + 1);
-      strncat (_obj->MENU, (char*)&_obj->MENUEXT[1], len);
-      LOG_TRACE ("MENU => \"%s\"\n", _obj->MENU);
+    if (_obj->MENUEXT[1] && _obj->MENU) {
+      const char *_ext = (const char *)&_obj->MENUEXT[1];
+      const size_t _len = strnlen (_ext, sizeof (_obj->MENUEXT) - 1);
+      BITCODE_TV _menu
+          = bit_new_T (_obj->MENU->len + _len, _obj->MENU->codepage);
+      if (_menu)
+        {
+          memcpy (_menu->str, _obj->MENU->str, _obj->MENU->len);
+          memcpy (&_menu->str[_obj->MENU->len], _ext, _len);
+          free (_obj->MENU);
+          _obj->MENU = _menu;
+        }
+      LOG_TRACE ("MENU => \"%s\"\n", T_STR (_obj->MENU));
     }
   }
   FIELD_RD (ELEVATION, 40); //ok
@@ -180,7 +194,7 @@
   FIELD_3RD (VPOINTZALT, 0); //(0,0,1)
   FIELD_RS (flag_3d, 0);
   FIELD_CAST (BLIPMODE, RS, B, 70);
-  if (dwg->header.numheader_vars <= 83) // PRE(R_2_21)
+  if (!IF_IS_FREE && dwg->header.numheader_vars <= 83) // PRE(R_2_21)
      return 0;
   FIELD_CAST (DIMZIN, RC, B, 70); //ok
   FIELD_RD (DIMRND, 40);
@@ -226,12 +240,12 @@
   FIELD_RS (unknown_ms, 0);
   FIELD_RD (ANGBASE, 50);
   FIELD_CAST (ANGDIR, RS, B, 70);
-  if (dwg->header.numheader_vars <= 101)
+  if (!IF_IS_FREE && dwg->header.numheader_vars <= 101)
     return 0;
   FIELD_RS (PDMODE, 70);
   FIELD_RD (PDSIZE, 40);
   FIELD_RD (PLINEWID, 40);
-  if (dwg->header.numheader_vars <= 104)
+  if (!IF_IS_FREE && dwg->header.numheader_vars <= 104)
     return 0;
   FIELD_RSd (USERI1, 70);
   FIELD_RSd (USERI2, 70);
@@ -243,7 +257,7 @@
   FIELD_RD (USERR3, 40);
   FIELD_RD (USERR4, 40);
   FIELD_RD (USERR5, 40);
-  if (dwg->header.numheader_vars <= 114)
+  if (!IF_IS_FREE && dwg->header.numheader_vars <= 114)
     return 0;
   FIELD_RC (DIMALT, 70); //ok
   FIELD_CAST (DIMALTD, RC, RS, 70); //ok
@@ -251,11 +265,11 @@
   FIELD_RC (DIMSHO, 70); //ok
   FIELD_TFv (DIMPOST, 16, 1);
   FIELD_TFv (DIMAPOST, 16, 1);
-  if (dwg->header.numheader_vars <= 120)
+  if (!IF_IS_FREE && dwg->header.numheader_vars <= 120)
     return 0;
   FIELD_RD (DIMALTF, 40);
   FIELD_RD (DIMLFAC, 40);
-  if (dwg->header.numheader_vars <= 122)
+  if (!IF_IS_FREE && dwg->header.numheader_vars <= 122)
     return 0;
   FIELD_RS (SPLINESEGS, 70);
   FIELD_CAST (SPLFRAME, RS, B, 70);
@@ -264,7 +278,7 @@
   FIELD_RD (CHAMFERA, 40);
   FIELD_RD (CHAMFERB, 40);
   FIELD_CAST (MIRRTEXT, RS, B, 70);
-  if (dwg->header.numheader_vars <= 129)
+  if (!IF_IS_FREE && dwg->header.numheader_vars <= 129)
     return 0;
   PRER13_SECTION_HDR (UCS); /* (0x3ef-0x3f8) 10 byte */
   ENCODER {
@@ -328,11 +342,11 @@
   FIELD_RS (SPLINETYPE, 70);
   FIELD_RS (UCSICON, 0);
   FIELD_HANDLE (UCSNAME, 2, 2);
-  if (dwg->header.numheader_vars <= 158) // r10
+  if (!IF_IS_FREE && dwg->header.numheader_vars <= 158) // r10
     return 0;
   PRER13_SECTION_HDR (APPID); /* (0x512-0x51b) */
   FIELD_CAST (WORLDVIEW, RS, B, 70);
-  if (dwg->header.numheader_vars <= 160) // r10
+  if (!IF_IS_FREE && dwg->header.numheader_vars <= 160) // r10
     return 0;
   FIELD_RS (unknown_51e, 0);
   FIELD_RS (unknown_520, 0);
@@ -353,14 +367,15 @@
   FIELD_RD (unit3_ratio, 0);
   FIELD_RD (unit4_ratio, 0);
   DECODER {
-    if (FIELD_VALUE (unit1_name))
-      free (FIELD_VALUE (unit1_name));
-    if (FIELD_VALUE (unit2_name))
-      free (FIELD_VALUE (unit2_name));
-    if (FIELD_VALUE (unit3_name))
-      free (FIELD_VALUE (unit3_name));
-    if (FIELD_VALUE (unit4_name))
-      free (FIELD_VALUE (unit4_name));
+    // a failed read below must not leave them dangling
+    free (FIELD_VALUE (unit1_name));
+    FIELD_VALUE (unit1_name) = NULL;
+    free (FIELD_VALUE (unit2_name));
+    FIELD_VALUE (unit2_name) = NULL;
+    free (FIELD_VALUE (unit3_name));
+    FIELD_VALUE (unit3_name) = NULL;
+    free (FIELD_VALUE (unit4_name));
+    FIELD_VALUE (unit4_name) = NULL;
   }
   FREE {
     FIELD_TV (unit1_name, 0);
@@ -389,6 +404,6 @@
   FIELD_RS (MAXACTVP, 70); //ok
   FIELD_RD (DIMGAP, 40);   //ok
   FIELD_RD (PELEVATION, 40); //ok
-  if (dwg->header.numheader_vars <= 204)
+  if (!IF_IS_FREE && dwg->header.numheader_vars <= 204)
     return 0;
   FIELD_CAST (VISRETAIN, RS, B, 70); // r11

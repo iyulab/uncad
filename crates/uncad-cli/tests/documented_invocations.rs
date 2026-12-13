@@ -726,7 +726,7 @@ fn include_hidden_draws_more() {
 fn export_writes_a_package_and_refuses_unknown_options() {
     let input = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../lib/libredwg/test/test-data/example_2000.dwg"
+        "/../../lib/libredwg/test/test-data/2013/gh109_1.dwg"
     );
     let dir = std::env::temp_dir().join(format!("uncad-cli-export-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -744,7 +744,8 @@ fn export_writes_a_package_and_refuses_unknown_options() {
     assert!(dir.join("manifest.json").is_file());
     assert!(dir.join("overview.png").is_file());
     // The reader's non-fatal problems are said here as every other command
-    // says them, not only inside the package's drawing.json.
+    // says them, not only inside the package's drawing.json (the input is a
+    // corpus drawing the library reads with UNHANDLEDCLASS).
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(
         stderr.contains("non-fatal problems (UNHANDLEDCLASS"),

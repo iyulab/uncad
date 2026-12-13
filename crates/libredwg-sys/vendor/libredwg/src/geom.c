@@ -84,8 +84,9 @@ transform_OCS_2d (BITCODE_2DPOINT *out, BITCODE_2DPOINT pt, BITCODE_BE ext)
         }
       cross (&ay, az, ax);
       normalize (&ay, ay);
-      out->x = pt.x * ax.x + pt.y * ax.y;
-      out->y = pt.x * ay.x + pt.y * ay.y;
+      // OCS to WCS: the point in the OCS axes ax, ay
+      out->x = pt.x * ax.x + pt.y * ay.x;
+      out->y = pt.x * ax.y + pt.y * ay.y;
     }
   return;
 }
@@ -94,14 +95,17 @@ transform_OCS_2d (BITCODE_2DPOINT *out, BITCODE_2DPOINT pt, BITCODE_BE ext)
 void
 transform_OCS (BITCODE_3DPOINT *out, BITCODE_3DPOINT pt, BITCODE_BE ext)
 {
-  if (ext.x == 0.0 && ext.y == 0.0 && ext.z == 1.0)
+  // [0,0,0] with preR13, as in transform_OCS_2d
+  if (ext.x == 0.0 && ext.y == 0.0 && (ext.z == 1.0 || ext.z == 0.0))
     {
       *out = pt;
     }
   else if (ext.x == 0.0 && ext.y == 0.0 && ext.z == -1.0)
     {
+      // the OCS axes are (-1,0,0), (0,1,0), (0,0,-1)
       *out = pt;
       out->x = -out->x;
+      out->z = -out->z;
     }
   else
     {
@@ -124,9 +128,10 @@ transform_OCS (BITCODE_3DPOINT *out, BITCODE_3DPOINT pt, BITCODE_BE ext)
         }
       cross (&ay, az, ax);
       normalize (&ay, ay);
-      out->x = pt.x * ax.x + pt.y * ax.y + pt.z * ax.z;
-      out->y = pt.x * ay.x + pt.y * ay.y + pt.z * ay.z;
-      out->z = pt.x * az.x + pt.y * az.y + pt.z * az.z;
+      // OCS to WCS: the point in the OCS axes ax, ay, az
+      out->x = pt.x * ax.x + pt.y * ay.x + pt.z * az.x;
+      out->y = pt.x * ax.y + pt.y * ay.y + pt.z * az.y;
+      out->z = pt.x * ax.z + pt.y * ay.z + pt.z * az.z;
     }
   return;
 }
@@ -141,6 +146,84 @@ transform_OCS_2d_is_mirrored (BITCODE_BE ext)
   transform_OCS_2d (&tx, ex, ext);
   transform_OCS_2d (&ty, ey, ext);
   return tx.x * ty.y - tx.y * ty.x < 0.0;
+}
+
+/* The ellipse c + cos t p + sin t q of the conjugate semi-diameters p and q,
+   e.g. the top view of a circle or an ELLIPSE in a tilted plane: its
+   semi-axes *rx >= *ry >= 0, the square roots of the eigenvalues of
+   S = p p^T + q q^T, and the angle *angle of its major axis, on the side
+   of p.  A circle has the angle of p.  */
+void
+ellipse_axes (const BITCODE_2DPOINT p, const BITCODE_2DPOINT q, double *rx,
+              double *ry, double *angle)
+{
+  const double s11 = p.x * p.x + q.x * q.x, s22 = p.y * p.y + q.y * q.y;
+  const double s12 = p.x * p.y + q.x * q.y;
+  const double m = (s11 + s22) / 2, d = hypot ((s11 - s22) / 2, s12);
+
+  if (d <= 1e-12 * m) // a circle: every direction is an axis
+    {
+      *rx = *ry = sqrt (m);
+      *angle = atan2 (p.y, p.x);
+      return;
+    }
+  *rx = sqrt (m + d);
+  *ry = m > d ? sqrt (m - d) : 0.0;
+  *angle = atan2 (2 * s12, s11 - s22) / 2;
+  if (cos (*angle) * p.x + sin (*angle) * p.y < 0.0)
+    *angle += *angle > 0.0 ? -M_PI : M_PI;
+}
+
+// True if both coordinates are finite
+static int
+finite_2d (const BITCODE_2DPOINT p)
+{
+  return isfinite (p.x) && isfinite (p.y);
+}
+
+/* The arc of the ellipse c + cos t p + sin t q, of the conjugate
+   semi-diameters p and q, from the parameter t0 by the signed sweep, as k
+   cubic Bezier curves of at most 90 degrees each: the control points of
+   the curve from E(a) to E(b), b - a = d, are E(a) + h E'(a) and
+   E(b) - h E'(b), with h = 4/3 tan(d/4).  The sweep is cut to a full
+   turn.  Writes the 3k+1 points to pts and returns k, or 0 if an argument
+   is not finite.  The error is at most 2.73e-4 of the size of the ellipse. */
+int
+ellipse_arc_to_bezier (const BITCODE_2DPOINT c, const BITCODE_2DPOINT p,
+                       const BITCODE_2DPOINT q, const double t0, double sweep,
+                       BITCODE_2DPOINT *pts)
+{
+  double d, h, ca, sa;
+  int n, i;
+
+  if (!finite_2d (c) || !finite_2d (p) || !finite_2d (q) || !isfinite (t0)
+      || !isfinite (sweep))
+    return 0;
+  sweep = copysign (fmin (fabs (sweep), 2 * M_PI), sweep);
+  // quarter turns, not one more for a rounding error of a full quarter
+  n = (int)ceil (fabs (sweep) / (M_PI / 2) - 1e-12);
+  if (n < 1)
+    n = 1;
+  d = sweep / n;
+  h = 4.0 / 3.0 * tan (d / 4);
+  ca = cos (t0);
+  sa = sin (t0);
+  pts[0].x = c.x + ca * p.x + sa * q.x;
+  pts[0].y = c.y + ca * p.y + sa * q.y;
+  for (i = 1; i <= n; i++)
+    {
+      const double b = t0 + i * d, cb = cos (b), sb = sin (b);
+      BITCODE_2DPOINT *bez = &pts[3 * i - 2];
+      bez[2].x = c.x + cb * p.x + sb * q.x;
+      bez[2].y = c.y + cb * p.y + sb * q.y;
+      bez[0].x = bez[-1].x + h * (-sa * p.x + ca * q.x);
+      bez[0].y = bez[-1].y + h * (-sa * p.y + ca * q.y);
+      bez[1].x = bez[2].x - h * (-sb * p.x + cb * q.x);
+      bez[1].y = bez[2].y - h * (-sb * p.y + cb * q.y);
+      ca = cb;
+      sa = sb;
+    }
+  return n;
 }
 
 // endpoint of the angular vector from ctr, to angle (radian), for radius len
@@ -162,7 +245,6 @@ angle_normalize (double angle)
     angle += 2 * M_PI;
   return angle;
 }
-
 
 // Segmentation of arc,curves into plines for geojson.
 void
@@ -261,6 +343,225 @@ bulge_split (BITCODE_2BD *pts, const int num_pts, const BITCODE_2BD p1,
     angle_vector_2d (&pts[i], ctr, start_angle + (sweep * i) / num_pts,
                      radius);
   return num_pts;
+}
+
+/* The band of the straight segment a -> b of a polyline of the half widths
+   h0 at a and h1 at b: the corners left start, left end, right end and
+   right start.  Returns 0 for a segment of length 0. */
+static int
+band_line (Dwg_Polyline_Band *band, const BITCODE_2DPOINT a,
+           const BITCODE_2DPOINT b, const double h0, const double h1)
+{
+  const double dx = b.x - a.x, dy = b.y - a.y, len = hypot (dx, dy);
+  double nx, ny;
+  memset (band, 0, sizeof (*band));
+  if (!(len > 0.0))
+    return 0;
+  band->dir.x = dx / len; // the unit direction
+  band->dir.y = dy / len;
+  nx = -band->dir.y; // the unit left normal
+  ny = band->dir.x;
+  band->q[0].x = a.x + h0 * nx;
+  band->q[0].y = a.y + h0 * ny;
+  band->q[1].x = b.x + h1 * nx;
+  band->q[1].y = b.y + h1 * ny;
+  band->q[2].x = b.x - h1 * nx;
+  band->q[2].y = b.y - h1 * ny;
+  band->q[3].x = a.x - h0 * nx;
+  band->q[3].y = a.y - h0 * ny;
+  return 1;
+}
+
+/* The band of the arc of center c, radius r, from the start angle by the
+   signed sweep, of the half widths h0 at the start and h1 at the end: its
+   edges have the radii r -+ h, h linear in the angle, as AutoCAD draws
+   them, spirals unless h0 = h1.  The corners as band_line, left being the
+   inner side of a counter-clockwise arc. */
+static void
+band_arc (Dwg_Polyline_Band *band, const BITCODE_2DPOINT c, const double r,
+          const double start, const double sweep, const double h0,
+          const double h1)
+{
+  const double s = sweep > 0.0 ? -1.0 : 1.0; // the side of the left edge
+  const double end = start + sweep;
+  memset (band, 0, sizeof (*band));
+  band->is_arc = 1;
+  band->center = c;
+  band->left_radius[0] = r + s * h0;
+  band->left_radius[1] = r + s * h1;
+  band->right_radius[0] = r - s * h0;
+  band->right_radius[1] = r - s * h1;
+  band->start_angle = start;
+  band->sweep = sweep;
+  band->q[0].x = c.x + band->left_radius[0] * cos (start);
+  band->q[0].y = c.y + band->left_radius[0] * sin (start);
+  band->q[1].x = c.x + band->left_radius[1] * cos (end);
+  band->q[1].y = c.y + band->left_radius[1] * sin (end);
+  band->q[2].x = c.x + band->right_radius[1] * cos (end);
+  band->q[2].y = c.y + band->right_radius[1] * sin (end);
+  band->q[3].x = c.x + band->right_radius[0] * cos (start);
+  band->q[3].y = c.y + band->right_radius[0] * sin (start);
+}
+
+/* The intersection of the line through p0 -> p1 with the line through
+   p2 -> p3, into *x.  Returns 0 if they are parallel. */
+static int
+line_intersection (BITCODE_2DPOINT *x, const BITCODE_2DPOINT p0,
+                   const BITCODE_2DPOINT p1, const BITCODE_2DPOINT p2,
+                   const BITCODE_2DPOINT p3)
+{
+  const double d1x = p1.x - p0.x, d1y = p1.y - p0.y;
+  const double d2x = p3.x - p2.x, d2y = p3.y - p2.y;
+  const double cross = d1x * d2y - d1y * d2x;
+  double t;
+  if (fabs (cross) <= 1e-12 * hypot (d1x, d1y) * hypot (d2x, d2y))
+    return 0;
+  t = ((p2.x - p0.x) * d2y - (p2.y - p0.y) * d2x) / cross;
+  x->x = p0.x + t * d1x;
+  x->y = p0.y + t * d1y;
+  return 1;
+}
+
+/* The miter of the straight bands a, then b: their left and their right
+   edges, also tapered ones, meet at their intersections.  Parallel edges
+   keep their ends, and so does a corner sharper than the miter limit 4,
+   as AutoCAD draws it: a miter longer than 4 times the half width, for an
+   inner angle t below 2 asin(1/4), 28.96 degrees, where the directions
+   have the dot product -cos(t) < -7/8. */
+static void
+band_miter (Dwg_Polyline_Band *a, Dwg_Polyline_Band *b)
+{
+  BITCODE_2DPOINT x;
+  if (a->dir.x * b->dir.x + a->dir.y * b->dir.y < -7.0 / 8.0)
+    return;
+  if (line_intersection (&x, a->q[0], a->q[1], b->q[0], b->q[1]))
+    a->q[1] = b->q[0] = x;
+  if (line_intersection (&x, a->q[3], a->q[2], b->q[3], b->q[2]))
+    a->q[2] = b->q[3] = x;
+}
+
+/* The band of the segment p -> q of a polyline of the half widths h0 at p
+   and h1 at q, straight or the arc of its bulge.  Returns 0 if it has
+   none: a segment of length 0 or of a value that is not finite. */
+static int
+band_segment (Dwg_Polyline_Band *band, const BITCODE_2DPOINT p,
+              const BITCODE_2DPOINT q, const double bulge, const double h0,
+              const double h1)
+{
+  BITCODE_2BD c;
+  double r, start, sweep;
+  if (!finite_2d (p) || !finite_2d (q) || !isfinite (h0) || !isfinite (h1))
+    return 0;
+  if (bulge_to_arc (p, q, bulge, &c, &r, &start, &sweep))
+    {
+      band_arc (band, c, r, start, sweep, h0, h1);
+      return 1;
+    }
+  return band_line (band, p, q, h0, h1);
+}
+
+// The miters of consecutive straight bands, and of the last and the first
+// band of a closed polyline
+static void
+band_miters (Dwg_Polyline_Band *b, const BITCODE_BL k, const int closed)
+{
+  BITCODE_BL i;
+  for (i = 0; k > 1 && i < (closed ? k : k - 1); i++)
+    if (!b[i].is_arc && !b[(i + 1) % k].is_arc)
+      band_miter (&b[i], &b[(i + 1) % k]);
+}
+
+// The half width of the segment i of a polyline at its start, or at its
+// end: from the widths of its vertices, else the constant width w
+static double
+half_width (const Dwg_LWPOLYLINE_width *widths, const double w,
+            const BITCODE_BL i, const int at_end)
+{
+  if (!widths)
+    return w / 2.0;
+  return (at_end ? widths[i].end : widths[i].start) / 2.0;
+}
+
+/* The bands of a wide polyline in its OCS: of the n vertices pts with their
+   bulges, or NULL, closed or not, the segment from a vertex to the next one
+   going from its start to its end width, widths[i], or of the constant
+   width w if widths is NULL.  A straight segment is a quadrilateral, a
+   bulged one the band of its arc.  Consecutive straight bands are joined
+   by their miter up to the miter limit 4, as AutoCAD does; the sharper
+   corners, the other joins and the ends of an open polyline are cut
+   square.  Segments of length 0 have no band.  Returns
+   the number of bands, in a malloc'ed array *bands, or 0. */
+int
+polyline_width_bands (const BITCODE_2DPOINT *pts, const double *bulges,
+                      const Dwg_LWPOLYLINE_width *widths, const BITCODE_BL n,
+                      const int closed, const double w,
+                      Dwg_Polyline_Band **bands)
+{
+  const BITCODE_BL m = closed ? n : n - 1;
+  Dwg_Polyline_Band *b;
+  BITCODE_BL i, k = 0;
+  *bands = NULL;
+  if (n < 2 || (!widths && !(w > 0.0 && isfinite (w)))
+      || !(b = (Dwg_Polyline_Band *)calloc (m, sizeof (*b))))
+    return 0;
+  for (i = 0; i < m; i++)
+    k += band_segment (&b[k], pts[i], pts[(i + 1) % n],
+                       bulges ? bulges[i] : 0.0, half_width (widths, w, i, 0),
+                       half_width (widths, w, i, 1));
+  band_miters (b, k, closed);
+  if (!k)
+    {
+      free (b);
+      return 0;
+    }
+  *bands = b;
+  return (int)k;
+}
+
+/* The arc of the spiral c + r(t) (cos t, sin t), r linear in t from r0 at
+   t0 to r1 at t0 + sweep, at most a full turn, as k cubic Bezier curves of
+   at most 30 degrees, each with the points and the tangents of the spiral
+   at its ends, the tangents scaled by 4/3 tan(d/4) as for a circle, which
+   it is for r0 = r1.  Writes the 3k+1 points to pts, room for
+   3 SPIRAL_MAX_CURVES + 1, and returns k, or 0 if a value is not finite. */
+int
+spiral_arc_to_bezier (const BITCODE_2DPOINT c, const double r0,
+                      const double r1, const double t0, double sweep,
+                      BITCODE_2DPOINT *pts)
+{
+  double d, h, dr;
+  int n, i;
+  if (!finite_2d (c) || !isfinite (r0) || !isfinite (r1) || !isfinite (t0)
+      || !isfinite (sweep))
+    return 0;
+  sweep = copysign (fmin (fabs (sweep), 2 * M_PI), sweep);
+  n = (int)ceil (fabs (sweep) / (M_PI / 6) - 1e-12);
+  if (n < 1)
+    n = 1;
+  d = sweep / n;
+  h = 4.0 / 3.0 * tan (d / 4); // of the sign of d, the direction
+  dr = sweep != 0.0 ? (r1 - r0) / sweep : 0.0; // dr/dt
+  for (i = 0; i <= n; i++)
+    {
+      const double t = t0 + i * d, r = r0 + dr * i * d;
+      const double ct = cos (t), st = sin (t);
+      // the point and the derivative of the spiral at t
+      const double px = c.x + r * ct, py = c.y + r * st;
+      const double vx = dr * ct - r * st, vy = dr * st + r * ct;
+      if (i)
+        {
+          pts[3 * i - 1].x = px - h * vx;
+          pts[3 * i - 1].y = py - h * vy;
+        }
+      pts[3 * i].x = px;
+      pts[3 * i].y = py;
+      if (i < n)
+        {
+          pts[3 * i + 1].x = px + h * vx;
+          pts[3 * i + 1].y = py + h * vy;
+        }
+    }
+  return n;
 }
 
 /*----------------------------------------------------------------------
@@ -510,6 +811,7 @@ dwg_transform_v4 (Dwg_Data *dwg)
             break;
           }
         case DWG_TYPE_INSERT:
+        case DWG_TYPE_ACIDBLOCKREFERENCE:
           {
             Dwg_Entity_INSERT *e = obj->tio.entity->tio.INSERT;
             if (!e)
@@ -757,6 +1059,104 @@ spline_to_bezier (const Dwg_Entity_SPLINE *spline, BITCODE_3DPOINT **pts)
   free (U);
   *pts = P;
   return (int)((n - 1) / p);
+}
+
+// out = wa a + wb b + wc c
+static void
+point_comb3 (BITCODE_3DPOINT *out, const double wa, const BITCODE_3DPOINT *a,
+             const double wb, const BITCODE_3DPOINT *b, const double wc,
+             const BITCODE_3DPOINT *c)
+{
+  out->x = wa * a->x + wb * b->x + wc * c->x;
+  out->y = wa * a->y + wb * b->y + wc * c->y;
+  out->z = wa * a->z + wb * b->z + wc * c->z;
+}
+
+/* An open spline-fit POLYLINE: the clamped uniform B-spline of the frame,
+   with the knots 0 .. 0, 1, 2, .., k .. k, through spline_to_bezier.  */
+static int
+polyline_spline_open (const BITCODE_3DPOINT *frame, const BITCODE_BL n,
+                      const BITCODE_BL p, BITCODE_3DPOINT **pts)
+{
+  Dwg_Entity_SPLINE spline;
+  BITCODE_BL i;
+  int num_curves;
+
+  memset (&spline, 0, sizeof (spline));
+  spline.degree = p;
+  spline.num_ctrl_pts = n;
+  spline.num_knots = n + p + 1;
+  spline.ctrl_pts = (Dwg_SPLINE_control_point *)calloc (
+      n, sizeof (Dwg_SPLINE_control_point));
+  spline.knots = (double *)malloc (spline.num_knots * sizeof (double));
+  if (!spline.ctrl_pts || !spline.knots)
+    {
+      free (spline.ctrl_pts);
+      free (spline.knots);
+      return 0;
+    }
+  for (i = 0; i < n; i++)
+    {
+      spline.ctrl_pts[i].x = frame[i].x;
+      spline.ctrl_pts[i].y = frame[i].y;
+      spline.ctrl_pts[i].z = frame[i].z;
+    }
+  for (i = 0; i < spline.num_knots; i++)
+    spline.knots[i] = i < p ? 0.0 : i > n ? (double)(n - p) : (double)(i - p);
+  num_curves = spline_to_bezier (&spline, pts);
+  free (spline.ctrl_pts);
+  free (spline.knots);
+  return num_curves;
+}
+
+/* The curve of a spline-fit POLYLINE (flag 4) as a chain of Bezier curves
+   of its degree 2 or 3, like spline_to_bezier.  The frame, its vertices
+   with flag 16, are the control points of a uniform B-spline: clamped when
+   open, so it goes from the first to the last frame vertex; periodic when
+   closed.  AutoCAD's fit vertices, flag 8, are points of this curve.  */
+int
+polyline_spline_to_bezier (const BITCODE_3DPOINT *frame,
+                           const BITCODE_BL num_frame, const int degree,
+                           const int closed, BITCODE_3DPOINT **pts)
+{
+  const BITCODE_BL n = num_frame, p = (BITCODE_BL)degree;
+  BITCODE_3DPOINT *P;
+  BITCODE_BL i;
+
+  *pts = NULL;
+  if ((degree != 2 && degree != 3) || n <= p)
+    return 0;
+  for (i = 0; i < n; i++)
+    if (!isfinite (frame[i].x) || !isfinite (frame[i].y)
+        || !isfinite (frame[i].z))
+      return 0;
+  if (!closed)
+    return polyline_spline_open (frame, n, p, pts);
+  // closed: n curves, curve i from the frame vertices i, i+1, i+2 cyclic;
+  // its end is the start of the next one, the last end the first start
+  P = (BITCODE_3DPOINT *)malloc ((n * p + 1) * sizeof (BITCODE_3DPOINT));
+  if (!P)
+    return 0;
+  for (i = 0; i < n; i++)
+    {
+      const BITCODE_3DPOINT *a = &frame[i], *b = &frame[(i + 1) % n],
+                            *c = &frame[(i + 2) % n];
+      BITCODE_3DPOINT *q = &P[i * p];
+      if (p == 2)
+        {
+          point_comb3 (&q[0], 0.5, a, 0.5, b, 0.0, c);
+          q[1] = *b;
+        }
+      else
+        {
+          point_comb3 (&q[0], 1.0 / 6, a, 4.0 / 6, b, 1.0 / 6, c);
+          point_comb3 (&q[1], 0.0, a, 2.0 / 3, b, 1.0 / 3, c);
+          point_comb3 (&q[2], 0.0, a, 1.0 / 3, b, 2.0 / 3, c);
+        }
+    }
+  P[n * p] = P[0];
+  *pts = P;
+  return (int)n;
 }
 
 // One row of a tridiagonal system: a * x[r-1] + b * x[r] + c * x[r+1] = d
@@ -1148,6 +1548,34 @@ spline_eval_points (point_list *l, const Dwg_Entity_SPLINE *spline)
     }
 }
 
+/* Points on the chain of k Bezier curves of degree p, bez[0 .. k*p], as a
+   malloc'ed array: each curve is halved by de Casteljau until the polyline
+   is within rel_tol times the size of the chain of the curve.  Returns the
+   number of points, or 0. */
+int
+bezier_chain_flatten (const BITCODE_3DPOINT *bez, const int k, const int p,
+                      const double rel_tol, BITCODE_3DPOINT **pts)
+{
+  point_list l = { NULL, 0, 0, 1 };
+  double tol;
+  int j;
+
+  *pts = NULL;
+  if (k < 1 || p < 1 || p > SPLINE_MAX_DEGREE)
+    return 0;
+  tol = rel_tol * points_size (bez, (BITCODE_BL)(k * p + 1));
+  point_list_add (&l, &bez[0]);
+  for (j = 0; j < k; j++)
+    bezier_flatten (&l, &bez[j * p], p, tol, 0);
+  if (!l.ok || l.num < 2)
+    {
+      free (l.pts);
+      return 0;
+    }
+  *pts = l.pts;
+  return (int)l.num;
+}
+
 /* Points on the curve of a SPLINE, as a malloc'ed array, for outputs
    without curves.  Bezier curves are halved by de Casteljau until the
    polyline is within rel_tol times the size of the SPLINE of the curve.
@@ -1160,8 +1588,7 @@ spline_flatten (const Dwg_Entity_SPLINE *spline, const double rel_tol,
   Dwg_Entity_SPLINE fit;
   const Dwg_Entity_SPLINE *s = spline;
   BITCODE_3DPOINT *bez = NULL;
-  point_list l = { NULL, 0, 0, 1 };
-  int k, j;
+  int k, num = 0;
 
   *pts = NULL;
   if (!spline_is_valid (spline))
@@ -1172,26 +1599,820 @@ spline_flatten (const Dwg_Entity_SPLINE *spline, const double rel_tol,
     }
   k = spline_to_bezier (s, &bez);
   if (k)
-    {
-      const int p = s->degree;
-      const double tol = rel_tol * points_size (bez, k * p + 1);
-      point_list_add (&l, &bez[0]);
-      for (j = 0; j < k; j++)
-        bezier_flatten (&l, &bez[j * p], p, tol, 0);
-      free (bez);
-    }
+    num = bezier_chain_flatten (bez, k, s->degree, rel_tol, pts);
   else
-    spline_eval_points (&l, s);
+    {
+      point_list l = { NULL, 0, 0, 1 };
+      spline_eval_points (&l, s);
+      if (l.ok && l.num >= 2)
+        {
+          *pts = l.pts;
+          num = (int)l.num;
+        }
+      else
+        free (l.pts);
+    }
+  free (bez);
   if (s == &fit)
     {
       free (fit.ctrl_pts);
       free (fit.knots);
     }
-  if (!l.ok || l.num < 2)
+  return num;
+}
+
+/* The signed area of the polygon pts[0..num-1], closed or not, by the
+   shoelace formula: positive if counter-clockwise. */
+double
+polygon_area (const BITCODE_2BD *pts, const BITCODE_BL num)
+{
+  double a = 0.0;
+  BITCODE_BL i;
+  for (i = 0; i < num; i++)
     {
-      free (l.pts);
-      return 0;
+      const BITCODE_2BD *p = &pts[i], *q = &pts[(i + 1) % num];
+      a += p->x * q->y - q->x * p->y;
     }
-  *pts = l.pts;
-  return (int)l.num;
+  return a / 2.0;
+}
+
+/* True if (x,y) is inside the polygon pts[0..num-1], by the even-odd rule:
+   a ray to the right crosses its edges an odd number of times. */
+int
+point_in_polygon (const double x, const double y, const BITCODE_2BD *pts,
+                  const BITCODE_BL num)
+{
+  int inside = 0;
+  BITCODE_BL i, j;
+  for (i = 0, j = num - 1; i < num; j = i++)
+    if ((pts[i].y > y) != (pts[j].y > y)
+        && x < pts[j].x
+                   + (pts[i].x - pts[j].x) * (y - pts[j].y)
+                         / (pts[i].y - pts[j].y))
+      inside = !inside;
+  return inside;
+}
+
+// True if (x,y) is within eps of an edge of the polygon pts[0..num-1].
+static int
+point_on_polygon (const double x, const double y, const BITCODE_2BD *pts,
+                  const BITCODE_BL num, const double eps)
+{
+  BITCODE_BL i;
+  for (i = 0; i < num; i++)
+    {
+      const BITCODE_2BD *a = &pts[i], *b = &pts[(i + 1) % num];
+      const double dx = b->x - a->x, dy = b->y - a->y;
+      const double l2 = dx * dx + dy * dy;
+      double s = 0.0;
+      if (l2 > 0.0)
+        {
+          s = ((x - a->x) * dx + (y - a->y) * dy) / l2;
+          s = s < 0.0 ? 0.0 : (s > 1.0 ? 1.0 : s);
+        }
+      if (hypot (x - a->x - s * dx, y - a->y - s * dy) <= eps)
+        return 1;
+    }
+  return 0;
+}
+
+/* True if polygon a lies inside polygon b, for polygons that do not cross:
+   the first vertex of a that is not on the boundary of b decides, as a
+   vertex where a touches b says nothing.  If all of them are on it, as for
+   equal polygons, a is not inside. */
+int
+polygon_in_polygon (const BITCODE_2BD *a, const BITCODE_BL na,
+                    const BITCODE_2BD *b, const BITCODE_BL nb)
+{
+  double xmin = b[0].x, xmax = b[0].x, ymin = b[0].y, ymax = b[0].y, eps;
+  BITCODE_BL i;
+  for (i = 1; i < nb; i++)
+    {
+      xmin = fmin (xmin, b[i].x);
+      xmax = fmax (xmax, b[i].x);
+      ymin = fmin (ymin, b[i].y);
+      ymax = fmax (ymax, b[i].y);
+    }
+  eps = 1e-9 * hypot (xmax - xmin, ymax - ymin);
+  for (i = 0; i < na; i++)
+    if (!point_on_polygon (a[i].x, a[i].y, b, nb, eps))
+      return point_in_polygon (a[i].x, a[i].y, b, nb);
+  return 0;
+}
+
+// Adds (x,y) unless it repeats the last point within eps.
+static void
+ring_add (point_list *l, const double x, const double y, const double eps)
+{
+  BITCODE_3DPOINT p;
+  if (l->num && fabs (l->pts[l->num - 1].x - x) <= eps
+      && fabs (l->pts[l->num - 1].y - y) <= eps)
+    return;
+  p.x = x;
+  p.y = y;
+  p.z = 0.0;
+  point_list_add (l, &p);
+}
+
+/* Adds the points of an elliptical arc, start and end included: center c,
+   major axis vector major, minor = ratio * major turned by 90 degrees,
+   from parameter t0 by the signed sweep.  A circular arc is an ellipse
+   with ratio 1.  Enough points so that the chords are within tol of the
+   curve: a step dt of the parameter has its largest sagitta a * dt^2 / 8
+   at the end of the major axis, as for a circle of radius a. */
+static void
+ring_add_ellipse_sweep (point_list *l, const BITCODE_2RD c,
+                        const BITCODE_2RD major, const double ratio,
+                        const double t0, const double sweep, const double tol)
+{
+  const double a = hypot (major.x, major.y);
+  const double step = tol < a ? 2.0 * acos (1.0 - tol / a) : M_PI;
+  double steps;
+  int n, i;
+  // corrupt data: no ring rather than a ring without this arc
+  if (!isfinite (t0) || !isfinite (sweep) || !isfinite (step) || step <= 0.0)
+    {
+      l->ok = 0;
+      return;
+    }
+  steps = ceil (fabs (sweep) / step);
+  n = steps < 1.0 ? 1 : (steps > 4096.0 ? 4096 : (int)steps);
+  for (i = 0; i <= n; i++)
+    {
+      const double t = t0 + sweep * i / n;
+      ring_add (l, c.x + major.x * cos (t) - ratio * major.y * sin (t),
+                c.y + major.y * cos (t) + ratio * major.x * sin (t),
+                tol * 1e-6);
+    }
+}
+
+/* Adds the points of an elliptical or circular arc edge of a HATCH, from
+   parameter start to end.  As in DXF, a clockwise arc is defined in a
+   mirrored system, which turns it into the counter-clockwise arc from
+   -end to -start.  Equal parameters give a full ellipse. */
+static void
+ring_add_ellipse_arc (point_list *l, const BITCODE_2RD c,
+                      const BITCODE_2RD major, const double ratio,
+                      const double start, const double end, const int ccw,
+                      const double tol)
+{
+  double sweep = fmod (end - start, 2.0 * M_PI);
+  if (sweep < 0.0)
+    sweep += 2.0 * M_PI;
+  if (sweep < 1e-12)
+    sweep = 2.0 * M_PI;
+  ring_add_ellipse_sweep (l, c, major, ratio, ccw ? start : -end, sweep, tol);
+}
+
+/* The parameter t of the point of an ellipse at the polar angle theta from
+   its major axis, of minor to major ratio r: tan t = tan theta / r.  t is
+   in the same turn as theta, as the map keeps the axes and the order.  As
+   DXF stores the angle of an elliptic arc HATCH edge, and DWG the
+   parameter.  A ratio that is not positive and finite gives theta. */
+double
+ellipse_param_of_angle (const double angle, const double ratio)
+{
+  if (!(ratio > 0.0) || !isfinite (ratio) || !isfinite (angle))
+    return angle;
+  return angle
+         + remainder (atan2 (sin (angle) / ratio, cos (angle)) - angle,
+                      2 * M_PI);
+}
+
+// The polar angle of the point of parameter t, the inverse of
+// ellipse_param_of_angle: tan theta = r tan t.
+double
+ellipse_angle_of_param (const double param, const double ratio)
+{
+  if (!(ratio > 0.0) || !isfinite (ratio) || !isfinite (param))
+    return param;
+  return param
+         + remainder (atan2 (ratio * sin (param), cos (param)) - param,
+                      2 * M_PI);
+}
+
+/* The SPLINE of a HATCH spline edge, in the OCS of the HATCH.  Fills *s
+   with malloc'ed ctrl_pts and fit_pts, to be freed by the caller, and the
+   knots of the edge, which stay the edge's.  Returns 0 if out of memory. */
+int
+hatch_edge_spline (const Dwg_HATCH_PathSeg *seg, Dwg_Entity_SPLINE *s)
+{
+  BITCODE_BL i;
+  memset (s, 0, sizeof (*s));
+  s->degree = seg->degree;
+  s->rational = seg->is_rational;
+  s->periodic = seg->is_periodic;
+  s->num_knots = seg->num_knots;
+  s->knots = seg->knots;
+  if (seg->num_control_points && seg->control_points)
+    {
+      s->ctrl_pts = (Dwg_SPLINE_control_point *)calloc (
+          seg->num_control_points, sizeof (*s->ctrl_pts));
+      if (!s->ctrl_pts)
+        return 0;
+      for (i = 0; i < seg->num_control_points; i++)
+        {
+          s->ctrl_pts[i].x = seg->control_points[i].point.x;
+          s->ctrl_pts[i].y = seg->control_points[i].point.y;
+          s->ctrl_pts[i].w
+              = seg->is_rational ? seg->control_points[i].weight : 1.0;
+        }
+      s->num_ctrl_pts = seg->num_control_points;
+    }
+  if (seg->num_fitpts && seg->fitpts)
+    {
+      s->fit_pts
+          = (BITCODE_3DPOINT *)calloc (seg->num_fitpts, sizeof (*s->fit_pts));
+      if (!s->fit_pts)
+        {
+          free (s->ctrl_pts);
+          s->ctrl_pts = NULL;
+          return 0;
+        }
+      for (i = 0; i < seg->num_fitpts; i++)
+        {
+          s->fit_pts[i].x = seg->fitpts[i].x;
+          s->fit_pts[i].y = seg->fitpts[i].y;
+        }
+      s->num_fit_pts = seg->num_fitpts;
+    }
+  s->beg_tan_vec.x = seg->start_tangent.x;
+  s->beg_tan_vec.y = seg->start_tangent.y;
+  s->end_tan_vec.x = seg->end_tangent.x;
+  s->end_tan_vec.y = seg->end_tangent.y;
+  return 1;
+}
+
+// Adds the points of a SPLINE edge, by spline_flatten.
+static void
+ring_add_spline (point_list *l, const Dwg_HATCH_PathSeg *seg,
+                 const double rel_tol)
+{
+  Dwg_Entity_SPLINE s;
+  BITCODE_3DPOINT *pts = NULL;
+  BITCODE_BL i;
+  int n;
+  if (!hatch_edge_spline (seg, &s))
+    {
+      l->ok = 0; // out of memory: no ring rather than a wrong one
+      return;
+    }
+  n = spline_flatten (&s, rel_tol, &pts);
+  for (i = 0; i < (BITCODE_BL)n; i++)
+    ring_add (l, pts[i].x, pts[i].y, 0.0);
+  free (pts);
+  free (s.ctrl_pts);
+  free (s.fit_pts);
+}
+
+// Adds (x,y) to a list of defining points.
+static void
+box_add (point_list *l, const double x, const double y)
+{
+  BITCODE_3DPOINT p;
+  p.x = x;
+  p.y = y;
+  p.z = 0.0;
+  point_list_add (l, &p);
+}
+
+// Adds the control points and the fit points of a SPLINE edge.
+static void
+box_add_spline (point_list *l, const Dwg_HATCH_PathSeg *s)
+{
+  BITCODE_BL i;
+  for (i = 0; s->control_points && i < s->num_control_points; i++)
+    box_add (l, s->control_points[i].point.x, s->control_points[i].point.y);
+  for (i = 0; s->fitpts && i < s->num_fitpts; i++)
+    box_add (l, s->fitpts[i].x, s->fitpts[i].y);
+}
+
+// Adds the defining points of the edge s: its endpoints, the box of its
+// circle or ellipse, or the points of its SPLINE.
+static void
+box_add_edge (point_list *l, const Dwg_HATCH_PathSeg *s)
+{
+  const double r = s->curve_type == 2   ? s->radius
+                   : s->curve_type == 3 ? hypot (s->endpoint.x, s->endpoint.y)
+                                        : 0.0;
+  if (s->curve_type == 1)
+    {
+      box_add (l, s->first_endpoint.x, s->first_endpoint.y);
+      box_add (l, s->second_endpoint.x, s->second_endpoint.y);
+    }
+  else if (s->curve_type == 2 || s->curve_type == 3)
+    {
+      box_add (l, s->center.x - r, s->center.y - r);
+      box_add (l, s->center.x + r, s->center.y + r);
+    }
+  else if (s->curve_type == 4)
+    box_add_spline (l, s);
+}
+
+// The size of a HATCH path: the diagonal of the box of its defining points.
+static double
+hatch_path_size (const Dwg_HATCH_Path *path)
+{
+  point_list l = { NULL, 0, 0, 1 };
+  BITCODE_BL i;
+  double size;
+  if (path->flag & 2)
+    for (i = 0; path->polyline_paths && i < path->num_segs_or_paths; i++)
+      box_add (&l, path->polyline_paths[i].point.x,
+               path->polyline_paths[i].point.y);
+  else
+    for (i = 0; path->segs && i < path->num_segs_or_paths; i++)
+      box_add_edge (&l, &path->segs[i]);
+  size = l.ok && l.num ? points_size (l.pts, l.num) : 0.0;
+  free (l.pts);
+  return size;
+}
+
+// Adds the points of the edge seg of a HATCH path.
+static void
+ring_add_edge (point_list *l, const Dwg_HATCH_PathSeg *seg,
+               const double rel_tol, const double tol)
+{
+  BITCODE_2RD x_axis;
+  switch (seg->curve_type)
+    {
+    case 1: // line
+      ring_add (l, seg->first_endpoint.x, seg->first_endpoint.y, 0.0);
+      ring_add (l, seg->second_endpoint.x, seg->second_endpoint.y, 0.0);
+      break;
+    case 2: // circular arc: an ellipse with ratio 1
+      x_axis.x = seg->radius;
+      x_axis.y = 0.0;
+      ring_add_ellipse_arc (l, seg->center, x_axis, 1.0, seg->start_angle,
+                            seg->end_angle, seg->is_ccw, tol);
+      break;
+    case 3:
+      ring_add_ellipse_arc (l, seg->center, seg->endpoint,
+                            seg->minor_major_ratio, seg->start_angle,
+                            seg->end_angle, seg->is_ccw, tol);
+      break;
+    case 4:
+      ring_add_spline (l, seg, rel_tol);
+      break;
+    default:
+      break;
+    }
+}
+
+// Adds the points of a polyline path, with its bulges.
+static void
+ring_add_polyline (point_list *l, const Dwg_HATCH_Path *path, const double tol)
+{
+  const BITCODE_BL n = path->num_segs_or_paths;
+  BITCODE_BL i;
+  for (i = 0; i < n; i++)
+    {
+      const Dwg_HATCH_PolylinePath *v = &path->polyline_paths[i],
+                                   *w = &path->polyline_paths[(i + 1) % n];
+      BITCODE_2BD p1, p2, ctr;
+      double radius, start, sweep;
+      p1.x = v->point.x;
+      p1.y = v->point.y;
+      p2.x = w->point.x;
+      p2.y = w->point.y;
+      if (path->bulges_present
+          && bulge_to_arc (p1, p2, v->bulge, &ctr, &radius, &start, &sweep))
+        {
+          BITCODE_2RD c, x_axis;
+          c.x = ctr.x;
+          c.y = ctr.y;
+          x_axis.x = radius;
+          x_axis.y = 0.0;
+          ring_add_ellipse_sweep (l, c, x_axis, 1.0, start, sweep, tol);
+        }
+      else
+        ring_add (l, p1.x, p1.y, 0.0);
+    }
+}
+
+// A closed ring is usable with at least 3 distinct points, finite
+// coordinates, and an area that is not zero relative to its size.
+static int
+ring_is_usable (const point_list *l)
+{
+  double area = 0.0, size;
+  BITCODE_BL i;
+  if (!l->ok || l->num < 4)
+    return 0;
+  for (i = 0; i < l->num; i++)
+    if (!isfinite (l->pts[i].x) || !isfinite (l->pts[i].y))
+      return 0;
+  for (i = 0; i + 1 < l->num; i++)
+    area += l->pts[i].x * l->pts[i + 1].y - l->pts[i + 1].x * l->pts[i].y;
+  size = points_size (l->pts, l->num);
+  return fabs (area) / 2.0 > 1e-12 * size * size;
+}
+
+// Closes the ring and copies it to a malloc'ed 2D array.  Returns the
+// number of points, or 0 if the ring is not usable.
+static int
+ring_finish (point_list *l, BITCODE_2BD **pts)
+{
+  BITCODE_BL i;
+  if (l->ok && l->num
+      && (l->pts[l->num - 1].x != l->pts[0].x
+          || l->pts[l->num - 1].y != l->pts[0].y))
+    {
+      const BITCODE_3DPOINT first = l->pts[0];
+      point_list_add (l, &first);
+    }
+  if (!ring_is_usable (l)
+      || !(*pts = (BITCODE_2BD *)malloc (l->num * sizeof (BITCODE_2BD))))
+    return 0;
+  for (i = 0; i < l->num; i++)
+    {
+      (*pts)[i].x = l->pts[i].x;
+      (*pts)[i].y = l->pts[i].y;
+    }
+  return (int)l->num;
+}
+
+/* The boundary of a HATCH path as a closed ring of points: polylines with
+   their bulges, and edges of lines, circular and elliptical arcs and
+   SPLINEs.  Curves are within rel_tol times the size of the path.  Returns
+   the number of points, the last one repeating the first, as a malloc'ed
+   array in *pts; or 0 for fewer than 3 distinct points, non-finite
+   coordinates or a zero area. */
+int
+hatch_path_points (const Dwg_HATCH_Path *path, const double rel_tol,
+                   BITCODE_2BD **pts)
+{
+  point_list l = { NULL, 0, 0, 1 };
+  const double tol = rel_tol * hatch_path_size (path);
+  BITCODE_BL i;
+  int num;
+
+  *pts = NULL;
+  if (path->flag & 2)
+    {
+      if (path->polyline_paths && path->num_segs_or_paths)
+        ring_add_polyline (&l, path, tol);
+    }
+  else
+    for (i = 0; path->segs && i < path->num_segs_or_paths; i++)
+      ring_add_edge (&l, &path->segs[i], rel_tol, tol);
+  num = ring_finish (&l, pts);
+  free (l.pts);
+  return num;
+}
+
+static int
+cmp_double (const void *a, const void *b)
+{
+  const double x = *(const double *)a, y = *(const double *)b;
+  return x < y ? -1 : x > y;
+}
+
+// The segments of hatch_pattern_segments, growing up to max
+typedef struct
+{
+  BITCODE_2DPOINT *pts;
+  BITCODE_BL num, size, max;
+} segment_list;
+
+static int
+segment_add (segment_list *l, const BITCODE_2DPOINT b, const double cs,
+             const double sn, const double t0, const double t1)
+{
+  if (l->num >= l->max)
+    return 0;
+  if (l->num == l->size)
+    {
+      const BITCODE_BL size = l->size ? 2 * l->size : 64;
+      BITCODE_2DPOINT *pts = (BITCODE_2DPOINT *)realloc (
+          l->pts, 2 * (size_t)size * sizeof (BITCODE_2DPOINT));
+      if (!pts)
+        return 0;
+      l->pts = pts;
+      l->size = size;
+    }
+  l->pts[2 * l->num].x = b.x + t0 * cs;
+  l->pts[2 * l->num].y = b.y + t0 * sn;
+  l->pts[2 * l->num + 1].x = b.x + t1 * cs;
+  l->pts[2 * l->num + 1].y = b.y + t1 * sn;
+  l->num++;
+  return 1;
+}
+
+// The dashes of a pattern line on the part [t0,t1] inside the rings, t
+// from the start of the pattern: a dash or dot where the length is not
+// negative, a gap where it is.  Returns 0 if the list is full.
+static int
+segment_dashes (segment_list *l, const Dwg_HATCH_DefLine *line,
+                const double period, const BITCODE_2DPOINT b, const double cs,
+                const double sn, const double t0, const double t1)
+{
+  double c0, periods, m;
+  if (!line->num_dashes || !line->dashes)
+    return segment_add (l, b, cs, sn, t0, t1);
+  // the periods from the one of t0 to the one of t1, counted, not added:
+  // far from the pattern start a period may not change t
+  c0 = floor (t0 / period);
+  periods = floor (t1 / period) - c0 + 1.0;
+  if (!(periods <= (double)(l->max - l->num) + 1.0))
+    return 0;
+  for (m = 0.0; m < periods; m += 1.0)
+    {
+      double pos = (c0 + m) * period;
+      BITCODE_BS j;
+      for (j = 0; j < line->num_dashes; j++)
+        {
+          const double len = fabs (line->dashes[j]);
+          if (line->dashes[j] >= 0.0)
+            {
+              const double a = pos > t0 ? pos : t0;
+              const double e = pos + len < t1 ? pos + len : t1;
+              if ((len > 0.0 ? a < e : pos >= t0 && pos <= t1)
+                  && !segment_add (l, b, cs, sn, a, e))
+                return 0;
+            }
+          pos += len;
+        }
+    }
+  return 1;
+}
+
+/* A family of parallel pattern lines b(k) + t u in the OCS, b(k) = pt0 +
+   k offset and u = (cs, sn) at its angle: the normal n turned to the
+   offset, the distance s of the lines along it, the heights of the rings
+   along it, the lines kmin .. kmin + num - 1 crossing them, and the
+   period of the dashes, 0 if solid. */
+typedef struct
+{
+  const Dwg_HATCH_DefLine *line;
+  double cs, sn, nx, ny, s, hmin, hmax, period;
+  long kmin;
+  BITCODE_BL num;
+} pattern_family;
+
+// The crossings of the lines: count[n] of the line kmin + n, their t from
+// b(k) in ts from first[n], once filled
+typedef struct
+{
+  BITCODE_BL *count, *first, total, max;
+  double *ts;
+  int fill;
+} crossing_list;
+
+// The period of the dashes of the line, 0 if solid, -1 if not usable: not
+// finite, only gaps, or no length
+static double
+pattern_period (const Dwg_HATCH_DefLine *line)
+{
+  double period = 0.0;
+  int has_dash = 0;
+  BITCODE_BL j;
+  if (!line->num_dashes || !line->dashes)
+    return 0.0;
+  for (j = 0; j < line->num_dashes; j++)
+    {
+      if (!isfinite (line->dashes[j]))
+        return -1.0;
+      period += fabs (line->dashes[j]);
+      has_dash |= line->dashes[j] >= 0.0;
+    }
+  return has_dash && period > 0.0 ? period : -1.0;
+}
+
+// The height of the point p along the normal, from pt0
+static double
+pattern_height (const pattern_family *f, const BITCODE_2BD *p)
+{
+  return f->nx * (p->x - f->line->pt0.x) + f->ny * (p->y - f->line->pt0.y);
+}
+
+// The lowest and highest point of the rings along the normal. 0 if one is
+// not finite.
+static int
+pattern_heights (pattern_family *f, BITCODE_2BD *const *rings,
+                 const BITCODE_BL *nums, const BITCODE_BL num_rings)
+{
+  BITCODE_BL r, i;
+  f->hmin = HUGE_VAL;
+  f->hmax = -HUGE_VAL;
+  for (r = 0; r < num_rings; r++)
+    for (i = 0; rings[r] && i < nums[r]; i++)
+      {
+        const double h = pattern_height (f, &rings[r][i]);
+        if (!isfinite (h))
+          return 0;
+        f->hmin = fmin (f->hmin, h);
+        f->hmax = fmax (f->hmax, h);
+      }
+  return 1;
+}
+
+// The family of the line over the rings. 0 if not usable.
+static int
+pattern_family_init (pattern_family *f, const Dwg_HATCH_DefLine *line,
+                     BITCODE_2BD *const *rings, const BITCODE_BL *nums,
+                     const BITCODE_BL num_rings)
+{
+  f->line = line;
+  f->cs = cos (line->angle);
+  f->sn = sin (line->angle);
+  f->nx = -f->sn;
+  f->ny = f->cs;
+  if (!isfinite (f->cs) || !isfinite (line->pt0.x) || !isfinite (line->pt0.y)
+      || !isfinite (line->offset.x) || !isfinite (line->offset.y))
+    return 0;
+  f->period = pattern_period (line);
+  if (f->period < 0.0)
+    return 0;
+  // the distance of the lines, along the normal turned to it
+  f->s = f->nx * line->offset.x + f->ny * line->offset.y;
+  if (f->s < 0.0)
+    {
+      f->nx = -f->nx;
+      f->ny = -f->ny;
+      f->s = -f->s;
+    }
+  return pattern_heights (f, rings, nums, num_rings);
+}
+
+// The lines k of the family crossing the rings. Returns 1, 0 for none, or
+// -1 for more than max, or k too big for a long.
+static int
+pattern_lines (pattern_family *f, const BITCODE_BL max)
+{
+  double lines;
+  if (!(f->s > 0.0) || !(f->hmax >= f->hmin))
+    return 0;
+  if (fabs (f->hmin / f->s) > 1e15 || fabs (f->hmax / f->s) > 1e15)
+    return -1;
+  lines = floor (f->hmax / f->s) - ceil (f->hmin / f->s) + 1.0;
+  if (!(lines >= 1.0))
+    return 0;
+  if (lines > (double)max)
+    return -1;
+  f->num = (BITCODE_BL)lines;
+  f->kmin = (long)ceil (f->hmin / f->s);
+  return 1;
+}
+
+// The lines k0..k1 crossing the edge from the height h0 to h1: the line at
+// the height y if y is in [min, max), so that a vertex on a line counts
+// once, a horizontal edge not. 0 if none.
+static int
+edge_lines (const pattern_family *f, const double h0, const double h1,
+            long *k0, long *k1)
+{
+  if (h0 == h1)
+    return 0;
+  *k0 = (long)ceil ((h0 < h1 ? h0 : h1) / f->s);
+  *k1 = (long)ceil ((h0 < h1 ? h1 : h0) / f->s) - 1;
+  if (*k0 < f->kmin)
+    *k0 = f->kmin;
+  if (*k1 > f->kmin + (long)f->num - 1)
+    *k1 = f->kmin + (long)f->num - 1;
+  return *k0 <= *k1;
+}
+
+// The crossing of the line k with the edge pq: counted, or its t from b(k)
+// filled in. 0 if more than 4 max.
+static int
+edge_crossing (const pattern_family *f, crossing_list *c, const BITCODE_2BD *p,
+               const BITCODE_2BD *q, const double h0, const double h1,
+               const long k)
+{
+  const Dwg_HATCH_DefLine *line = f->line;
+  const BITCODE_BL n = (BITCODE_BL)(k - f->kmin);
+  double a, x, y;
+  if (!c->fill)
+    {
+      if ((double)c->total >= 4.0 * c->max)
+        return 0;
+      c->count[n]++;
+      c->total++;
+      return 1;
+    }
+  a = (k * f->s - h0) / (h1 - h0);
+  x = p->x + a * (q->x - p->x) - (line->pt0.x + k * line->offset.x);
+  y = p->y + a * (q->y - p->y) - (line->pt0.y + k * line->offset.y);
+  c->ts[c->first[n] + c->count[n]++] = x * f->cs + y * f->sn;
+  return 1;
+}
+
+// One pass over the edges of the rings: counts or fills in the crossings.
+// 0 if too many.
+static int
+ring_crossings (const pattern_family *f, crossing_list *c,
+                BITCODE_2BD *const *rings, const BITCODE_BL *nums,
+                const BITCODE_BL num_rings)
+{
+  BITCODE_BL r, i;
+  for (r = 0; r < num_rings; r++)
+    for (i = 0; rings[r] && i < nums[r]; i++)
+      {
+        const BITCODE_2BD *p = &rings[r][i];
+        const BITCODE_2BD *q = &rings[r][(i + 1) % nums[r]];
+        const double h0 = pattern_height (f, p), h1 = pattern_height (f, q);
+        long k, k0, k1;
+        if (!edge_lines (f, h0, h1, &k0, &k1))
+          continue;
+        for (k = k0; k <= k1; k++)
+          if (!edge_crossing (f, c, p, q, h0, h1, k))
+            return 0;
+      }
+  return 1;
+}
+
+// After counting: where the crossings of each line start, and the room for
+// them. 0 if out of memory.
+static int
+crossing_starts (crossing_list *c, const BITCODE_BL num)
+{
+  BITCODE_BL i;
+  for (i = 0; i < num; i++)
+    {
+      c->first[i + 1] = c->first[i] + c->count[i];
+      c->count[i] = 0;
+    }
+  c->fill = 1;
+  c->ts = (double *)malloc ((size_t)c->total * sizeof (double));
+  return c->ts != NULL;
+}
+
+// The segments of each line between its sorted crossings, by pairs. 0 if
+// the list is full.
+static int
+line_segments (const pattern_family *f, const crossing_list *c,
+               segment_list *l)
+{
+  BITCODE_BL i, j;
+  for (i = 0; i < f->num; i++)
+    {
+      const long k = f->kmin + (long)i;
+      double *t = &c->ts[c->first[i]];
+      BITCODE_2DPOINT b;
+      b.x = f->line->pt0.x + k * f->line->offset.x;
+      b.y = f->line->pt0.y + k * f->line->offset.y;
+      if (c->count[i] > 1)
+        qsort (t, c->count[i], sizeof (double), cmp_double);
+      // a line through a vertex only, rounded, crosses it twice
+      for (j = 0; j + 1 < c->count[i]; j += 2)
+        if (t[j + 1] - t[j] > 1e-9 * (f->hmax - f->hmin)
+            && !segment_dashes (l, f->line, f->period, b, f->cs, f->sn, t[j],
+                                t[j + 1]))
+          return 0;
+    }
+  return 1;
+}
+
+/* The segments of a pattern line of a HATCH inside its rings, closed
+   polygons by the even-odd rule, in its OCS.  The line is the family of
+   parallel lines b(k) + t u, b(k) = pt0 + k offset and u at its angle,
+   already rotated and scaled by the HATCH.  A line at the height y of its
+   normal n crosses an edge from height h0 to h1 if y is in [min, max): a
+   vertex on the line counts once, a horizontal edge not.  The crossings,
+   sorted by t, give the parts inside, and the dashes of the line, its
+   pattern starting at b(k), give the segments.  Returns their number, two
+   points each in a malloc'ed array *segs, 0 for none, or -1 for more than
+   max. */
+int
+hatch_pattern_segments (const Dwg_HATCH_DefLine *line,
+                        BITCODE_2BD *const *rings, const BITCODE_BL *nums,
+                        const BITCODE_BL num_rings, const BITCODE_BL max,
+                        BITCODE_2DPOINT **segs)
+{
+  pattern_family f;
+  crossing_list c = { NULL, NULL, 0, 0, NULL, 0 };
+  segment_list l = { NULL, 0, 0, 0 };
+  int result;
+
+  *segs = NULL;
+  if (!rings || !nums
+      || !pattern_family_init (&f, line, rings, nums, num_rings))
+    return 0;
+  result = pattern_lines (&f, max);
+  if (result <= 0)
+    return result;
+  l.max = c.max = max;
+  // the crossings of each line: count them, then fill them in
+  c.count = (BITCODE_BL *)calloc (f.num, sizeof (BITCODE_BL));
+  c.first = (BITCODE_BL *)calloc ((size_t)f.num + 1, sizeof (BITCODE_BL));
+  if (!c.count || !c.first || !ring_crossings (&f, &c, rings, nums, num_rings))
+    result = -1;
+  else if (!c.total)
+    result = 0;
+  else if (!crossing_starts (&c, f.num))
+    result = -1;
+  else
+    {
+      ring_crossings (&f, &c, rings, nums, num_rings);
+      result = line_segments (&f, &c, &l) ? (int)l.num : -1;
+    }
+  free (c.count);
+  free (c.first);
+  free (c.ts);
+  if (result > 0)
+    *segs = l.pts;
+  else
+    free (l.pts);
+  return result;
 }

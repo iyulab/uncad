@@ -1,4 +1,4 @@
-compared {"dimension": 134, "insert": 228, "mtext": 791} unmatched {}
+compared {"dimension": 134, "insert": 230, "mtext": 791} unmatched {}
 2018/Dynblocks.dwg BBB7 dimension block: ours absent, theirs *U0
 2018/Dynblocks.dwg BBB8 dimension block: ours absent, theirs *U0
 2018/Dynblocks.dwg BBB9 dimension block: ours absent, theirs *U0

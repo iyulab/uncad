@@ -54,7 +54,12 @@
 
 #if !defined COMMON_C && !defined COMMON_TEST_C && !defined DECODE_TEST_C     \
     && !defined ENCODE_TEST_C
+#  if defined _WIN32 && defined ENABLE_SHARED && defined DWG_PLUGIN_SPEC
+/* a plugin imports it from libredwg */
+__declspec (dllimport) extern unsigned int loglevel;
+#  else
 EXPORT extern unsigned int loglevel;
+#  endif
 #endif
 
 /* Logging functions defined in logging.c (use runtime loglevel from common.c)
@@ -67,6 +72,13 @@ EXPORT void ATTRIBUTE_FORMAT (1, 2) log_error (const char *restrict fmt, ...);
 EXPORT void ATTRIBUTE_FORMAT (1, 2) log_warn (const char *restrict fmt, ...);
 
 EXPORT void log_text32 (const unsigned int minlevel, const BITCODE_TU wstr);
+
+/* The name of a field for the trace, with the indices of the enclosing
+   vectors and REPEATs. */
+EXPORT const char *trace_idx_name (char *restrict buf, const size_t size,
+                                   const char *restrict nam, const long v0,
+                                   const long r1, const long r2, const long r3,
+                                   const long r4) __nonnull_all;
 
 #define HANDLER fprintf
 #define OUTPUT stderr
@@ -106,17 +118,20 @@ EXPORT void log_text32 (const unsigned int minlevel, const BITCODE_TU wstr);
     LOG_INSANE (" @%" PRIuSIZE ".%u", dat->byte, dat->bit);                   \
     LOG_TRACE ("\n")
 #endif
-#define LOG_TRACE_TV(fmt, str, dxf)                                           \
+
+#define LOG_TRACE_TV_DO(str, stmt)                                            \
   if (dwg_codepage_isasian ((Dwg_Codepage)dat->codepage))                     \
     {                                                                         \
       char *nstr = bit_TV_to_utf8 (str, dat->codepage);                       \
-      LOG_TRACE (fmt, nstr, dxf);                                             \
+      const char *_tv_str = nstr;                                             \
+      stmt;                                                                   \
       if (nstr && nstr != str)                                                \
         free (nstr);                                                          \
     }                                                                         \
   else                                                                        \
     {                                                                         \
-      LOG_TRACE (fmt, str, dxf);                                              \
+      const char *_tv_str = str;                                              \
+      stmt;                                                                   \
     }                                                                         \
   LOG_POS;                                                                    \
   if (DWG_LOGLEVEL >= DWG_LOGLEVEL_INSANE && str                              \
@@ -125,6 +140,12 @@ EXPORT void log_text32 (const unsigned int minlevel, const BITCODE_TU wstr);
     {                                                                         \
       LOG_INSANE_TF (str, strlen (str));                                      \
     }
+
+#define LOG_TRACE_TV(fmt, str, dxf)                                           \
+  LOG_TRACE_TV_DO (str, LOG_TRACE (fmt, _tv_str, dxf))
+
+#define LOG_TRACE_TV_N(name, str, dxf)                                        \
+  LOG_TRACE_TV_DO (str, LOG_TRACE ("%s: \"%s\" [TV %d]", name, _tv_str, dxf))
 
 #ifdef HAVE_NATIVE_WCHAR2
 #  define LOG_TRACE_TU(s, wstr, dxf)                                          \
@@ -164,7 +185,7 @@ EXPORT void log_text32 (const unsigned int minlevel, const BITCODE_TU wstr);
     {                                                                         \
       if (DWG_LOGLEVEL >= DWG_LOGLEVEL_##level && wstr)                       \
         {                                                                     \
-          ATTRIBUTE_ALIGNED (2) char *_u8 = bit_convert_TU (wstr);            \
+          ATTRIBUTE_ALIGNED (2) char *_u8 = bit_TU_to_utf8 (wstr);            \
           HANDLER (OUTPUT, "%s", _u8);                                        \
           free (_u8);                                                         \
         }                                                                     \
@@ -175,6 +196,23 @@ EXPORT void log_text32 (const unsigned int minlevel, const BITCODE_TU wstr);
   LOG_TEXT32 (TRACE, (BITCODE_TW)wstr);                                       \
   LOG_TRACE ("\" [TW %d]", dxf);                                              \
   LOG_POS
+
+/* A Dwg_String of any encoding */
+#define LOG_TRACE_T_AS(name, s, type, dxf)                                    \
+  if (DWG_LOGLEVEL >= DWG_LOGLEVEL_TRACE)                                     \
+    {                                                                         \
+      const BITCODE_T _ts = (s);                                              \
+      if (T_IS_TU (_ts))                                                      \
+        {                                                                     \
+          LOG_TRACE_TU_AS (name, T_TU (_ts), type, dxf);                      \
+        }                                                                     \
+      else                                                                    \
+        {                                                                     \
+          LOG_TRACE ("%s: \"%s\" [" #type " %d]", name,                       \
+                     _ts ? _ts->str : "", dxf);                               \
+          LOG_POS;                                                            \
+        }                                                                     \
+    }
 #define LOG_TEXT32(level, wstr) dwg_log_text32 (level, wstr)
 
 #endif

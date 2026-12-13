@@ -7,7 +7,7 @@
 #include "dwg.h"
 #include "dwg_api.h"
 /* Private LibreDWG headers (vendor/libredwg/src, on the include path in
-   build.rs): bits.h for Bit_Chain and IS_FROM_TU_DWG; decode.h for
+   build.rs): bits.h for Bit_Chain; decode.h for
    dwg_decode; logging.h for the `loglevel` global the file-based reader
    sets from dwg->opts. */
 #include "bits.h"
@@ -282,7 +282,7 @@ uncad_multileader_get_content (void *entity, uncad_multileader_content_t *out)
     {
       Dwg_MLEADER_Content_MText *t = &ctx->content.txt;
       out->kind = 1;
-      out->text = (char *)t->default_text;
+      out->text = t->default_text;
       out->style = t->style;
       out->normal[0] = t->normal.x;
       out->normal[1] = t->normal.y;
@@ -316,7 +316,98 @@ uncad_multileader_get_content (void *entity, uncad_multileader_content_t *out)
     }
 }
 
-/* --- version bands, codepage and string width ---------------------------- */
+/* --- names, version bands and codepage ---------------------------- */
+
+const Dwg_String *
+uncad_handle_name (const Dwg_Data *dwg, Dwg_Object_Ref *hdl)
+{
+  if (!dwg || !hdl)
+    return NULL;
+  /* As the library's dwg_dynapi_handle_name, without its UTF-8 conversion. */
+  Dwg_Object *obj = dwg_ref_object_silent ((Dwg_Data *)dwg, hdl);
+  if (!obj || !obj->name || !obj->tio.object)
+    return NULL;
+  const Dwg_DYNAPI_field *f = dwg_dynapi_entity_field (obj->name, "name");
+  if (!f || !f->is_string)
+    return NULL;
+  const char *base = (const char *)obj->tio.object->tio.STYLE; /* any type */
+  return *(const Dwg_String *const *)(const void *)(base + f->offset);
+}
+
+int
+uncad_table_entry_name (Dwg_Data *dwg, const char *table, Dwg_Object_Ref *handle,
+                        const Dwg_String **out_name, const char **out_literal)
+{
+  *out_name = NULL;
+  *out_literal = NULL;
+  if (!dwg || !table || !handle)
+    return 0;
+  /* As the library's dwg_handle_name, without its UTF-8 conversion. */
+  if (!handle->absolute_ref && dwg->header.from_version > R_11)
+    return 0;
+  if (dwg->header.from_version <= R_12 && strcmp (table, "LTYPE") == 0)
+    {
+      if (handle->r11_idx == 32767)
+        {
+          *out_literal = "BYLAYER";
+          return 1;
+        }
+      if (handle->r11_idx == 32766)
+        {
+          *out_literal = "BYBLOCK";
+          return 1;
+        }
+    }
+  Dwg_Object_Ref *ctrl = dwg_ctrl_table (dwg, table);
+  if (!ctrl)
+    return 0;
+  Dwg_Object *cobj = dwg_resolve_handle (dwg, ctrl->absolute_ref);
+  if (!cobj || !dwg_obj_is_control (cobj))
+    return 0;
+  void *_obj = cobj->tio.object->tio.APPID_CONTROL; /* any control type */
+  BITCODE_BS num_entries = 0;
+  Dwg_Object_Ref **hdlv = NULL;
+  if (!dwg_dynapi_entity_value (_obj, cobj->name, "num_entries", &num_entries, NULL)
+      || !num_entries
+      || !dwg_dynapi_entity_value (_obj, cobj->name, "entries", &hdlv, NULL) || !hdlv)
+    return 0;
+  for (BITCODE_BS i = 0; i < num_entries; i++)
+    {
+      if (!hdlv[i])
+        continue;
+      Dwg_Object *hobj = dwg_resolve_handle (dwg, hdlv[i]->absolute_ref);
+      if (!hobj || hobj->supertype != DWG_SUPERTYPE_OBJECT || !hobj->tio.object
+          || !hobj->tio.object->tio.APPID)
+        continue;
+      if (dwg->header.from_version > R_12)
+        {
+          if (hdlv[i]->absolute_ref != handle->absolute_ref)
+            continue;
+        }
+      else if (i != (BITCODE_BS)handle->r11_idx)
+        continue;
+      void *rec = hobj->tio.object->tio.APPID; /* any table record type */
+      const char *name = hobj->name;
+      /* A BLOCK_HEADER holds only the abbreviated name ("*D"); its BLOCK
+         entity the whole one ("*D30"). */
+      if (strcmp (table, "BLOCK") == 0 && hobj->fixedtype == DWG_TYPE_BLOCK_HEADER)
+        {
+          Dwg_Object *bo
+              = dwg_ref_object (dwg, hobj->tio.object->tio.BLOCK_HEADER->block_entity);
+          if (bo && bo->fixedtype == DWG_TYPE_BLOCK)
+            {
+              rec = bo->tio.entity->tio.BLOCK;
+              name = bo->name;
+            }
+        }
+      BITCODE_T s = NULL;
+      if (!dwg_dynapi_entity_value (rec, name, "name", &s, NULL) || !s)
+        return 0;
+      *out_name = s;
+      return 1;
+    }
+  return 0;
+}
 
 int
 uncad_table_entry_index (Dwg_Data *dwg, const char *table, const Dwg_Object *entry)
@@ -392,15 +483,6 @@ uncad_dwg_codepage (const Dwg_Data *dwg)
   return dwg->header.codepage;
 }
 
-int
-uncad_dwg_is_wide_string (const Dwg_Data *dwg)
-{
-  /* The library's own IS_FROM_TU_DWG (bits.h, an internal header on this
-   * file's include path): read from an R2007+ DWG, and not through an
-   * importer (DWG_OPTS_IN -- DXF/JSON input). */
-  return (dwg && IS_FROM_TU_DWG (dwg)) ? 1 : 0;
-}
-
 /* Whether the APPID record `handle` names is "ACAD". Its name is 8-bit or
  * UTF-16 depending on how the drawing was read (an R2007+ DWG, or an
  * importer that stored the file's width); "A" is never 0, so a 0 second
@@ -414,16 +496,15 @@ uncad_appid_is_acad (const Dwg_Data *dwg, const Dwg_Handle *handle)
   if (!app || app->fixedtype != DWG_TYPE_APPID || !app->tio.object
       || !app->tio.object->tio.APPID)
     return false;
-  const char *name = (const char *)app->tio.object->tio.APPID->name;
-  if (!name)
+  const Dwg_String *name = app->tio.object->tio.APPID->name;
+  if (!name || name->len != 4)
     return false;
-  if (name[0] && !name[1])
+  if (name->width == 2)
     {
-      const uint16_t *wide = (const uint16_t *)(const void *)name;
-      return wide[0] == 'A' && wide[1] == 'C' && wide[2] == 'A' && wide[3] == 'D'
-             && wide[4] == 0;
+      const uint16_t *wide = (const uint16_t *)(const void *)name->str;
+      return wide[0] == 'A' && wide[1] == 'C' && wide[2] == 'A' && wide[3] == 'D';
     }
-  return strcmp (name, "ACAD") == 0;
+  return memcmp (name->str, "ACAD", 4) == 0;
 }
 
 /* Whether EED item `d` is the string "DSTYLE", in its own width. */
@@ -576,11 +657,11 @@ uncad_table_get_cells (void *entity, uncad_table_cell_t **out)
       cells[i].is_merged_value = src->is_merged_value;
       cells[i].merged_width_flag = src->merged_width_flag;
       cells[i].merged_height_flag = src->merged_height_flag;
-      cells[i].text_value = (const char *)src->text_value;
+      cells[i].text_value = src->text_value;
       cells[i].value_flags = src->value.flags;
       cells[i].value_data_type = src->value.data_type;
-      cells[i].value_string = (const char *)src->value.value_string;
-      cells[i].data_string = (const char *)src->value.data_string;
+      cells[i].value_string = src->value.value_string;
+      cells[i].data_string = src->value.data_string;
     }
   *out = cells;
   return (unsigned long)count;

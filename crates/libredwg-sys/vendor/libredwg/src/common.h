@@ -36,6 +36,26 @@
 #include <time.h>
 #include "dwg.h"
 
+/* With a shared library the classes of the verticals are in plugins, which
+   are loaded with the first object of them. The static library has them
+   built in. See plugin.c */
+#if defined AEC_PLUGIN
+#  define DWG_PLUGIN_SPEC "aec.c"
+#elif defined AECC_PLUGIN
+#  define DWG_PLUGIN_SPEC "aecc.c"
+#elif defined AM_PLUGIN
+#  define DWG_PLUGIN_SPEC "am.c"
+#elif defined ACID_PLUGIN
+#  define DWG_PLUGIN_SPEC "acid.c"
+#endif
+#if defined USE_PLUGINS && !defined PIC && !defined DWG_PLUGIN_SPEC
+#  undef USE_PLUGINS
+#endif
+/* Changes with the version and the size of the common structs */
+#define DWG_PLUGIN_ABI                                                        \
+  (LIBREDWG_VERSION * 0x100000UL + sizeof (Dwg_Data) * 0x100UL               \
+   + sizeof (Dwg_Object))
+
 // #pragma pack()
 //  use as printf("%" PRIuSIZE ", size)
 #ifndef PRI_SIZE_T_MODIFIER
@@ -77,6 +97,13 @@ EXPORT int my_strcasecmp (const char *a, const char *b);
 #  define strcasecmp my_strcasecmp
 #else
 #  include AX_STRCASECMP_HEADER
+#endif
+
+#ifdef _WIN32
+EXPORT int my_strncasecmp (const char *a, const char *b, size_t n);
+#  ifndef strncasecmp // mingw has a macro already
+#    define strncasecmp my_strncasecmp
+#  endif
 #endif
 
 #if defined WORDS_BIGENDIAN && !WORDS_BIGENDIAN
@@ -313,6 +340,10 @@ EXPORT int my_strcasecmp (const char *a, const char *b);
 #  define GCC46_DIAG_IGNORE(w)
 #  define GCC46_DIAG_RESTORE
 #endif
+/* A plugin only uses some of the helpers of each action */
+#ifdef DWG_PLUGIN_SPEC
+GCC46_DIAG_IGNORE (-Wunused-function)
+#endif
 
 /* For GCC30_DIAG_IGNORE (-Wformat-nonliteral) outside functions */
 #if _GNUC_VERSION >= 300 && !defined HAVE_CC_DIAG_STACK
@@ -440,12 +471,10 @@ EXPORT int my_strcasecmp (const char *a, const char *b);
 #ifndef _WIN32
 #  define STRFTIME_DATE "%F %T"
 #  define STRFTIME_TIME "%T"
-#  define STRFTIME_DURATION "%e days and %T"
 #else
 /* windows/mingw misses those C99 formats */
 #  define STRFTIME_DATE "%Y-%m-%d %X"
 #  define STRFTIME_TIME "%X"
-#  define STRFTIME_DURATION "%d days and %X"
 #endif
 
 // Exporters are more common in the spec format, in_json and in_dxf are not
@@ -538,6 +567,7 @@ typedef enum DWG_BITS
 } Dwg_Bits;
 
 /* Globals inside the lib */
+EXPORT unsigned char dwg_type_bits_size (const int bits);
 #ifndef COMMON_C
 extern const char version_codes[DWG_VERSIONS][7];
 extern const char *dwg_bits_name[];
@@ -595,6 +625,9 @@ const unsigned char *dwg_sentinel (const Dwg_Sentinel sentinel_id);
 // used by unit-tests
 EXPORT char *strrplc (const char *s, const char *from,
                       const char *to) __nonnull_all;
+EXPORT char *format_field_name (const char *s, long row_count1,
+                                long row_count2, long value_count)
+    __nonnull ((1));
 
 #define strEQ(s1, s2) !strcmp ((s1), (s2))
 #define strNE(s1, s2) (strcmp ((s1), (s2)) != 0)
@@ -639,7 +672,7 @@ void *memmem (const void *h0, size_t k, const void *n0, size_t l)
       while (_hv_cap < _hv_new)                                               \
         _hv_cap <<= 1;                                                        \
       _obj->hvfield = (BITCODE_H *)realloc (                                  \
-          _obj->hvfield, _hv_cap * sizeof (BITCODE_H));                        \
+          _obj->hvfield, _hv_cap * sizeof (BITCODE_H));                       \
       _obj->hvfield[_obj->numfield] = ref;                                    \
       LOG_TRACE ("%s[%d] = " FORMAT_REF " [H]\n", #hvfield, _obj->numfield,   \
                  ARGS_REF (_obj->hvfield[_obj->numfield]));                   \
@@ -657,7 +690,7 @@ void *memmem (const void *h0, size_t k, const void *n0, size_t l)
       while (_hv_cap < _hv_new)                                               \
         _hv_cap <<= 1;                                                        \
       _obj->hvfield = (BITCODE_H *)realloc (                                  \
-          _obj->hvfield, _hv_cap * sizeof (BITCODE_H));                        \
+          _obj->hvfield, _hv_cap * sizeof (BITCODE_H));                       \
       _obj->hvfield[_obj->numfield] = ref;                                    \
       LOG_TRACE ("%s[%d] = " FORMAT_REF " [H]\n", #hvfield, _obj->numfield,   \
                  ARGS_REF (_obj->hvfield[_obj->numfield]));                   \
@@ -676,7 +709,7 @@ BITCODE_H shift_hv (BITCODE_H *hv, BITCODE_BL *num_p) __nonnull_all;
 void delete_hv (BITCODE_H *entries, BITCODE_BS *num_entriesp,
                 BITCODE_BS index) __nonnull_all;
 BITCODE_BSd find_hv (BITCODE_H *entries, BITCODE_BS num_entries,
-                     BITCODE_RLL handle_value) __nonnull_all;
+                     BITCODE_RLL handle_value);
 
 // used in dwg.spec
 Dwg_Object *
@@ -689,6 +722,31 @@ dwg_find_first_type_handle (const Dwg_Data *restrict dwg,
                             const enum DWG_OBJECT_TYPE type) __nonnull_all;
 // from dwg.c
 void dwg_calc_hookline_on (Dwg_Entity_LEADER *_obj);
+
+/* True for the sub-entity types owned by an INSERT or POLYLINE: ATTRIB and
+   all VERTEX types. The SEQEND closing them is not included. */
+static inline int
+is_attrib_vertex (const enum DWG_OBJECT_TYPE fixedtype)
+{
+  return fixedtype == DWG_TYPE_ATTRIB || fixedtype == DWG_TYPE_VERTEX_2D
+         || fixedtype == DWG_TYPE_VERTEX_3D
+         || fixedtype == DWG_TYPE_VERTEX_MESH
+         || fixedtype == DWG_TYPE_VERTEX_PFACE
+         || fixedtype == DWG_TYPE_VERTEX_PFACE_FACE;
+}
+
+/* True for the entity types which may own sub-entities (ATTRIB, VERTEX)
+   closed by a SEQEND: INSERT, MINSERT and all POLYLINE types. */
+static inline int
+is_insert_polyline (const enum DWG_OBJECT_TYPE fixedtype)
+{
+  return fixedtype == DWG_TYPE_INSERT || fixedtype == DWG_TYPE_MINSERT
+         || fixedtype == DWG_TYPE_ACIDBLOCKREFERENCE
+         || fixedtype == DWG_TYPE_POLYLINE_2D
+         || fixedtype == DWG_TYPE_POLYLINE_3D
+         || fixedtype == DWG_TYPE_POLYLINE_PFACE
+         || fixedtype == DWG_TYPE_POLYLINE_MESH;
+}
 
 // <path-to>/dxf.ext => copy of "dxf", "ext"
 // Returns a malloc'ed copy of basename, and
@@ -707,11 +765,12 @@ Dwg_Version_Type dwg_version_hdr_type2 (const char *hdr,
 struct tm *cvt_TIMEBLL (struct tm *tm, BITCODE_TIMEBLL date) __nonnull_all;
 
 /* Exported functions not in the API */
-const char *dwg_ref_tblname (const Dwg_Data *restrict dwg,
-                             Dwg_Object_Ref *restrict ref,
-                             int *alloced) __nonnull_all;
-const char *dwg_ref_objname (const Dwg_Data *restrict dwg,
-                             Dwg_Object_Ref *restrict ref) __nonnull_all;
+EXPORT const char *dwg_ref_tblname (const Dwg_Data *restrict dwg,
+                                    Dwg_Object_Ref *restrict ref,
+                                    int *alloced) __nonnull_all;
+EXPORT const char *
+dwg_ref_objname (const Dwg_Data *restrict dwg,
+                 Dwg_Object_Ref *restrict ref) __nonnull_all;
 
 int dwg_sections_init (Dwg_Data *dwg) __nonnull_all;
 
@@ -735,5 +794,20 @@ EXPORT bool dwg_is_valid_tag (const char *tag) __nonnull_all;
 
 bool dwg_has_eed_appid (Dwg_Object_Object *restrict obj,
                         const BITCODE_RLL absref) __nonnull_all;
+
+/* The sweep and path entity of an ACSH_SWEEP_CLASS or ACSH_EXTRUSION_CLASS
+   by its class id: a curve is stored with its size in bits and its data,
+   any other entity (not 0) with its ACIS. */
+#define ACSH_IS_CURVE(type)                                                   \
+  ((type) == 17 || (type) == 18 || (type) == 19 || (type) == 27              \
+   || (type) == 28 || (type) == 31 || (type) == 32 || (type) == 35           \
+   || (type) == 36 || (type) == 40 || (type) == 41 || (type) == 77           \
+   || (type) == 501)
+/* A field of the ACIS of the sweep entity (path 0) or the path entity (1) */
+#define ACSH_ACIS(_o, path, field)                                            \
+  (*((path) ? &(_o)->shsw_path_##field : &(_o)->shsw_##field))
+
+/* The largest object we write. No object holds more bits. */
+#define DWG_MAX_OBJSIZE 0xf00000
 
 #endif // ifndef COMMON_H

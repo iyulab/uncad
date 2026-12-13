@@ -6,6 +6,34 @@ Notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The vendored LibreDWG is updated to upstream `0a3b155a0` (from `b2a8b7ff`). Every text the library holds is now a
+  string that carries its own code page, so each one is decoded in the code page it states rather than the drawing's;
+  a string the library already holds as UTF-8 is taken as UTF-8. The vendored set is the library's 30 compilation
+  units (six new: `acds.c`, `downconvert.c`, `encode_acds.c`, `encode_r2007.c`, `mman.c`, `plugin.c`) plus a
+  `version.c` stand-in for the one upstream generates at configure time.
+- The release names in `Header::version` follow the library's new table: a Release 1.4 drawing (`AC1.40`) is
+  `r1.40` (was `r1.4`), a Release 2.0 drawing (`AC1.50`) is `r2.0b` (was `r2.0`), and a Release 2.20 drawing
+  (`AC2.20`) is named `r2.20`.
+- What the update reads differently, on the vendored test drawings: 31 drawings read with fewer non-fatal problems
+  (VALUEOUTOFBOUNDS on 18 fewer, UNHANDLEDCLASS on 14 fewer); an extruded surface is named `EXTRUDEDSURFACE` instead of
+  `UNKNOWN_ENT`; the blocks of a Release 11 drawing whose entities were not read before hold them (`r11/ACEB10.dwg`,
+  2,007 entities in 35 block records).
+- Fields the library renamed are read under their new names, and readings the library changed are kept as they were:
+  an IMAGE's and a WIPEOUT's insertion point (now `origin`), and the alignment point of a justified TEXT, ATTRIB or
+  ATTDEF from R2000 on that leaves it out, which stays the origin (the library now fills it with the insertion point).
+  A lookup of a field the library does not have trips a debug assertion instead of reading as absent.
+- The local patch to `src/acds.spec` is retired: the library now hands each ACIS body to its entity itself. One local
+  patch remains (`src/common.c`).
+
+### Security
+
+- The library update brings upstream's hardening of the decoder against malformed input, among them bounds checks
+  in the R2007 decompressor (a literal length summed past the remaining input could make the copies write before
+  the output buffer on 32-bit targets; a 2- or 3-byte compressed stream was read past its end) and in the reading of
+  extended entity data from truncated objects.
+
 ## [0.19.0] - 2026-12-13
 
 ### Added

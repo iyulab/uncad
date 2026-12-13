@@ -140,7 +140,7 @@ typedef struct uncad_multileader_content
   double text_height;    /* ctx.text_height, DXF 41 */
   double arrow_size;     /* ctx.arrow_size, DXF 140 -- whatever the kind */
   double line_spacing_factor; /* DXF 45 (text) */
-  char *text;            /* DXF 304, as the library stores it */
+  const Dwg_String *text; /* DXF 304, as the library stores it */
   void *style;           /* the text style's Dwg_Object_Ref*, DXF 340 */
   void *block;           /* the block's Dwg_Object_Ref*, DXF 341 */
   double normal[3];      /* DXF 11 (text) or 14 (block) */
@@ -202,6 +202,25 @@ void uncad_multileader_free_lines(uncad_multileader_line_t *lines,
  */
 int uncad_dwg_is_pre_r13(const Dwg_Data *dwg);
 
+/* The name of whatever `hdl` points at -- the record's `name` field, a
+ * Dwg_String in the drawing's own encoding (it knows its width and
+ * codepage) -- or NULL for a NULL argument, an unresolved handle or a
+ * target with no name field. The library's dwg_dynapi_handle_name finds the
+ * same string and converts it to UTF-8, which hides any byte its codepage
+ * table cannot map; the Rust side decodes it itself and says so.
+ * Points into the drawing; nothing to free. */
+const Dwg_String *uncad_handle_name(const Dwg_Data *dwg, Dwg_Object_Ref *hdl);
+
+/* The name of the entry of `table` (`"LAYER"`, `"BLOCK"`, ...) a reference
+ * points at, found the way the library's own dwg_handle_name finds it (by
+ * handle, or for a pre-R13 drawing by index; a BLOCK by its BLOCK entity's
+ * whole name), but handed out unconverted: 1 with *out_name the stored
+ * Dwg_String, or 1 with *out_literal an ASCII name a pre-R13 LTYPE
+ * reference stands for (BYLAYER, BYBLOCK); 0 when there is no such entry.
+ * Points into the drawing (or at a literal); nothing to free. */
+int uncad_table_entry_name(Dwg_Data *dwg, const char *table, Dwg_Object_Ref *handle,
+                           const Dwg_String **out_name, const char **out_literal);
+
 /* The position of `entry` in the entries of `table`'s control object
  * (`"BLOCK"`, `"LAYER"`, ...), or -1 when the table or the entry is not
  * there or an argument is NULL. It walks the entries the way the library's
@@ -252,25 +271,11 @@ int uncad_dwg_is_r2013_or_later(const Dwg_Data *dwg);
  * DWG header, or from `$DWGCODEPAGE` by the DXF importer (which defaults to
  * ANSI_1252 when the variable is absent). 0 when `dwg` is NULL.
  *
- * This exists because Dwg_Data is opaque on the Rust side (see build.rs),
- * and the library's own text accessors do not apply the codepage to such
- * strings: they return the bytes as stored. The Rust side decodes them
- * itself through the library's codepage tables (codepages.h).
+ * This exists because Dwg_Data is opaque on the Rust side (see build.rs).
+ * Each string (Dwg_String) also carries its own codepage; this one is for
+ * the strings that are not Dwg_Strings (extended data).
  */
 uint16_t uncad_dwg_codepage(const Dwg_Data *dwg);
-
-/* 1 when the drawing's strings are wide (UTF-16, R2007 and later), which the
- * library converts to UTF-8 in its text accessors, 0 otherwise or when `dwg`
- * is NULL. This is the library's own IS_FROM_TU_DWG (src/bits.h, an internal
- * macro): `from_version` (the source's version) is R2007 or later and the
- * drawing did not come through an importer (DXF/JSON input). For a DWG, 0
- * means the strings are the file's raw 8-bit code-page bytes. For a DXF it
- * is 0 whatever the version, although an R2007+ DXF holds most of its T
- * fields as UTF-16 in memory, which the accessors then hand out unconverted
- * -- the Rust side (crates/uncad/src/text.rs) says which strings are which
- * and reads each in its width.
- */
-int uncad_dwg_is_wide_string(const Dwg_Data *dwg);
 
 /* One dimension-style variable an entity sets for itself -- a pair of the
  * `DSTYLE` list its extended data carries under the `ACAD` application. */
@@ -310,11 +315,11 @@ typedef struct uncad_table_cell
   uint8_t is_merged_value;     /* Dwg_TABLE_Cell.is_merged_value */
   uint32_t merged_width_flag;  /* Dwg_TABLE_Cell.merged_width_flag */
   uint32_t merged_height_flag; /* Dwg_TABLE_Cell.merged_height_flag */
-  const char *text_value;      /* Dwg_TABLE_Cell.text_value, or NULL */
+  const Dwg_String *text_value;   /* Dwg_TABLE_Cell.text_value, or NULL */
   uint32_t value_flags;        /* value.flags (DXF 90) */
   uint32_t value_data_type;    /* value.data_type */
-  const char *value_string;    /* value.value_string, or NULL */
-  const char *data_string;     /* value.data_string, or NULL */
+  const Dwg_String *value_string; /* value.value_string, or NULL */
+  const Dwg_String *data_string;  /* value.data_string, or NULL */
 } uncad_table_cell_t;
 
 /* A TABLE's cells in the order the entity stores them (row by row), as

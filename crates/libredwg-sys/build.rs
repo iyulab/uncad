@@ -17,9 +17,15 @@ use std::path::{Path, PathBuf};
 // dwg_convert_SAB_to_SAT1(), which this crate no longer calls -- an ACIS body
 // is decoded from its SAB bytes by uncad-model -- and stays compiled with the
 // rest of the writer sources rather than being carved out symbol by symbol.
+// The list is upstream's own libredwg_la_SOURCES (src/Makefile.am) with
+// write support and without JSON; encode_acds.c and encode_r2007.c join the
+// writer sources, and plugin.c/mman.c are the library's plugin loader and its
+// mmap shim, compiled without USE_PLUGINS (the vertical classes are compiled
+// in through dwg2.spec instead -- INCLUDED_ONLY_SOURCES).
 // Only the symbols in the bindgen allowlist below reach Rust, and no writer
 // or DXF-reader entry point is among them.
 const LIBREDWG_SOURCES: &[&str] = &[
+    "acds.c",
     "bits.c",
     "classes.c",
     "codepages.c",
@@ -28,23 +34,33 @@ const LIBREDWG_SOURCES: &[&str] = &[
     "decode2.c",
     "decode_r11.c",
     "decode_r2007.c",
+    "downconvert.c",
     "dwg.c",
     "dwg_api.c",
     "dxfclasses.c",
     "dynapi.c",
     "encode.c",
     "encode2.c",
+    "encode_acds.c",
+    "encode_r2007.c",
     "free.c",
     "geom.c",
     "hash.c",
     "in_dxf.c",
     "logging.c",
+    "mman.c",
     "objects.c",
     "out_dxf.c",
     "out_dxfb.c",
+    "plugin.c",
     "print.c",
     "reedsolomon.c",
 ];
+
+// .c files the vendored copy holds that are not compilation units of their
+// own: dwg2.spec #includes them, so decode2.c and encode2.c compile them as
+// part of themselves (upstream builds them separately only as plugins).
+const INCLUDED_ONLY_SOURCES: &[&str] = &["acid.c", "aec.c", "aecc.c", "am.c"];
 
 /// The comment every local change to the vendored LibreDWG carries.
 const LOCAL_PATCH_MARKER: &[u8] = b"uncad local patch";
@@ -56,7 +72,7 @@ const LOCAL_PATCH_MARKER: &[u8] = b"uncad local patch";
 // deletes and recopies the whole directory, so a re-vendor silently drops
 // every one of them; main() compares the tree against this table so that it
 // cannot.
-const LOCAL_PATCHES: &[(&str, usize)] = &[("src/acds.spec", 2), ("src/common.c", 3)];
+const LOCAL_PATCHES: &[(&str, usize)] = &[("src/common.c", 3)];
 
 fn main() {
     // vendor-config/config.h hardcodes SIZEOF_SIZE_T to 8 with no platform
@@ -99,29 +115,35 @@ fn main() {
     let vendor_config = manifest_dir.join("vendor-config");
     let shim_dir = manifest_dir.join("shim");
 
-    // Drift detector: fail loudly if vendor/libredwg/src's .c file count
-    // doesn't match what this file expects to compile, rather than silently
-    // compiling a stale/incomplete vendored copy. See docs/ARCHITECTURE.md's
-    // "Build" section for the submodule-update / re-vendor procedure this is
-    // meant to catch early.
-    let actual_c_files: Vec<String> = std::fs::read_dir(&libredwg_src)
+    // Drift detector: fail loudly if vendor/libredwg/src's .c files are not
+    // exactly the ones this file compiles plus the ones only #included, rather
+    // than silently compiling a stale/incomplete vendored copy. See
+    // docs/ARCHITECTURE.md's "Build" section for the submodule-update /
+    // re-vendor procedure this is meant to catch early.
+    let mut actual_c_files: Vec<String> = std::fs::read_dir(&libredwg_src)
         .expect("crates/libredwg-sys/vendor/libredwg/src should exist (checked into git -- see scripts/sync-libredwg-vendor.sh)")
         .filter_map(|e| e.ok())
         .filter_map(|e| e.file_name().into_string().ok())
         .filter(|n| n.ends_with(".c"))
         .collect();
-    if actual_c_files.len() != LIBREDWG_SOURCES.len() {
+    actual_c_files.sort();
+    let mut expected_c_files: Vec<String> = LIBREDWG_SOURCES
+        .iter()
+        .chain(INCLUDED_ONLY_SOURCES)
+        .map(|s| s.to_string())
+        .collect();
+    expected_c_files.sort();
+    if actual_c_files != expected_c_files {
         panic!(
-            "vendor/libredwg/src/*.c file count changed ({} found, {} expected). The vendored \
-             copy was likely edited or re-synced with a different file set -- re-check the \
-             LIBREDWG_SOURCES list in build.rs against vendor/libredwg/src before proceeding \
-             (see docs/ARCHITECTURE.md).",
-            actual_c_files.len(),
-            LIBREDWG_SOURCES.len()
+            "vendor/libredwg/src/*.c changed: found {actual_c_files:?}, expected \
+             LIBREDWG_SOURCES + INCLUDED_ONLY_SOURCES {expected_c_files:?}. The vendored \
+             copy was likely edited or re-synced with a different file set -- re-check both \
+             lists in build.rs against vendor/libredwg/src before proceeding \
+             (see docs/ARCHITECTURE.md)."
         );
     }
 
-    // Patch detector: the file count above does not change when a re-vendor
+    // Patch detector: the file set above does not change when a re-vendor
     // replaces a patched file with upstream's, so the markers are counted too.
     // A file that lost (or gained) a marker fails the build by name.
     let vendor_root = libredwg_src
@@ -157,14 +179,16 @@ fn main() {
                 .filter_map(|e| e.file_name().into_string().ok())
                 .filter(|n| n.ends_with(".c"))
                 .count();
-            let expected_submodule_total = LIBREDWG_SOURCES.len() + EXCLUDED_JSON_SOURCES.len();
+            let expected_submodule_total =
+                LIBREDWG_SOURCES.len() + INCLUDED_ONLY_SOURCES.len() + EXCLUDED_JSON_SOURCES.len();
             if submodule_c_count != expected_submodule_total {
                 println!(
                     "cargo:warning=lib/libredwg/src/*.c ({submodule_c_count} files) has drifted \
                      from vendor/libredwg/src ({expected_submodule_total} expected: {} compiled + \
-                     {} excluded JSON). Upstream LibreDWG was likely updated -- re-run \
+                     {} only #included + {} excluded JSON). Upstream LibreDWG was likely updated -- re-run \
                      scripts/sync-libredwg-vendor.sh and update LIBREDWG_SOURCES in build.rs.",
                     LIBREDWG_SOURCES.len(),
+                    INCLUDED_ONLY_SOURCES.len(),
                     EXCLUDED_JSON_SOURCES.len()
                 );
             }
@@ -276,7 +300,9 @@ fn main() {
         .allowlist_function("uncad_dwg_is_r2010_or_later")
         .allowlist_function("uncad_dwg_is_r2013_or_later")
         .allowlist_function("uncad_dwg_codepage")
-        .allowlist_function("uncad_dwg_is_wide_string")
+        .allowlist_function("uncad_handle_name")
+        .allowlist_function("uncad_table_entry_name")
+        .allowlist_type("Dwg_String")
         // Reading from memory (Unicode paths on Windows, in-memory inputs)
         // and the file-header accessors -- see shim/uncad_shim.h for why
         // each exists.
@@ -314,10 +340,6 @@ fn main() {
         // Before R13 a POLYLINE's vertices follow it in the object stream up
         // to its SEQEND; the consumer walks them with this.
         .allowlist_function("dwg_next_object")
-        // Resolves a table reference to the entry's name by index for
-        // pre-R13 drawings (their references carry no handle), and by handle
-        // otherwise.
-        .allowlist_function("dwg_handle_name")
         .allowlist_function("dwg_dynapi_.*")
         .allowlist_type("Dwg_Data")
         .allowlist_type("Dwg_Object")
@@ -422,6 +444,8 @@ fn main() {
     for src in LIBREDWG_SOURCES {
         build.file(libredwg_src.join(src));
     }
+    // What upstream's configure generates from src/version.c.in.
+    build.file(vendor_config.join("version.c"));
     build.file(shim_dir.join("uncad_shim.c"));
 
     build.compile("libredwg");

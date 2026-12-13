@@ -101,7 +101,7 @@ static BITCODE_BL rcount1, rcount2;
 #define FIELD_HANDLE(nam, code, dxf) VALUE_HANDLE (_obj->nam, nam, code, dxf)
 #define SUB_FIELD_HANDLE(o, nam, code, dxf)                                   \
   if (obj->fixedtype == DWG_TYPE_TABLESTYLE)                                  \
-    LOG_HANDLE ("free TABLESTYLE.%s.%s\n", #o, #nam);                         \
+    LOG_INSANE ("free TABLESTYLE.%s.%s\n", #o, #nam);                         \
   VALUE_HANDLE (_obj->o.nam, nam, code, dxf)
 // compare to dwg_decode_handleref_with_code: not all refs are stored in the
 // object_ref vector, like relative ptrs and NULL.
@@ -116,6 +116,7 @@ static BITCODE_BL rcount1, rcount2;
 #define FIELD_DATAHANDLE(name, code, dxf) FIELD_HANDLE (name, code, dxf)
 #define FIELD_HANDLE_N(name, vcount, code, dxf) FIELD_HANDLE (name, code, dxf)
 #define FIELD_VECTOR_INL(nam, type, size, dxf)
+#define SUB_FIELD_VECTOR_INL(o, nam, type, size, dxf)
 #define VALUE_H(hdl, dxf)
 
 #define FIELD_B(name, dxf) FIELD (name, B)
@@ -192,14 +193,14 @@ static BITCODE_BL rcount1, rcount2;
   }
 #define FIELD_TIMEBLL(name, dxf)
 #define FIELD_TIMERLL(name, dxf)
+// The names are set by the importers, also for a target version before
+// r2004, where the spec does not know them. Free what exists.
 #define FIELD_CMC(color, dxf)                                                 \
-  SINCE (R_2004a)                                                             \
   {                                                                           \
     FIELD_T (color.name, 0);                                                  \
     FIELD_T (color.book_name, 0);                                             \
   }
 #define SUB_FIELD_CMC(o, color, dxf)                                          \
-  SINCE (R_2004a)                                                             \
   {                                                                           \
     VALUE_TV (_obj->o.color.name, 0);                                         \
     VALUE_TV (_obj->o.color.book_name, 0);                                    \
@@ -215,6 +216,9 @@ static BITCODE_BL rcount1, rcount2;
         FIELD_##type (nam[vcount], dxf);                                      \
     }                                                                         \
   FIELD_TV (nam, dxf);
+#ifndef FIELD_VECTOR_TS
+#  define FIELD_VECTOR_TS(nam, type, size, dxf) FIELD_VECTOR_T (nam, type, size, dxf)
+#endif
 #define FIELD_VECTOR_T(name, type, size, dxf)                                 \
   FIELD_VECTOR_N (name, TV, _obj->size, dxf)
 #define FIELD_VECTOR(name, type, size, dxf)                                   \
@@ -251,6 +255,13 @@ static BITCODE_BL rcount1, rcount2;
         SUB_FIELD_##type (o, nam[vcount], dxf);                               \
     }                                                                         \
   FREE_IF (_obj->o.nam)
+#define SUB_FIELD_VECTOR_N(o, nam, type, size, dxf)                           \
+  if ((size) && _obj->o.nam)                                                  \
+    {                                                                         \
+      for (vcount = 0; vcount < (BITCODE_BL)(size); vcount++)                 \
+        SUB_FIELD_##type (o, nam[vcount], dxf);                               \
+    }                                                                         \
+  FREE_IF (_obj->o.nam)
 
 #define FIELD_NUM_INSERTS(num_inserts, type, dxf)
 #define FIELD_XDATA(name, size) dwg_free_xdata (_obj, _obj->size)
@@ -271,7 +282,7 @@ static BITCODE_BL rcount1, rcount2;
       VALUE_TV (_ent->reactors, 0);                                           \
     }
 #define XDICOBJHANDLE(code)                                                   \
-  SINCE (R_2004a)                                                             \
+  SINCE (R_2004)                                                             \
   {                                                                           \
     if (!obj->tio.object->is_xdic_missing)                                    \
       {                                                                       \
@@ -284,7 +295,7 @@ static BITCODE_BL rcount1, rcount2;
     VALUE_HANDLE (obj->tio.object->xdicobjhandle, xdicobjhandle, code, 0);    \
   }
 #define ENT_XDICOBJHANDLE(code)                                               \
-  SINCE (R_2004a)                                                             \
+  SINCE (R_2004)                                                             \
   {                                                                           \
     if (!_ent->is_xdic_missing)                                               \
       {                                                                       \
@@ -419,9 +430,14 @@ dwg_free_common_entity_data (Dwg_Object *obj)
   #include "common_entity_data.spec"
   if (dat->from_version >= R_2007 && _ent->color.flag & 0x40)
     FIELD_HANDLE (color.handle, 0, 430);
+  // an imported color name before r2004, which the spec does not free
+  FREE_IF (_ent->color.name);
+  FREE_IF (_ent->color.book_name);
   SINCE (R_13b1) {
     #include "common_entity_handle_data.spec"
   }
+  // the reactors of an imported DXF without HEADER or of a pre-r13 DXF
+  FREE_IF (_ent->reactors);
   // clang-format on
 }
 
@@ -438,6 +454,9 @@ dwg_free_common_object_data (Dwg_Object *obj)
 
   // clang-format off
   #include "common_object_handle_data.spec"
+  // the reactors of an imported DXF without HEADER or of a pre-r13 DXF.
+  // And the ones added by dwg_complete_Document then.
+  FREE_IF (_obj->reactors);
   // clang-format on
 }
 
@@ -448,6 +467,7 @@ dwg_free_xdata (Dwg_Object_XRECORD *obj, int size)
   obj->xdata = NULL;
 }
 
+#ifndef DWG_PLUGIN_SPEC
 EXPORT void
 dwg_free_eed (Dwg_Object *obj)
 {
@@ -478,8 +498,42 @@ dwg_free_eed (Dwg_Object *obj)
     }
 }
 
-#include "dwg.spec"
-#include "dwg2.spec"
+#endif
+
+#ifdef DWG_PLUGIN_SPEC
+#  include DWG_PLUGIN_SPEC
+#else
+
+#  include "dwg.spec"
+#  include "dwg2.spec"
+
+/* The classes of the verticals are in plugins, if not built in. See
+   plugin.c. Without the plugin such an object has no owned data, it was
+   only created by an importer. */
+#  ifdef USE_PLUGINS
+#    define FREE_PLUGIN
+static int
+dwg_free_plugin (const Dwg_Plugin plugin, Bit_Chain *restrict dat,
+                 Dwg_Object *restrict obj)
+{
+  if (dwg_plugin_load (plugin))
+    return dwg_plugin_call (plugin, "free", dat, obj);
+  return obj->supertype == DWG_SUPERTYPE_ENTITY
+             ? dwg_free_UNKNOWN_ENT (dat, obj)
+             : dwg_free_UNKNOWN_OBJ (dat, obj);
+}
+
+static int
+dwg_free_plugin_private (const Dwg_Plugin plugin, Bit_Chain *restrict dat,
+                         Dwg_Object *restrict obj)
+{
+  if (dwg_plugin_load (plugin))
+    return dwg_plugin_call (plugin, "free_private", dat, obj);
+  return obj->supertype == DWG_SUPERTYPE_ENTITY
+             ? dwg_free_UNKNOWN_ENT_private (dat, dat, dat, obj)
+             : dwg_free_UNKNOWN_OBJ_private (dat, dat, dat, obj);
+}
+#  endif
 
 // could be a hash or switch, but there are not that many DEBUGGING classes.
 // but a switch is fine, as we get all missing types in objects.inc, generated
@@ -489,17 +543,45 @@ dwg_free_variable_no_class (Dwg_Data *restrict dwg, Dwg_Object *restrict obj)
 {
   Bit_Chain *dat = &pdat;
 
-#undef DWG_ENTITY
-#undef DWG_OBJECT
-#define FREE_NOCLASS(name)                                                    \
+#  undef DWG_ENTITY
+#  undef DWG_OBJECT
+#  define FREE_NOCLASS(name)                                                    \
   case DWG_TYPE_##name:                                                       \
     return dwg_free_##name (dat, obj);
-#define DWG_ENTITY(name) FREE_NOCLASS (name)
-#define DWG_OBJECT(name) FREE_NOCLASS (name)
+#  define DWG_ENTITY(name) FREE_NOCLASS (name)
+#  define DWG_OBJECT(name) FREE_NOCLASS (name)
 
   switch (obj->fixedtype)
     {
-#include "objects.inc"
+#  include "objects.inc"
+#  ifdef FREE_PLUGIN
+#    undef FREE_NOCLASS
+#    define FREE_NOCLASS(name)                                                  \
+    case DWG_TYPE_##name:                                                     \
+      return dwg_free_plugin (DWG_PLUGIN_AEC, dat, obj);
+#  endif
+#  include "aec.inc"
+#  ifdef FREE_PLUGIN
+#    undef FREE_NOCLASS
+#    define FREE_NOCLASS(name)                                                  \
+    case DWG_TYPE_##name:                                                     \
+      return dwg_free_plugin (DWG_PLUGIN_AECC, dat, obj);
+#  endif
+#  include "aecc.inc"
+#  ifdef FREE_PLUGIN
+#    undef FREE_NOCLASS
+#    define FREE_NOCLASS(name)                                                  \
+    case DWG_TYPE_##name:                                                     \
+      return dwg_free_plugin (DWG_PLUGIN_AM, dat, obj);
+#  endif
+#  include "am.inc"
+#  ifdef FREE_PLUGIN
+#    undef FREE_NOCLASS
+#    define FREE_NOCLASS(name)                                                  \
+    case DWG_TYPE_##name:                                                     \
+      return dwg_free_plugin (DWG_PLUGIN_ACID, dat, obj);
+#  endif
+#  include "acid.inc"
 
     case DWG_TYPE_FREED:
       break; // already freed
@@ -513,9 +595,9 @@ dwg_free_variable_no_class (Dwg_Data *restrict dwg, Dwg_Object *restrict obj)
                  dwg_type_name (obj->fixedtype), (int)obj->fixedtype);
     }
 
-#undef DWG_ENTITY
-#undef DWG_OBJECT
-#undef FREE_NOCLASS
+#  undef DWG_ENTITY
+#  undef DWG_OBJECT
+#  undef FREE_NOCLASS
 
   return DWG_ERR_UNHANDLEDCLASS;
 }
@@ -572,8 +654,15 @@ dwg_free_variable_type (Dwg_Data *restrict dwg, Dwg_Object *restrict obj)
 
     // clang-format off
   #define CLASS_NOT_OF_OBJECT return dwg_free_variable_no_class (dwg, obj)
+  // with indxf even the unhandled classes are created by their name
+  #define UNHANDLED_CLASS_RETURN                                              \
+    if (obj->fixedtype != DWG_TYPE_UNKNOWN_OBJ                                \
+        && obj->fixedtype != DWG_TYPE_UNKNOWN_ENT)                            \
+      return dwg_free_variable_no_class (dwg, obj);                           \
+    return DWG_ERR_UNHANDLEDCLASS
   #include "classes.inc"
 
+  #undef UNHANDLED_CLASS_RETURN
   #undef CLASS_NOT_OF_OBJECT
   #undef WARN_UNHANDLED_CLASS
   #undef WARN_UNSTABLE_CLASS
@@ -594,17 +683,45 @@ dwg_free_variable_type_private (Dwg_Object *restrict obj)
   Dwg_Data *restrict dwg = obj->parent;
   Bit_Chain *dat = &pdat;
 
-#undef DWG_ENTITY
-#undef DWG_OBJECT
-#define FREE_NOCLASS(name)                                                    \
+#  undef DWG_ENTITY
+#  undef DWG_OBJECT
+#  define FREE_NOCLASS(name)                                                    \
   case DWG_TYPE_##name:                                                       \
     return dwg_free_##name##_private (dat, dat, dat, obj);
-#define DWG_ENTITY(name) FREE_NOCLASS (name)
-#define DWG_OBJECT(name) FREE_NOCLASS (name)
+#  define DWG_ENTITY(name) FREE_NOCLASS (name)
+#  define DWG_OBJECT(name) FREE_NOCLASS (name)
 
   switch (obj->fixedtype)
     {
-#include "objects.inc"
+#  include "objects.inc"
+#  ifdef FREE_PLUGIN
+#    undef FREE_NOCLASS
+#    define FREE_NOCLASS(name)                                                  \
+    case DWG_TYPE_##name:                                                     \
+      return dwg_free_plugin_private (DWG_PLUGIN_AEC, dat, obj);
+#  endif
+#  include "aec.inc"
+#  ifdef FREE_PLUGIN
+#    undef FREE_NOCLASS
+#    define FREE_NOCLASS(name)                                                  \
+    case DWG_TYPE_##name:                                                     \
+      return dwg_free_plugin_private (DWG_PLUGIN_AECC, dat, obj);
+#  endif
+#  include "aecc.inc"
+#  ifdef FREE_PLUGIN
+#    undef FREE_NOCLASS
+#    define FREE_NOCLASS(name)                                                  \
+    case DWG_TYPE_##name:                                                     \
+      return dwg_free_plugin_private (DWG_PLUGIN_AM, dat, obj);
+#  endif
+#  include "am.inc"
+#  ifdef FREE_PLUGIN
+#    undef FREE_NOCLASS
+#    define FREE_NOCLASS(name)                                                  \
+    case DWG_TYPE_##name:                                                     \
+      return dwg_free_plugin_private (DWG_PLUGIN_ACID, dat, obj);
+#  endif
+#  include "acid.inc"
 
     case DWG_TYPE_FREED:
       break; // already freed
@@ -618,14 +735,14 @@ dwg_free_variable_type_private (Dwg_Object *restrict obj)
                  dwg_type_name (obj->fixedtype), (int)obj->fixedtype);
     }
 
-#undef DWG_ENTITY
-#undef DWG_OBJECT
-#undef FREE_NOCLASS
+#  undef DWG_ENTITY
+#  undef DWG_OBJECT
+#  undef FREE_NOCLASS
 
   return DWG_ERR_UNHANDLEDCLASS;
 }
 
-// after downconvert_TABLESTYLE()
+// after downconvert_TABLESTYLE() and upconvert_TABLESTYLE()
 // we need to pass through the old code, as the new code is handled in the spec
 // free() following from_version, not version.
 static void
@@ -640,43 +757,14 @@ free_TABLESTYLE_r2010 (Bit_Chain *restrict dat, Dwg_Object *restrict obj)
       return;
     }
   LOG_HANDLE ("free_TABLESTYLE_r2010\n");
-  // downconvert_TABLESTYLE shallow-copies ovr.cellstyle.borders[].color into
-  // rowstyles[0] and [2]. The ovr copy is freed below, so drop the aliases.
-  if (_obj->rowstyles && _obj->numoverrides && _obj->ovr.cellstyle.borders)
-    for (unsigned i = 0; i < 3; i++)
-      if (_obj->rowstyles[i].borders)
-        for (unsigned j = 0; j < 6 && j < _obj->ovr.cellstyle.num_borders; j++)
-          {
-            Dwg_TABLESTYLE_border *b = &_obj->rowstyles[i].borders[j];
-            const Dwg_GridFormat *o = &_obj->ovr.cellstyle.borders[j];
-            if (b->color.name && b->color.name == o->color.name)
-              b->color.name = NULL;
-            if (b->color.book_name && b->color.book_name == o->color.book_name)
-              b->color.book_name = NULL;
-          }
-  if (_obj->rowstyles)
-    for (unsigned i = 0; i < 3; i++)
-      {
-        if (_obj->rowstyles[i].borders)
-          for (unsigned j = 0; j < 6; j++)
-            {
-              SUB_FIELD_CMTC (rowstyles[i].borders[j], color, 0);
-            }
-        FREE_IF (_obj->rowstyles[i].borders);
-        // rowstyles[0].text_style, text_color and fill_color are shallow
-        // copies of the sty.cellstyle (or ovr.cellstyle if ovr.type == 1)
-        // content_format/bg_color made by downconvert_TABLESTYLE. They are
-        // owned and freed via the spec free below, so freeing them here
-        // would double-free them.
-        if (i > 0)
-          {
-            SUB_FIELD_HANDLE (rowstyles[i], text_style, 5, 7);
-            SUB_FIELD_CMTC (rowstyles[i], text_color, 0);
-            SUB_FIELD_CMTC (rowstyles[i], fill_color, 0);
-          }
-      }
-  FREE_IF (_obj->rowstyles);
-  _obj->num_rowstyles = 0;
+  // The rowstyles made by downconvert_TABLESTYLE own their handle copies
+  // and colors without strings, and an empty format string.
+  FREE_IF (_obj->data_rowstyle.format_string);
+  FREE_IF (_obj->title_rowstyle.format_string);
+  FREE_IF (_obj->header_rowstyle.format_string);
+  SUB_FIELD_HANDLE (data_rowstyle, text_style, 5, 7);
+  SUB_FIELD_HANDLE (title_rowstyle, text_style, 5, 7);
+  SUB_FIELD_HANDLE (header_rowstyle, text_style, 5, 7);
   for (unsigned j = 0; j < _obj->sty.cellstyle.num_borders; j++)
     {
       SUB_FIELD_HANDLE (sty.cellstyle.borders[j], ltype, 3, 340);
@@ -684,22 +772,76 @@ free_TABLESTYLE_r2010 (Bit_Chain *restrict dat, Dwg_Object *restrict obj)
     }
   FIELD_CMTC (sty.cellstyle.bg_color, 62);
   FIELD_T (sty.cellstyle.content_format.value_format_string, 300);
-  if (_obj->numoverrides)
-    {
-      for (unsigned j = 0; j < _obj->ovr.cellstyle.num_borders; j++)
-        {
-          SUB_FIELD_HANDLE (ovr.cellstyle.borders[j], ltype, 3, 340);
-          SUB_FIELD_CMTC (ovr.cellstyle.borders[j], color, 0);
-        }
-      FIELD_CMTC (ovr.cellstyle.bg_color, 62);
-      FIELD_T (ovr.cellstyle.content_format.value_format_string, 300);
-    }
   FIELD_TV (name, 3);
   FIELD_TV (sty.name, 300);
-  FIELD_TV (ovr.name, 300);
 }
 
+// in downconvert.c
+bool dwg_tablestyle_static_name (const void *restrict name);
+
+// after upconvert_TABLESTYLE(), from <=R2007: the spec free does not know the
+// r2010 cell styles. Their names are static, the colors have no strings and
+// the text styles are shared with the rowstyles.
 static void
+free_TABLESTYLE_upconverted (Dwg_Object *restrict obj)
+{
+  Dwg_Object_TABLESTYLE *_obj
+      = obj->tio.object ? obj->tio.object->tio.TABLESTYLE : NULL;
+  if (!_obj)
+    return;
+  // With an unknown from_version the spec frees the r2010 fields
+  if (dwg_tablestyle_static_name (_obj->sty.name))
+    _obj->sty.name = NULL;
+  if (!_obj->cellstyles)
+    return;
+  SUB_FIELD_HANDLE (sty.cellstyle.content_format, text_style, 5, 340);
+  for (BITCODE_BL i = 0; i < _obj->num_cellstyles; i++)
+    {
+      Dwg_CellStyle *cs = &_obj->cellstyles[i].cellstyle;
+      for (BITCODE_BL j = 0; cs->borders && j < cs->num_borders; j++)
+        {
+          Dwg_Object_Ref *ref = cs->borders[j].ltype;
+          if (ref && !ref->handleref.is_global)
+            free (ref);
+        }
+      FREE_IF (cs->borders);
+    }
+  FREE_IF (_obj->cellstyles);
+  _obj->num_cellstyles = 0;
+}
+
+// after downconvert_TABLE(): free the pre-R2010 cells, which the R2010+
+// spec does not know about (free() follows from_version, not version).
+// The handles are shared with the R2010+ content, not owned.
+static void
+free_TABLE_r2010 (Dwg_Object *restrict obj)
+{
+  Dwg_Entity_TABLE *_obj = obj->tio.entity ? obj->tio.entity->tio.TABLE : NULL;
+  if (!_obj)
+    return;
+  if (_obj->cells)
+    {
+      for (unsigned long i = 0; i < _obj->num_cells; i++)
+        {
+          Dwg_TABLE_Cell *cell = &_obj->cells[i];
+          for (BITCODE_BL j = 0; cell->attr_defs && j < cell->num_attr_defs;
+               j++)
+            FREE_IF (cell->attr_defs[j].text);
+          FREE_IF (cell->attr_defs);
+          FREE_IF (cell->text_value);
+          FREE_IF (cell->value.data_date);
+          FREE_IF (cell->value.value_string);
+        }
+      FREE_IF (_obj->cells);
+    }
+  FREE_IF (_obj->col_widths);
+  FREE_IF (_obj->row_heights);
+  _obj->num_cells = 0;
+}
+
+/* Returns 0 for a class which is not a preR13 one, e.g. an R13+ entity from
+   a DXF without a version. */
+static int
 free_preR13_object (Dwg_Object *obj)
 {
   int error = 0;
@@ -714,11 +856,13 @@ free_preR13_object (Dwg_Object *obj)
       dwg = obj->parent;
       dat->version = dwg->header.version;
       dat->from_version = dwg->header.from_version;
+      if (!dat->from_version) // unknown, e.g. a JSON without FILEHEADER
+        dat->from_version = R_2018;
     }
   else
-    return;
-  if (obj->type == DWG_TYPE_FREED)
-    return;
+    return 1;
+  // A freed object has no tio, and is checked below. The type read from a
+  // preR13 DWG may be the same 0xfffd as DWG_TYPE_FREED: a deleted CIRCLE.
 
   /* preR13 objects can be entities or non-entities; they are allocated
      differently (see in_json/in_dxf). Guard the correct union member.
@@ -727,7 +871,7 @@ free_preR13_object (Dwg_Object *obj)
     {
       Dwg_Object_Entity *_obj = obj->tio.entity;
       if (!_obj)
-        return;
+        return 1;
       /* For injson/indxf we may create partial/unknown entities.
          Do not touch potentially uninitialized handle pointers here. */
       if (!(dwg->opts & DWG_OPTS_IN))
@@ -742,10 +886,10 @@ free_preR13_object (Dwg_Object *obj)
         }
     }
   else if (obj->tio.object == NULL)
-    return;
+    return 1;
 
   if (obj->fixedtype == DWG_TYPE_UNUSED // deleted
-      && dwg->header.version < R_2_0b && obj->type > 64)
+      && dwg->header.version < R_2_20b && obj->type > 64)
     {
       obj->type = -(int8_t)obj->type;
       // handle only entities with extra vectors specially
@@ -831,6 +975,9 @@ free_preR13_object (Dwg_Object *obj)
       break;
     case DWG_TYPE_INSERT:
       dwg_free_INSERT (dat, obj);
+      break;
+    case DWG_TYPE_MINSERT:
+      dwg_free_MINSERT (dat, obj);
       break;
     case DWG_TYPE_VERTEX_2D:
       dwg_free_VERTEX_2D (dat, obj);
@@ -990,12 +1137,28 @@ free_preR13_object (Dwg_Object *obj)
       dwg_free_DUMMY (dat, obj);
       break;
     case DWG_TYPE_UNUSED:
-      // deleted entity. leak? see above
+      // deleted entity, or a partial injson/indxf object without a valid
+      // type/fixedtype yet. No fixedtype-specific destructor applies, so
+      // release the generic blocks allocated for it (as in in_json harderr).
+      if (dwg->opts & (DWG_OPTS_IN | DWG_OPTS_INJSON))
+        {
+          if (obj->supertype == DWG_SUPERTYPE_ENTITY)
+            {
+              if (obj->tio.entity)
+                {
+                  FREE_IF (obj->tio.entity->tio.POINT);
+                  FREE_IF (obj->tio.entity);
+                }
+            }
+          else if (obj->tio.object)
+            {
+              FREE_IF (obj->tio.object->tio.APPID);
+              FREE_IF (obj->tio.object);
+            }
+        }
       break;
     default:
-      LOG_ERROR (
-          "Unhandled preR13 class %s, fixedtype %d in free_preR13_object()",
-          dwg_type_name (obj->fixedtype), (int)obj->fixedtype);
+      return 0;
     }
 
   /* With indxf and injson the dxfname is dynamic, just the name is const */
@@ -1005,7 +1168,16 @@ free_preR13_object (Dwg_Object *obj)
   if (dwg->opts & DWG_OPTS_INJSON)
     FREE_IF (obj->name);
   obj->type = DWG_TYPE_FREED;
+  return 1;
 }
+
+// The destructor is selected by the type of the allocated struct
+#  define FREE_DISPATCH_TYPE(obj)                                              \
+  (((obj)->fixedtype > 0 && (obj)->fixedtype < 500)                          \
+       ? (int)(obj)->fixedtype                                               \
+       : ((obj)->fixedtype >= 500 && (obj)->type < 500)                      \
+             ? (int)(obj)->fixedtype                                         \
+             : (int)(obj)->type)
 
 // using the global dat
 EXPORT void
@@ -1021,23 +1193,32 @@ dwg_free_object (Dwg_Object *obj)
       dwg = obj->parent;
       dat->version = dwg->header.version;
       dat->from_version = dwg->header.from_version;
+      if (!dat->from_version) // unknown, e.g. a JSON without FILEHEADER
+        dat->from_version = R_2018;
     }
   else
     return;
-  if (obj->type == DWG_TYPE_FREED || obj->tio.object == NULL)
+  if (obj->tio.object == NULL) // freed or empty
     return;
 
   PRE (R_13b1)
   {
-    free_preR13_object (obj);
-    return;
+    if (free_preR13_object (obj))
+      return;
   }
   if (obj->fixedtype == DWG_TYPE_TABLESTYLE
       && dwg->header.from_version > R_2007)
     {
       free_TABLESTYLE_r2010 (dat, obj);
     }
-  switch (obj->type)
+  else if (obj->fixedtype == DWG_TYPE_TABLESTYLE)
+    free_TABLESTYLE_upconverted (obj);
+  if (obj->fixedtype == DWG_TYPE_TABLE && dwg->header.from_version >= R_2010b)
+    free_TABLE_r2010 (obj);
+  // The struct was allocated by the fixedtype. An imported type may differ:
+  // preR13 types, or a wrong JSON type. A fixed type of a variable class
+  // is freed by the default.
+  switch (FREE_DISPATCH_TYPE (obj))
     {
     case DWG_TYPE_TEXT:
       dwg_free_TEXT (dat, obj);
@@ -1264,11 +1445,9 @@ dwg_free_object (Dwg_Object *obj)
     case DWG_TYPE_OLEFRAME:
       dwg_free_OLEFRAME (dat, obj);
       break;
-#ifdef DEBUG_VBA_PROJECT
     case DWG_TYPE_VBA_PROJECT:
       dwg_free_VBA_PROJECT (dat, obj);
       break;
-#endif
     case DWG_TYPE_LAYOUT:
       dwg_free_LAYOUT (dat, obj);
       break;
@@ -1321,13 +1500,15 @@ dwg_free_object_private (Dwg_Object *obj)
       dwg = obj->parent;
       dat->version = dwg->header.version;
       dat->from_version = dwg->header.from_version;
+      if (!dat->from_version) // unknown, e.g. a JSON without FILEHEADER
+        dat->from_version = R_2018;
     }
   else
     return;
-  if (obj->type == DWG_TYPE_FREED || obj->tio.object == NULL)
+  if (obj->tio.object == NULL) // freed or empty
     return;
 
-  switch (obj->type)
+  switch (FREE_DISPATCH_TYPE (obj))
     {
     case DWG_TYPE_TEXT:
       dwg_free_TEXT_private (dat, dat, dat, obj);
@@ -1554,11 +1735,9 @@ dwg_free_object_private (Dwg_Object *obj)
     case DWG_TYPE_OLEFRAME:
       dwg_free_OLEFRAME_private (dat, dat, dat, obj);
       break;
-#ifdef DEBUG_VBA_PROJECT
     case DWG_TYPE_VBA_PROJECT:
       dwg_free_VBA_PROJECT_private (dat, dat, dat, obj);
       break;
-#endif
     case DWG_TYPE_LAYOUT:
       dwg_free_LAYOUT_private (dat, dat, dat, obj);
       break;
@@ -1680,7 +1859,7 @@ dwg_free_security (Dwg_Data *dwg)
 }
 
 static int
-dwg_free_acds (Dwg_Data *dwg)
+dwg_free_acds_private (Dwg_Data *dwg)
 {
   Dwg_AcDs *_obj = &dwg->acds;
   Dwg_Object *obj = NULL;
@@ -1688,8 +1867,24 @@ dwg_free_acds (Dwg_Data *dwg)
   BITCODE_RL rcount3 = 0, rcount4, vcount;
   int error = 0;
 
-#include "acds.spec"
+#  include "acds.spec"
   // clang-format on
+  return error;
+}
+
+static int
+dwg_free_acds (Dwg_Data *dwg)
+{
+  Dwg_AcDs *_obj = &dwg->acds;
+  // the spec returns early with too many segments (> 0x7ff), when the arrays
+  // were already allocated
+  (void)dwg_free_acds_private (dwg);
+  FREE_IF (_obj->segidx);
+  FREE_IF (_obj->segments);
+  for (BITCODE_BL i = 0; i < _obj->num_records; i++)
+    FREE_IF (_obj->records[i].data);
+  FREE_IF (_obj->records);
+  _obj->num_records = 0;
   return 0;
 }
 
@@ -1701,12 +1896,14 @@ dwg_free (Dwg_Data *dwg)
     {
       pdat.version = dwg->header.version;
       pdat.from_version = dwg->header.from_version;
+      if (!pdat.from_version) // unknown, e.g. a JSON without FILEHEADER
+        pdat.from_version = R_2018;
       if (dwg->opts)
         {
           loglevel = dwg->opts & DWG_OPTS_LOGLEVEL;
           pdat.opts = dwg->opts;
         }
-#ifdef USE_TRACING
+#  ifdef USE_TRACING
       /* Before starting, set the logging level, but only do so once.  */
       if (!env_var_checked_p)
         {
@@ -1715,7 +1912,7 @@ dwg_free (Dwg_Data *dwg)
             loglevel = atoi (probe);
           env_var_checked_p = 1;
         }
-#endif /* USE_TRACING */
+#  endif /* USE_TRACING */
       LOG_INFO ("\n============\ndwg_free\n");
       // copied table fields have duplicate pointers, but are freed only once
       for (i = 0; i < dwg->num_objects; ++i)
@@ -1758,8 +1955,9 @@ dwg_free (Dwg_Data *dwg)
               FREE_IF (dwg->dwg_class[i].appname);
               FREE_IF (dwg->dwg_class[i].cppname);
               FREE_IF (dwg->dwg_class[i].dxfname);
-              if (dwg->header.from_version >= R_2007)
-                FREE_IF (dwg->dwg_class[i].dxfname_u);
+              // also with DXF and JSON imports and dwg_add_class, which
+              // set it for any version
+              FREE_IF (dwg->dwg_class[i].dxfname_u);
             }
         }
       FREE_IF (dwg->dwg_class);
@@ -1773,11 +1971,9 @@ dwg_free (Dwg_Data *dwg)
             }
         }
       FREE_IF (dwg->object_ref);
-      for (i = 0; i < dwg->num_acis_sab_hdl; ++i)
-        {
-          FREE_IF (dwg->acis_sab_hdl[i]);
-        }
-      FREE_IF (dwg->acis_sab_hdl);
+      // the header refs point into the freed object_ref. A second dwg_free
+      // (e.g. after a failed dwg_read_json) must not touch them.
+      memset (&dwg->header_vars, 0, sizeof (dwg->header_vars));
       FREE_IF (dwg->object);
       if (dwg->object_map)
         {
@@ -1787,8 +1983,10 @@ dwg_free (Dwg_Data *dwg)
       dwg->num_objects = dwg->num_classes = dwg->num_object_refs = 0;
       FREE_IF (dwg->object_ordered_ref);
       dwg->num_object_ordered_refs = 0;
-#undef FREE_IF
+#  undef FREE_IF
     }
 }
 
-#undef IS_FREE
+#  undef IS_FREE
+
+#endif /* DWG_PLUGIN_SPEC */

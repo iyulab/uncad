@@ -31,8 +31,11 @@ DWG_ENTITY (TEXT)
   SUBCLASS (AcDbText);
   PRE (R_13b1) {
     FIELD_2RD (ins_pt, 10);
+    SINCE (R_10) {
+      DXF { VALUE_RD (_ent->elevation_r11, 30); }
+    }
     FIELD_RD (height, 40);
-    PRE (R_2_0)
+    PRE (R_1_50)
       FIELD_RD (oblique_angle, 51);
     FIELD_TV (text_value, 1);
     if (R11OPTS (1))
@@ -123,8 +126,20 @@ DWG_ENTITY (TEXT)
         FIELD_RD (height, 40);
         FIELD_T (text_value, 1);
       } else {
-        if (!(dataflags & 0x02))
+#ifdef IS_JSON
+        FIELD_2DD (alignment_pt, ins_pt, 0);
+#else
+        if (!(dataflags & 0x02)) {
           FIELD_2DD (alignment_pt, ins_pt, 0);
+        }
+#  ifdef IS_DECODER
+        else
+          {
+            FIELD_VALUE (alignment_pt.x) = FIELD_VALUE (ins_pt.x);
+            FIELD_VALUE (alignment_pt.y) = FIELD_VALUE (ins_pt.y);
+          }
+#  endif
+#endif
         FIELD_BE (extrusion, 0);
         FIELD_BT (thickness, 0);
       }
@@ -139,12 +154,18 @@ DWG_ENTITY (TEXT)
         if (!(dataflags & 0x08))
           FIELD_RD (rotation, 0);
         FIELD_RD (height, 0);
+#ifdef IS_JSON
+        // the dataflags are recomputed by the encoder, the default 1.0 must
+        // not be lost with the flag
+        FIELD_RD (width_factor, 0);
+#else
         if (!(dataflags & 0x10)) {
           FIELD_RD (width_factor, 0);
         }
 #ifdef IS_DECODER
         else
           FIELD_VALUE (width_factor) = 1.0;
+#endif
 #endif
         FIELD_T (text_value, 0);
       }
@@ -197,12 +218,11 @@ DWG_ENTITY (ATTRIB)
 #ifdef IS_ENCODER
   // R2018+ multi-line ATTRIB stores its text in mtext.text. When
   // downconverting to an older version, substitute it into text_value.
-  if (dat->version < R_2018
-      && (!FIELD_VALUE (text_value) || !*FIELD_VALUE (text_value))
-      && FIELD_VALUE (mtext).text && *FIELD_VALUE (mtext).text)
+  if (dat->version < R_2018 && bit_empty_T (FIELD_VALUE (text_value))
+      && !bit_empty_T (FIELD_VALUE (mtext).text))
     {
       free (FIELD_VALUE (text_value));
-      FIELD_VALUE (text_value) = dwg_strip_mtext (FIELD_VALUE (mtext).text);
+      FIELD_VALUE (text_value) = strip_mtext_T (FIELD_VALUE (mtext).text);
     }
 #endif
   PRE (R_13b1)
@@ -211,16 +231,12 @@ DWG_ENTITY (ATTRIB)
       FIELD_RD (height, 40);
       FIELD_TV (text_value, 1);
 #ifdef IS_ENCODER
-      if (FIELD_VALUE (tag) && !dwg_is_valid_tag (FIELD_VALUE (tag))) {
-        LOG_WARN ("Fixup invalid tag %s", FIELD_VALUE (tag));
-        FIELD_VALUE (tag) = fixup_invalid_tag (dat, FIELD_VALUE (tag));
-        LOG_WARN ("to %s", FIELD_VALUE (tag));
-      }
+      FIELD_VALUE (tag) = fixup_invalid_tag (FIELD_VALUE (tag));
 #endif
       FIELD_TV (tag, 2);
       DECODER {
-        if (FIELD_VALUE (tag) && !dwg_is_valid_tag (FIELD_VALUE (tag)))
-          LOG_WARN ("Invalid tag %s", FIELD_VALUE (tag));
+        if (FIELD_VALUE (tag) && !dwg_is_valid_tag (FIELD_VALUE (tag)->str))
+          LOG_WARN ("Invalid tag %s", FIELD_VALUE (tag)->str);
       }
       FIELD_RC (flags, 70); // 1 invisible, 2 constant, 4 verify, 8 preset
       LOG_FLAG_ATTRIB
@@ -308,8 +324,20 @@ DWG_ENTITY (ATTRIB)
         FIELD_RD (height, 40);
         FIELD_T (text_value, 1);
       } else {
-        if (!(dataflags & 0x02))
+#ifdef IS_JSON
+        FIELD_2DD (alignment_pt, ins_pt, 0);
+#else
+        if (!(dataflags & 0x02)) {
           FIELD_2DD (alignment_pt, ins_pt, 0);
+        }
+#  ifdef IS_DECODER
+        else
+          {
+            FIELD_VALUE (alignment_pt.x) = FIELD_VALUE (ins_pt.x);
+            FIELD_VALUE (alignment_pt.y) = FIELD_VALUE (ins_pt.y);
+          }
+#  endif
+#endif
         FIELD_BE (extrusion, 0);
         FIELD_BT (thickness, 0);
       }
@@ -324,12 +352,18 @@ DWG_ENTITY (ATTRIB)
         if (!(dataflags & 0x08))
           FIELD_RD (rotation, 50);
         FIELD_RD (height, 40);
+#ifdef IS_JSON
+        // the dataflags are recomputed by the encoder, the default 1.0 must
+        // not be lost with the flag
+        FIELD_RD (width_factor, 41);
+#else
         if (!(dataflags & 0x10)) {
           FIELD_RD (width_factor, 41);
         }
 #ifdef IS_DECODER
         else
           FIELD_VALUE (width_factor) = 1.0;
+#endif
 #endif
         FIELD_T (text_value, 1);
       }
@@ -355,16 +389,21 @@ DWG_ENTITY (ATTRIB)
 
   SUBCLASS (AcDbAttribute);
   DXF {
-    FIELD_T (tag, 2);
-    FIELD_RC (flags, 70);
-    LOG_FLAG_ATTDEF
-    FIELD_BS0 (field_length, 73);
-    FIELD_BS0 (vert_alignment, 74);
-    LOG_VERT_ALIGNMENT
-    SINCE (R_2004a) {
-      FIELD_RC (is_locked_in_block, 280);
-      SUBCLASS (AcDbXrecord);
-      FIELD_RC (keep_duplicate_records, 280);
+    // the tag and flags of a pre-R13 ATTRIB are already written, also from
+    // a pre-R13 drawing
+    SINCE (R_13b1) {
+      SINCE (R_2010b) {
+        FIELD_RC (is_locked_in_block, 280);
+      }
+      FIELD_T (tag, 2);
+      FIELD_RC (flags, 70);
+      LOG_FLAG_ATTDEF
+      FIELD_BS0 (field_length, 73);
+      FIELD_BS0 (vert_alignment, 74);
+      LOG_VERT_ALIGNMENT
+      SINCE (R_2007) {
+        FIELD_B (lock_position_flag, 280);
+      }
     }
   }
   SINCE (R_2010b)
@@ -377,7 +416,11 @@ DWG_ENTITY (ATTRIB)
   }
   SINCE (R_2018b)
     {
-      FIELD_RC (mtext_type, 70); // 1=single line, 2=multi line attrib, 4=multi line attdef
+#ifdef IS_ENCODER
+      if (!FIELD_VALUE (mtext_type)) // not set by an import: single line
+        FIELD_VALUE (mtext_type) = 1;
+#endif
+      FIELD_RC (mtext_type, 71); // 1=single line, 2=multi line attrib, 4=multi line attdef
       if (FIELD_VALUE (mtext_type) > 1)
         CALL_SUBCLASS (_obj, ATTRIB, AcDbMTextObjectEmbedded);
     }
@@ -387,7 +430,7 @@ DWG_ENTITY (ATTRIB)
     FIELD_BS0 (field_length, 0);
     FIELD_RC (flags, 0); // 1 invisible, 2 constant, 4 verify, 8 preset
     LOG_FLAG_ATTDEF
-    SINCE (R_2007a) {
+    SINCE (R_2007) {
       FIELD_B (lock_position_flag, 0); // 70
     }
   }
@@ -402,13 +445,11 @@ DWG_ENTITY (ATTDEF)
 #ifdef IS_ENCODER
   // R2018+ multi-line ATTDEF stores its text in mtext.text. When
   // downconverting to an older version, substitute it into default_value.
-  if (dat->version < R_2018
-      && (!FIELD_VALUE (default_value) || !*FIELD_VALUE (default_value))
-      && FIELD_VALUE (mtext).text && *FIELD_VALUE (mtext).text)
+  if (dat->version < R_2018 && bit_empty_T (FIELD_VALUE (default_value))
+      && !bit_empty_T (FIELD_VALUE (mtext).text))
     {
       free (FIELD_VALUE (default_value));
-      FIELD_VALUE (default_value)
-          = dwg_strip_mtext (FIELD_VALUE (mtext).text);
+      FIELD_VALUE (default_value) = strip_mtext_T (FIELD_VALUE (mtext).text);
     }
 #endif
   PRE (R_13b1)
@@ -418,16 +459,12 @@ DWG_ENTITY (ATTDEF)
       FIELD_TV (default_value, 1);
       FIELD_TV (prompt, 3);
 #ifdef IS_ENCODER
-      if (FIELD_VALUE (tag) && !dwg_is_valid_tag (FIELD_VALUE (tag))) {
-        LOG_WARN ("Fixup invalid tag %s", FIELD_VALUE (tag));
-        FIELD_VALUE (tag) = fixup_invalid_tag (dat, FIELD_VALUE (tag));
-        LOG_WARN ("to %s", FIELD_VALUE (tag));
-      }
+      FIELD_VALUE (tag) = fixup_invalid_tag (FIELD_VALUE (tag));
 #endif
       FIELD_TV (tag, 2);
       DECODER {
-        if (FIELD_VALUE (tag) && !dwg_is_valid_tag (FIELD_VALUE (tag)))
-          LOG_WARN ("Invalid tag %s", FIELD_VALUE (tag));
+        if (FIELD_VALUE (tag) && !dwg_is_valid_tag (FIELD_VALUE (tag)->str))
+          LOG_WARN ("Invalid tag %s", FIELD_VALUE (tag)->str);
       }
       FIELD_RC (flags, 70); // 1 invisible, 2 constant, 4 verify, 8 preset
       LOG_FLAG_ATTDEF
@@ -527,8 +564,20 @@ DWG_ENTITY (ATTDEF)
         FIELD_RD (height, 40);
         FIELD_T (default_value, 1);
       } else {
-        if (!(dataflags & 0x02))
+#ifdef IS_JSON
+        FIELD_2DD (alignment_pt, ins_pt, 11);
+#else
+        if (!(dataflags & 0x02)) {
           FIELD_2DD (alignment_pt, ins_pt, 11);
+        }
+#  ifdef IS_DECODER
+        else
+          {
+            FIELD_VALUE (alignment_pt.x) = FIELD_VALUE (ins_pt.x);
+            FIELD_VALUE (alignment_pt.y) = FIELD_VALUE (ins_pt.y);
+          }
+#  endif
+#endif
         FIELD_BE (extrusion, 210);
         FIELD_BT (thickness, 39);
       }
@@ -543,12 +592,18 @@ DWG_ENTITY (ATTDEF)
         if (!(dataflags & 0x08))
           FIELD_RD0 (rotation, 50);
         FIELD_RD (height, 40);
+#ifdef IS_JSON
+        // the dataflags are recomputed by the encoder, the default 1.0 must
+        // not be lost with the flag
+        FIELD_RD (width_factor, 41);
+#else
         if (!(dataflags & 0x10)) {
           FIELD_RD (width_factor, 41);
         }
 #ifdef IS_DECODER
         else
           FIELD_VALUE (width_factor) = 1.0;
+#endif
 #endif
         FIELD_T (default_value, 1);
       }
@@ -574,18 +629,25 @@ DWG_ENTITY (ATTDEF)
 
   SUBCLASS (AcDbAttributeDefinition);
   DXF {
-    VALUE_RC (0, 280); // 0 = 2010+ (class_version)
-    FIELD_T (prompt, 3);
-    FIELD_T (tag, 2);
-    FIELD_RC (mtext_type, 70);
+    // the prompt, tag and flags of a pre-R13 ATTDEF are already written,
+    // also from a pre-R13 drawing
     SINCE (R_13b1) {
-      FIELD_BS0 (field_length, 73); // unused
-      FIELD_BS0 (vert_alignment, 74);
-    }
-    SINCE (R_2004a) {
-      FIELD_RC (is_locked_in_block, 280);
-      // SUBCLASS (AcDbXrecord);
-      // FIELD_RC (keep_duplicate_records, 280);
+      VALUE_RC (0, 280); // 0 = 2010+ (class_version)
+      FIELD_T (prompt, 3);
+      FIELD_T (tag, 2);
+      FIELD_RC (flags, 70); // 1 invisible, 2 constant, 4 verify, 8 preset
+      SINCE (R_13b1) {
+        FIELD_BS0 (field_length, 73); // unused
+        FIELD_BS0 (vert_alignment, 74);
+      }
+      SINCE (R_2004) {
+        FIELD_RC (is_locked_in_block, 280);
+        // SUBCLASS (AcDbXrecord);
+        // FIELD_RC (keep_duplicate_records, 280);
+      }
+      SINCE (R_2018b) {
+        FIELD_RC (mtext_type, 71); // 1=single line, 2=multi line attrib, 4=multi line attdef
+      }
     }
   }
   SINCE (R_2010b)
@@ -598,7 +660,11 @@ DWG_ENTITY (ATTDEF)
   IF_FREE_OR_SINCE (R_2018)
     {
       // 1=single line, 2=multi line attrib, 4=multi line attdef
-      FIELD_RC (mtext_type, 0); // 70
+#ifdef IS_ENCODER
+      if (!FIELD_VALUE (mtext_type)) // not set by an import: single line
+        FIELD_VALUE (mtext_type) = 1;
+#endif
+      FIELD_RC (mtext_type, 0); // 71
       if (FIELD_VALUE (mtext_type) > 1)
         CALL_SUBCLASS (_obj, ATTDEF, AcDbMTextObjectEmbedded);
     }
@@ -607,7 +673,7 @@ DWG_ENTITY (ATTDEF)
     FIELD_BS (field_length, 0); //DXF 73, unused
     FIELD_RC (flags, 0); // 1 invisible, 2 constant, 4 verify, 8 preset
     LOG_FLAG_ATTDEF
-    SINCE (R_2007a)
+    SINCE (R_2007)
       FIELD_B (lock_position_flag, 0);
     // XRECORD subclass
     SINCE (R_2010b) {
@@ -629,11 +695,11 @@ DWG_ENTITY (BLOCK)
 
   SUBCLASS (AcDbBlockBegin);
 #ifndef IS_DXF
-  PRE (R_2_0b) {
+  PRE (R_2_20b) {
     FIELD_TV (name, 2);
     FIELD_2RD (base_pt, 10);
   }
-  VERSIONS (R_2_0b, R_11) {
+  VERSIONS (R_2_20b, R_12) {
     FIELD_2RD (base_pt, 10);
     if (R11OPTS (2))
       FIELD_TV (xref_pname, 1);
@@ -644,9 +710,12 @@ DWG_ENTITY (BLOCK)
       FIELD_TV (name, 2);
     }
   }
+  FREE { // set by the DXF importer from the DXF 1, for any version
+    FIELD_TV (xref_pname, 1);
+  }
 #endif
 #ifdef IS_DXF
-  VERSIONS (R_2_0b, R_11)
+  VERSIONS (R_2_20b, R_12)
   {
     Dwg_Object_BLOCK_HEADER *_hdr = NULL;
     Dwg_Object *hdr
@@ -664,10 +733,21 @@ DWG_ENTITY (BLOCK)
       hdr = dwg_paper_space_object (dwg);
       _hdr = hdr ? hdr->tio.object->tio.BLOCK_HEADER : NULL;
     }
-    if (_hdr && bit_empty_T (dat, _obj->name)) {
+    if (_hdr && bit_empty_T (_obj->name)) {
       VALUE_T (_hdr->name, 2);
     } else {
       BLOCK_NAME (name, 2);
+    }
+    if (DXF_PRE_R13_FROM_LATER && _hdr) {
+      // flags: anon, has_attribs, is_xref, is_overlaid, ...
+      // the base point of a r13+ BLOCK is in its BLOCK_HEADER
+      VALUE_RS (_hdr->flag & 0x3f, 70);
+      VALUE_3BD (_hdr->base_pt, 10);
+    } else {
+      FIELD_2RD (base_pt, 10);
+      SINCE (R_10) {
+        VALUE_RD (_ent->elevation_r11, 30);
+      }
     }
   }
   SINCE (R_13b1)
@@ -688,7 +768,7 @@ DWG_ENTITY (BLOCK)
       hdr = dwg_paper_space_object (dwg);
       _hdr = hdr ? hdr->tio.object->tio.BLOCK_HEADER : NULL;
     }
-    if (_hdr && (bit_empty_T (dat, _obj->name) || bit_eq_T (dat, _obj->name, "*"))) {
+    if (_hdr && (bit_empty_T (_obj->name) || bit_eq_T (_obj->name, "*"))) {
       VALUE_T (_hdr->name, 2);   // from BLOCK_HEADER
     }
     else {
@@ -708,7 +788,7 @@ DWG_ENTITY (BLOCK)
         VALUE_3BD (_hdr->base_pt, 10);
       }
     SINCE (R_13) {
-      if (_hdr && (bit_empty_T (dat, _obj->name) || bit_eq_T (dat, _obj->name, "*"))) {
+      if (_hdr && (bit_empty_T (_obj->name) || bit_eq_T (_obj->name, "*"))) {
         VALUE_T (_hdr->name, 3);   // from BLOCK_HEADER
       } else {
         BLOCK_NAME (name, 3); // for entget() from BLOCK_HEADER
@@ -751,188 +831,17 @@ DWG_ENTITY_END
 
 /* (7/14) */
 DWG_ENTITY (INSERT)
+  #include "insert.spec"
+DWG_ENTITY_END
 
-  SUBCLASS (AcDbBlockReference);
-#ifdef IS_DXF
-    FIELD_RS0 (has_attribs, 66);
-    FIELD_HANDLE_NAME (block_header, 2, BLOCK_HEADER);
-#endif
-  PRE (R_2_0b) {
-    FIELD_TV (block_name, 2);
-    FIELD_2RD (ins_pt, 10);
-    FIELD_2RD_1 (scale, 41);
-    FIELD_RD (rotation, 50);
-  }
-  VERSIONS (R_2_0b, R_11) {
-    DECODER { FIELD_VALUE (has_attribs) = R11FLAG (FLAG_R11_HAS_ATTRIBS) ? 1 : 0; }
-    FIELD_HANDLE (block_header, 2, 2);
-    FIELD_2RD (ins_pt, 10)
-#ifndef IS_JSON
-    if (R11OPTS (1)) {
-      FIELD_RD (scale.x, 41);
-    }
-    if (R11OPTS (2)) {
-      FIELD_RD (scale.y, 42);
-    }
-    if (R11OPTS (4)) {
-      FIELD_RD (rotation, 50);
-    }
-    if (R11OPTS (8)) {
-      FIELD_RD (scale.z, 43);
-    }
-#else
-    if (R11OPTS (1|2|8)) {
-      FIELD_3RD (scale, 0);
-    }
-    if (R11OPTS (4)) {
-      FIELD_RD (rotation, 50);
-    }
-#endif
-    if (R11OPTS (16)) {
-      FIELD_RS (num_cols, 70);
-    }
-    if (R11OPTS (32)) {
-      FIELD_RS (num_rows, 71);
-    }
-    if (R11OPTS (64)) {
-      FIELD_RD (col_spacing, 44);
-    }
-    if (R11OPTS (128)) {
-      FIELD_RD (row_spacing, 45);
-    }
-    if (R11OPTS (256)) {
-      FIELD_3RD	(extrusion, 210);
-    }
-  }
+/* Inventor's AcIdBlockReference: an AcDbBlockReference, with the layout of
+   an INSERT, and its viewport as last handle. It also has the INSERT attribs
+   chain. */
+DWG_ENTITY (ACIDBLOCKREFERENCE)
+  #include "insert.spec"
   SINCE (R_13b1) {
-    FIELD_3DPOINT (ins_pt, 10);
+    FIELD_HANDLE (viewport, 4, 0);
   }
-  VERSIONS (R_13b1, R_14)
-    {
-      FIELD_3BD_1 (scale, 41); // 42,43
-    }
-  SINCE (R_2000b)
-    {
-      JSON {
-        FIELD_BB (scale_flag, 0);
-        FIELD_3BD_1 (scale, 41);
-      }
-      DXF_OR_PRINT {
-        if (_obj->scale.x != 1.0 || _obj->scale.y != 1.0 || _obj->scale.z != 1.0)
-          FIELD_3BD_1 (scale, 41);
-      }
-      DECODER
-        {
-          FIELD_BB (scale_flag, 0);
-          if (FIELD_VALUE (scale_flag) == 3)
-            {
-              FIELD_VALUE (scale.x) = 1.0;
-              FIELD_VALUE (scale.y) = 1.0;
-              FIELD_VALUE (scale.z) = 1.0;
-            }
-          else if (FIELD_VALUE (scale_flag) == 1)
-            {
-              FIELD_VALUE (scale.x) = 1.0;
-              FIELD_DD (scale.y, 1.0, 42);
-              FIELD_DD (scale.z, 1.0, 43);
-            }
-          else if (FIELD_VALUE (scale_flag) == 2)
-            {
-              FIELD_RD (scale.x, 41);
-              FIELD_VALUE (scale.y) = FIELD_VALUE (scale.x);
-              FIELD_VALUE (scale.z) = FIELD_VALUE (scale.x);
-            }
-          else //if (FIELD_VALUE (scale_flag) == 0)
-            {
-              FIELD_RD (scale.x, 41);
-              FIELD_DD (scale.y, FIELD_VALUE (scale.x), 42);
-              FIELD_DD (scale.z, FIELD_VALUE (scale.x), 43);
-            }
-          FIELD_3PT_TRACE (scale, DD, 41);
-        }
-      ENCODER
-        {
-          if (bit_eq_DD (FIELD_VALUE (scale.x), 1.0) &&
-              bit_eq_DD (FIELD_VALUE (scale.y), 1.0) &&
-              bit_eq_DD (FIELD_VALUE (scale.z), 1.0))
-            {
-              FIELD_VALUE (scale_flag) = 3;
-              FIELD_BB (scale_flag, 0);
-            }
-          else if (bit_eq_DD (FIELD_VALUE (scale.x), FIELD_VALUE (scale.y)) &&
-                   bit_eq_DD (FIELD_VALUE (scale.x), FIELD_VALUE (scale.z)))
-            {
-              FIELD_VALUE (scale_flag) = 2;
-              FIELD_BB (scale_flag, 0);
-              FIELD_RD (scale.x, 41);
-            }
-          else if (bit_eq_DD (FIELD_VALUE (scale.x), 1.0))
-            {
-              FIELD_VALUE (scale_flag) = 1;
-              FIELD_BB (scale_flag, 0);
-              FIELD_DD (scale.y, 1.0, 42);
-              FIELD_DD (scale.z, 1.0, 43);
-            }
-          else
-            {
-              FIELD_VALUE (scale_flag) = 0;
-              FIELD_BB (scale_flag, 0);
-              FIELD_RD (scale.x, 41);
-              FIELD_DD (scale.y, FIELD_VALUE (scale.x), 42);
-              FIELD_DD (scale.z, FIELD_VALUE (scale.x), 43);
-            }
-          FIELD_3PT_TRACE (scale, DD, 41);
-        }
-    }
-
-  PRE (R_13b1) {
-    DXF { FIELD_BE (extrusion, 210); } // in DWG?
-  }
-  LATER_VERSIONS {
-    FIELD_BD0 (rotation, 50);
-    DXF {
-      FIELD_BE (extrusion, 210);
-    } else {
-      FIELD_3DPOINT (extrusion, 0);
-    }
-    FIELD_B (has_attribs, 0); // 66 above
-  }
-
-  SINCE (R_2004a)
-    {
-      if (FIELD_VALUE (has_attribs))
-        FIELD_BL (num_owned, 0);
-    }
-
-  COMMON_ENTITY_HANDLE_DATA;
-  SINCE (R_13b1) {
-    FIELD_HANDLE (block_header, 5, 0);
-  }
-  VERSIONS (R_13b1, R_2000)
-    {
-      if (FIELD_VALUE (has_attribs))
-        {
-          FIELD_HANDLE (first_attrib, 4, 0);
-          FIELD_HANDLE (last_attrib, 4, 0);
-        }
-    }
-
-  //Spec typo? Spec says "2004:" but I think it should be "2004+:"
-  // just like field num_owned (AND just like in MINSERT)
-  IF_FREE_OR_SINCE (R_2004a)
-    {
-      if (FIELD_VALUE (has_attribs))
-        {
-          HANDLE_VECTOR (attribs, num_owned, 4, 0);
-        }
-    }
-
-  SINCE (R_13b1) {
-    if (FIELD_VALUE (has_attribs)) {
-      FIELD_HANDLE (seqend, 3, 0);
-    }
-  }
-
 DWG_ENTITY_END
 
 /* (8) 20.4.10 */
@@ -1034,7 +943,7 @@ DWG_ENTITY (MINSERT)
   }
   FIELD_B (has_attribs, 0); // 66 above
 
-  SINCE (R_2004a)
+  SINCE (R_2004)
     {
       if (FIELD_VALUE (has_attribs))
         FIELD_BL (num_owned, 0);
@@ -1056,7 +965,7 @@ DWG_ENTITY (MINSERT)
       }
   }
 
-  IF_FREE_OR_SINCE (R_2004a)
+  IF_FREE_OR_SINCE (R_2004)
     {
     if (FIELD_VALUE (has_attribs))
       {
@@ -1115,7 +1024,7 @@ DWG_ENTITY (VERTEX_2D)
     if (R11OPTS (4))
       FIELD_RD (bulge, 42);
     if (R11OPTS (8)) {
-      FIELD_RC (flag, 0);
+      FIELD_RC (flag, 70);
       LOG_FLAG_VERTEX
     }
     if (R11OPTS (16))
@@ -1132,10 +1041,8 @@ DWG_ENTITY (VERTEX_2D)
      the encoder routine with the compression technique described in
      the spec. --Juca */
     DXF_OR_PRINT {
-      if (FIELD_VALUE (flag) != 0) {
-        FIELD_BD0 (start_width, 40);
-        FIELD_BD0 (end_width, 41);
-      }
+      FIELD_BD (start_width, 40);
+      FIELD_BD (end_width, 41);
     }
     DECODER
     {
@@ -1168,8 +1075,7 @@ DWG_ENTITY (VERTEX_2D)
     }
 
     DXF {
-      if (FIELD_VALUE (flag) != 0)
-        FIELD_BD0 (bulge, 42);
+      FIELD_BD0 (bulge, 42);
     } else {
       FIELD_BD (bulge, 42);
     }
@@ -1197,6 +1103,9 @@ DWG_ENTITY (VERTEX_3D)
   PRE (R_13b1)
   {
     FIELD_2RD (point, 10);
+    SINCE (R_10) {
+      DXF { VALUE_RD (_ent->elevation_r11, 30); }
+    }
     if (R11OPTS (8)) {
       FIELD_RC (flag, 0);
       LOG_FLAG_VERTEX
@@ -1221,6 +1130,9 @@ DWG_ENTITY (VERTEX_MESH)
   PRE (R_13b1)
   {
     FIELD_2RD (point, 10);
+    SINCE (R_10) {
+      DXF { VALUE_RD (_ent->elevation_r11, 30); }
+    }
     FIELD_RC (flag, 0);
     LOG_FLAG_VERTEX
   }
@@ -1243,6 +1155,9 @@ DWG_ENTITY (VERTEX_PFACE)
   PRE (R_13b1)
   {
     FIELD_2RD (point, 10);
+    SINCE (R_10) {
+      DXF { VALUE_RD (_ent->elevation_r11, 30); }
+    }
     if (R11OPTS (OPTS_R11_VERTEX_HAS_FLAG)) {
       FIELD_RC (flag, 0);
       LOG_FLAG_VERTEX
@@ -1391,7 +1306,7 @@ DWG_ENTITY (POLYLINE_2D)
     }
     FIELD_BE (extrusion, 210);
 
-    SINCE (R_2004a) {
+    SINCE (R_2004) {
       FIELD_BL (num_owned, 0);
     }
   }
@@ -1403,7 +1318,7 @@ DWG_ENTITY (POLYLINE_2D)
       FIELD_HANDLE (last_vertex, 4, 0);
     }
 
-  IF_FREE_OR_SINCE (R_2004a)
+  IF_FREE_OR_SINCE (R_2004)
     {
       HANDLE_VECTOR (vertex, num_owned, 3, 0);
     }
@@ -1422,6 +1337,9 @@ DWG_ENTITY (POLYLINE_3D)
   DXF {
     BITCODE_3RD pt = { 0.0, 0.0, 0.0 };
     BITCODE_RC flag = FIELD_VALUE (flag);
+    VERSIONS (R_10, R_12) {
+      pt.z = _ent->elevation_r11;
+    }
     FIELD_B (has_vertex, 66);
     KEY (elevation); VALUE_3BD (pt, 10);
     KEY (flag); VALUE_RS ((BITCODE_RS)(flag | 8), 70);
@@ -1431,7 +1349,8 @@ DWG_ENTITY (POLYLINE_3D)
   }
   PRE (R_13b1)
   {
-    if (R11OPTS (1)) {
+    // the flag is already written above
+    if (R11OPTS (1) && !DXF_PRE_R13_FROM_LATER) {
       FIELD_CAST (flag, RC, BS, 70);
       LOG_FLAG_POLYLINE
     }
@@ -1455,7 +1374,7 @@ DWG_ENTITY (POLYLINE_3D)
     FIELD_RC (flag, 0);
     LOG_FLAG_POLYLINE
   }
-  SINCE (R_2004a) {
+  SINCE (R_2004) {
     FIELD_BL (num_owned, 0);
   }
 
@@ -1465,7 +1384,7 @@ DWG_ENTITY (POLYLINE_3D)
       FIELD_HANDLE (first_vertex, 4, 0);
       FIELD_HANDLE (last_vertex, 4, 0);
     }
-  IF_FREE_OR_SINCE (R_2004a)
+  IF_FREE_OR_SINCE (R_2004)
     {
       HANDLE_VECTOR (vertex, num_owned, 3, 0);
     }
@@ -1482,6 +1401,9 @@ DWG_ENTITY (ARC)
   SUBCLASS (AcDbCircle);
   PRE (R_13b1) {
     FIELD_2RD (center, 10);
+    SINCE (R_10) {
+      DXF { VALUE_RD (_ent->elevation_r11, 30); }
+    }
     FIELD_RD (radius, 40);
     FIELD_RD (start_angle, 50);
     FIELD_RD (end_angle, 51);
@@ -1511,6 +1433,9 @@ DWG_ENTITY (CIRCLE)
   SUBCLASS (AcDbCircle);
   PRE (R_13b1) {
     FIELD_2RD (center, 10);
+    SINCE (R_10) {
+      DXF { VALUE_RD (_ent->elevation_r11, 30); }
+    }
     FIELD_RD (radius, 40);
     if (R11OPTS (1))
       FIELD_3RD (extrusion, 210);
@@ -1543,7 +1468,9 @@ DWG_ENTITY (LINE)
       FIELD_3RD (end, 11)
     } else {
       FIELD_2RD (start, 10)
+      DXF { VALUE_RD (_ent->elevation_r11, 30); }
       FIELD_2RD (end, 11)
+      DXF { VALUE_RD (_ent->elevation_r11, 31); }
       if (((! R11OPTS (1) && obj->size >= 56) || (R11OPTS (1) && obj->size >= 80))
         && _ent->flag_r11 == FLAG_R11_HAS_ELEVATION) // GH #586
         FIELD_2RD (unknown_r11, 0)
@@ -1637,7 +1564,9 @@ DWG_ENTITY_END
       {                                                                       \
         /* converted to utf8 */                                               \
         char *blockname = dwg_dim_blockname (dwg, obj);                       \
-        VALUE_TV0 (blockname, 2);                                             \
+        BITCODE_T _blockname = bit_utf8_to_T (blockname);                     \
+        VALUE_TV0 (_blockname, 2);                                            \
+        free (_blockname);                                                    \
         if (blockname)                                                        \
           free (blockname);                                                   \
         FIELD_3BD (def_pt, 10);                                               \
@@ -1702,7 +1631,7 @@ DWG_ENTITY_END
       FIELD_BD1 (lspace_factor, 41);                                          \
       FIELD_BD (act_measurement, 42);                                         \
     }                                                                         \
-    SINCE (R_2007a)                                                           \
+    SINCE (R_2007)                                                            \
     {                                                                         \
       FIELD_B (unknown, 73); /* always 0 */                                   \
       FIELD_B (flip_arrow1, 74);                                              \
@@ -1750,13 +1679,18 @@ DWG_ENTITY (DIMENSION_ORDINATE)
     FIELD_3BD (def_pt, 0);
     FIELD_3BD (feature_location_pt, 13);
     FIELD_3BD (leader_endpt, 14);
+    // from DXF: the flag bit 6 (X-type)
+    ENCODER {
+      if (FIELD_VALUE (flag) & 0x40)
+        FIELD_VALUE (flag2) |= 1;
+    }
     FIELD_RC (flag2, 0);
   }
   DECODER {
     SINCE (R_13b1) {
       BITCODE_RC flag = FIELD_VALUE (flag);
-      flag = (FIELD_VALUE (flag2) & 1)
-        ? flag | 0x80 : flag & 0xBF; /* set bit 6 */
+      /* the X-type is bit 6 */
+      flag = (FIELD_VALUE (flag2) & 1) ? flag | 0x40 : flag & 0xBF;
       FIELD_VALUE (flag) = flag;
     }
   }
@@ -1805,7 +1739,7 @@ DWG_ENTITY (DIMENSION_LINEAR)
     FIELD_3BD (xline1_pt, 13);
     FIELD_3BD (xline2_pt, 14);
     FIELD_3BD (def_pt, 0);
-    FIELD_BD (oblique_angle, 52);
+    FIELD_BD0 (oblique_angle, 52);
     FIELD_BD0 (dim_rotation, 50);
     SUBCLASS (AcDbRotatedDimension);
 
@@ -2035,8 +1969,8 @@ DWG_ENTITY (LARGE_RADIAL_DIMENSION)
   COMMON_ENTITY_DIMENSION
   SUBCLASS (AcDbRadialDimensionLarge);
   DXF {
-    FIELD_3BD (jog_pt, 13);
-    FIELD_3BD (ovr_center, 14);
+    FIELD_3BD (ovr_center, 13);
+    FIELD_3BD (jog_pt, 14);
     FIELD_3BD (chord_pt, 15);
     FIELD_BD (jog_angle, 40);
   } else {
@@ -2109,13 +2043,17 @@ DWG_ENTITY (_3DFACE)
       FIELD_2RD (corner4, 13)
     }
   }
-  VERSIONS (R_10, R_11)
+  VERSIONS (R_10, R_12)
     {
       if (R11FLAG (FLAG_R11_HAS_ELEVATION)) {
         FIELD_2RD (corner1, 10)
+        DXF { VALUE_RD (_ent->elevation_r11, 30); }
         FIELD_2RD (corner2, 11)
+        DXF { VALUE_RD (_ent->elevation_r11, 31); }
         FIELD_2RD (corner3, 12)
+        DXF { VALUE_RD (_ent->elevation_r11, 32); }
         FIELD_2RD (corner4, 13)
+        DXF { VALUE_RD (_ent->elevation_r11, 33); }
       }
       else {
         FIELD_3RD (corner1, 10)
@@ -2190,7 +2128,8 @@ DWG_ENTITY (POLYLINE_PFACE)
     FIELD_VALUE (has_vertex) = 1;
   }
   PRE (R_13b1) {
-    if (R11OPTS (1)) {
+    // the flag is already written above
+    if (R11OPTS (1) && !DXF_PRE_R13_FROM_LATER) {
       FIELD_CAST (flag, RC, BS, 70);
       LOG_FLAG_POLYLINE
     }
@@ -2204,7 +2143,7 @@ DWG_ENTITY (POLYLINE_PFACE)
     FIELD_BS (numfaces, 72);
   }
 
-  SINCE (R_2004a) {
+  SINCE (R_2004) {
     FIELD_BL (num_owned, 0);
   }
 
@@ -2214,7 +2153,7 @@ DWG_ENTITY (POLYLINE_PFACE)
       FIELD_HANDLE (first_vertex, 4, 0);
       FIELD_HANDLE (last_vertex, 4, 0);
     }
-  IF_FREE_OR_SINCE (R_2004a)
+  IF_FREE_OR_SINCE (R_2004)
     {
       HANDLE_VECTOR (vertex, num_owned, 4, 0);
     }
@@ -2275,7 +2214,7 @@ DWG_ENTITY (POLYLINE_MESH)
     FIELD_BS (n_density, 74);
   }
 
-  SINCE (R_2004a) {
+  SINCE (R_2004) {
     FIELD_BL (num_owned, 0);
   }
 
@@ -2285,7 +2224,7 @@ DWG_ENTITY (POLYLINE_MESH)
       FIELD_HANDLE (first_vertex, 4, 0);
       FIELD_HANDLE (last_vertex, 4, 0);
     }
-  IF_FREE_OR_SINCE (R_2004a)
+  IF_FREE_OR_SINCE (R_2004)
     {
       VALUEOUTOFBOUNDS (num_owned, 100000)
       HANDLE_VECTOR (vertex, num_owned, 4, 0);
@@ -2312,11 +2251,19 @@ DWG_ENTITY (SOLID)
   }
   LATER_VERSIONS {
     FIELD_BT0 (thickness, 39);
-    FIELD_BD (elevation, 38);
+    DXF {
+      // the elevation is the z of the corners, as AutoCAD writes it
+    } else {
+      FIELD_BD (elevation, 38);
+    }
     FIELD_2RD (corner1, 10);
+    DXF { VALUE_RD (_obj->elevation, 30); }
     FIELD_2RD (corner2, 11);
+    DXF { VALUE_RD (_obj->elevation, 31); }
     FIELD_2RD (corner3, 12);
+    DXF { VALUE_RD (_obj->elevation, 32); }
     FIELD_2RD (corner4, 13);
+    DXF { VALUE_RD (_obj->elevation, 33); }
     FIELD_BE (extrusion, 210);
 
     COMMON_ENTITY_HANDLE_DATA;
@@ -2340,11 +2287,19 @@ DWG_ENTITY (TRACE)
   }
   LATER_VERSIONS {
     FIELD_BT0 (thickness, 39);
-    FIELD_BD (elevation, 38);
+    DXF {
+      // the elevation is the z of the corners, as AutoCAD writes it
+    } else {
+      FIELD_BD (elevation, 38);
+    }
     FIELD_2RD (corner1, 10);
+    DXF { VALUE_RD (_obj->elevation, 30); }
     FIELD_2RD (corner2, 11);
+    DXF { VALUE_RD (_obj->elevation, 31); }
     FIELD_2RD (corner3, 12);
+    DXF { VALUE_RD (_obj->elevation, 32); }
     FIELD_2RD (corner4, 13);
+    DXF { VALUE_RD (_obj->elevation, 33); }
     FIELD_BE (extrusion, 210);
 
     COMMON_ENTITY_HANDLE_DATA;
@@ -2356,13 +2311,13 @@ DWG_ENTITY_END
 DWG_ENTITY (SHAPE)
 
   SUBCLASS (AcDbShape)
-  PRE (R_2_0) {
+  PRE (R_2_20) {
     FIELD_2RD (ins_pt, 10);
     FIELD_RD (scale, 40);
     FIELD_RD (rotation, 50);
     FIELD_RS (style_id, 0); // => shapename
   }
-  VERSIONS (R_2_0, R_11) {
+  VERSIONS (R_2_20, R_12) {
     FIELD_2RD (ins_pt, 10);
     FIELD_RD (scale, 40);
     DXF {
@@ -2442,7 +2397,9 @@ DWG_ENTITY (VIEWPORT)
     FIELD_3RD (center, 10);
     FIELD_RD (width, 40);
     FIELD_RD (height, 41);
-    FIELD_RS (id, 69);
+    // numbered with the status 68 below
+    if (!DXF_PRE_R13_FROM_LATER)
+      FIELD_RS (id, 69);
   }
   LATER_VERSIONS {
     FIELD_3BD (center, 10);
@@ -2521,7 +2478,7 @@ DWG_ENTITY (VIEWPORT)
       FIELD_2RD (SNAPUNIT, 14);
       FIELD_2RD (GRIDUNIT, 15);
       FIELD_BS (circle_zoom, 72);
-      SINCE (R_2007a) {
+      SINCE (R_2007) {
         FIELD_BS (grid_major, 61);
       }
     }
@@ -2540,10 +2497,10 @@ DWG_ENTITY (VIEWPORT)
       FIELD_3BD (ucsydir, 112);
       FIELD_BS (UCSORTHOVIEW, 79);
       FIELD_BD (ucs_elevation, 146);
-      SINCE (R_2004a) {
+      SINCE (R_2004) {
         FIELD_BS (shadeplot_mode, 170);
       }
-      SINCE (R_2007a) {
+      SINCE (R_2007) {
         FIELD_BS (grid_major, 61);
       }
     } else {
@@ -2554,16 +2511,66 @@ DWG_ENTITY (VIEWPORT)
       FIELD_3BD (ucsydir, 112);
       FIELD_BD (ucs_elevation, 146);
       FIELD_BS (UCSORTHOVIEW, 79);
-      SINCE (R_2004a) {
+      SINCE (R_2004) {
         FIELD_BS (shadeplot_mode, 170);
       }
     }
   }
-  DXF {
+#ifdef IS_DXF
+  if (dat->version >= R_13b1) {
     FIELD_HANDLE (visualstyle, 5, 348);
   }
+  else if (dat->from_version >= R_2000b) {
+    // A pre-R13 VIEWPORT has its view in the extended data ACAD MVIEW,
+    // which are entity fields since r2000.
+    const BITCODE_BL status = FIELD_VALUE (status_flag);
+    VALUE_TFF ("ACAD", 1001);
+    VALUE_TFF ("MVIEW", 1000);
+    VALUE_TFF ("{", 1002);
+    VALUE_RS (16, 1070); // the version of these data
+    VALUE_3BD (_obj->view_target, 1010);
+    VALUE_3BD (_obj->VIEWDIR, 1010);
+    VALUE_RD (_obj->VIEWTWIST, 1040);
+    VALUE_RD (_obj->VIEWSIZE, 1040);
+    VALUE_RD (_obj->VIEWCTR.x, 1040);
+    VALUE_RD (_obj->VIEWCTR.y, 1040);
+    VALUE_RD (_obj->LENSLENGTH, 1040);
+    VALUE_RD (_obj->FRONTZ, 1040);
+    VALUE_RD (_obj->BACKZ, 1040);
+    VALUE_RS (status & 0x1f, 1070);           // VIEWMODE
+    VALUE_RS (_obj->circle_zoom, 1070);
+    VALUE_RS (status & 0x80 ? 1 : 0, 1070);   // fast zoom
+    VALUE_RS ((status >> 5) & 3, 1070);       // UCSICON
+    VALUE_RS (status & 0x100 ? 1 : 0, 1070);  // snap on
+    VALUE_RS (status & 0x200 ? 1 : 0, 1070);  // grid on
+    VALUE_RS (status & 0x400 ? 1 : 0, 1070);  // isometric snap style
+    VALUE_RS (status & 0x1000 ? 1 : status & 0x2000 ? 2 : 0,
+              1070);                          // SNAPISOPAIR
+    VALUE_RD (_obj->SNAPANG, 1040);
+    VALUE_RD (_obj->SNAPBASE.x, 1040);
+    VALUE_RD (_obj->SNAPBASE.y, 1040);
+    VALUE_RD (_obj->SNAPUNIT.x, 1040);
+    VALUE_RD (_obj->SNAPUNIT.y, 1040);
+    VALUE_RD (_obj->GRIDUNIT.x, 1040);
+    VALUE_RD (_obj->GRIDUNIT.y, 1040);
+    VALUE_RS (status & 0x800 ? 1 : 0, 1070);  // hidden in plot
+    VALUE_TFF ("{", 1002);                    // the frozen layers
+    if (_obj->frozen_layers)
+      {
+        for (vcount = 0; vcount < _obj->num_frozen_layers; vcount++)
+          {
+            Dwg_Object *layer
+                = dwg_ref_object (dwg, _obj->frozen_layers[vcount]);
+            if (layer && layer->fixedtype == DWG_TYPE_LAYER)
+              VALUE_T (layer->tio.object->tio.LAYER->name, 1003);
+          }
+      }
+    VALUE_TFF ("}", 1002);
+    VALUE_TFF ("}", 1002);
+  }
+#endif
 
-  SINCE (R_2007a) {
+  SINCE (R_2007) {
     FIELD_B (use_default_lights, 292);
     FIELD_RC (default_lighting_type, 282);
     FIELD_BD (brightness, 141);
@@ -2575,22 +2582,22 @@ DWG_ENTITY (VIEWPORT)
   VERSIONS (R_13b1, R_14) {
     FIELD_HANDLE (vport_entity_header, 5, 0); // => VX
   }
-  VERSIONS (R_2000b, R_2002) {
-    HANDLE_VECTOR (frozen_layers, num_frozen_layers, 5, 341); // hard pointer
+  VERSIONS (R_2000b, R_2000i) {
+    HANDLE_VECTOR (frozen_layers, num_frozen_layers, 5, 331); // hard pointer in DWG
     FIELD_HANDLE (clip_boundary, 5, 340);
   }
-  SINCE (R_2004a) {
+  SINCE (R_2004) {
     HANDLE_VECTOR (frozen_layers, num_frozen_layers, 4, 331); // soft pointer
     FIELD_HANDLE (clip_boundary, 5, 340);
   }
-  VERSIONS (R_2000b, R_2002) {
+  VERSIONS (R_2000b, R_2000i) {
     FIELD_HANDLE (vport_entity_header, 5, 0);  // => VX
   }
   SINCE (R_2000b) {
     FIELD_HANDLE (named_ucs, 5, 345);
     FIELD_HANDLE (base_ucs, 5, 346);
   }
-  SINCE (R_2007a) {
+  SINCE (R_2007) {
     FIELD_HANDLE (background, 4, 332);
     FIELD_HANDLE (visualstyle, 5, 0);
     FIELD_HANDLE (shadeplot, 4, 333);
@@ -2752,6 +2759,13 @@ DWG_ENTITY (SPLINE)
     FIELD_3DPOINT_VECTOR (fit_pts, num_fit_pts, 11);
   }
 
+  // DXF and JSON imports may have all the arrays, with any scenario
+#ifdef IS_FREE
+  FREE_IF (_obj->knots);
+  FREE_IF (_obj->ctrl_pts);
+  FREE_IF (_obj->fit_pts);
+#endif
+
   COMMON_ENTITY_HANDLE_DATA;
 
 DWG_ENTITY_END
@@ -2817,41 +2831,22 @@ DWG_OBJECT (DICTIONARY)
 
 #ifdef IS_DXF
   if (FIELD_VALUE (itemhandles) && FIELD_VALUE (texts)) {
-     REPEAT (numitems, texts, T)
+     REPEAT (numitems, texts, BITCODE_T)
       {
         int dxf = FIELD_VALUE (is_hardowner) & 1 ? 360 : 350;
+        // Skip an entry without name and without object: readers pair the
+        // 3 and 350/360 groups, and an empty name shifts all pairs after it
+        if (bit_empty_T (FIELD_VALUE (texts[rcount1]))
+            && (!_obj->itemhandles[rcount1]
+                || !_obj->itemhandles[rcount1]->absolute_ref))
+          continue;
         // ACAD_SORTENTS, ACAD_FILTER and SPATIAL are always hard 360
-        if (dxf == 350 && dat->from_version >= R_2007)
+        if (dxf == 350)
           {
-            char *text = FIELD_VALUE (texts[rcount1]);
-#ifdef HAVE_NATIVE_WCHAR2
-            const wchar_t *wstr1 = L"ACAD_SORTENTS";
-            const wchar_t *wstr2 = L"ACAD_FILTER";
-            const wchar_t *wstr3 = L"SPATIAL";
-#else
-            const uint8_t wstr1[]
-                = { 'A', 0, 'C', 0, 'A', 0, 'D', 0, '_', 0, 'S', 0,
-                    'O', 0, 'R', 0, 'T', 0, 'E', 0, 'N', 0, 'T', 0,  'S',
-                     0,  0,  0 };
-            const uint8_t wstr2[]
-                = { 'A', 0, 'C', 0, 'A', 0, 'D', 0, '_', 0, 'F', 0,
-                    'I', 0, 'L', 0, 'T', 0, 'E', 0, 'R', 0,  0,  0 };
-            const uint8_t wstr3[] = { 'S', 0, 'P', 0, 'A', 0, 'T', 0,
-                                      'I', 0, 'A', 0, 'L', 0,  0,  0 };
-#endif
-            if (text && (bit_eq_TU (text, (BITCODE_TU)wstr1) ||
-                         bit_eq_TU (text, (BITCODE_TU)wstr2) ||
-                         bit_eq_TU (text, (BITCODE_TU)wstr3)))
-              dxf = 360;
-          }
-        else if (dxf == 350)
-          {
-            char *text = FIELD_VALUE (texts[rcount1]);
-            if (!text)
-              ;
-            else if (strEQc (text, "ACAD_SORTENTS") ||
-                     strEQc (text, "ACAD_FILTER") ||
-                     strEQc (text, "SPATIAL"))
+            BITCODE_T text = FIELD_VALUE (texts[rcount1]);
+            if (bit_eq_T (text, "ACAD_SORTENTS") ||
+                bit_eq_T (text, "ACAD_FILTER") ||
+                bit_eq_T (text, "SPATIAL"))
               dxf = 360;
           }
         FIELD_T (texts[rcount1], 3);
@@ -2901,9 +2896,14 @@ DWG_OBJECT (DICTIONARYWDFLT)
   VALUEOUTOFBOUNDS (numitems, 10000)
 #ifdef IS_DXF
     if (FIELD_VALUE (itemhandles) && FIELD_VALUE (texts)) {
-      REPEAT (numitems, texts, T)
+      REPEAT (numitems, texts, BITCODE_T)
       {
         int dxf = FIELD_VALUE (is_hardowner) & 1 ? 360 : 350;
+        // Skip an entry without name and without object, as in DICTIONARY
+        if (bit_empty_T (FIELD_VALUE (texts[rcount1]))
+            && (!_obj->itemhandles[rcount1]
+                || !_obj->itemhandles[rcount1]->absolute_ref))
+          continue;
         FIELD_T (texts[rcount1], 3);
         VALUE_HANDLE (_obj->itemhandles[rcount1], itemhandles, 2, dxf);
       }
@@ -2987,12 +2987,12 @@ DWG_ENTITY (MTEXT)
   DXF {
     FIELD_BD (text_height, 40);
     FIELD_BD (rect_width, 41);
-    SINCE (R_2007a) {
+    SINCE (R_2007) {
       FIELD_BD (rect_height, 46);
     }
   } else {
     FIELD_BD (rect_width, 41);
-    SINCE (R_2007a) {
+    SINCE (R_2007) {
       FIELD_BD (rect_height, 46);
     }
     FIELD_BD (text_height, 40);
@@ -3008,15 +3008,26 @@ DWG_ENTITY (MTEXT)
 
   SINCE (R_2000b)
     {
+      // R13/R14 have no line spacing. 0 collapses the lines in R2000+.
+      IF_ENCODE_FROM_PRE_2000
+      {
+        if (!FIELD_VALUE (linespace_style))
+          FIELD_VALUE (linespace_style) = 1; // at least
+        if (FIELD_VALUE (linespace_factor) == 0.0)
+          FIELD_VALUE (linespace_factor) = 1.0;
+      }
       FIELD_BS (linespace_style, 73);
       FIELD_BD (linespace_factor, 44);
       FIELD_B (unknown_b0, 0);
     }
-  SINCE (R_2004a)
+  // The importers set the background also for a drawing before r2004, or
+  // with a bg_fill_flag without it: free what is there.
+  IF_FREE_OR_SINCE (R_2004)
     {
       FIELD_BL0 (bg_fill_flag, 90);
       // 0x10 (text frame) also has the background fields since R2018
-      if (FIELD_VALUE (bg_fill_flag) & (dat->version >= R_2018 ? 17 : 1))
+      if (IF_IS_FREE
+          || (FIELD_VALUE (bg_fill_flag) & (dat->version >= R_2018 ? 17 : 1)))
         {
           FIELD_BD (bg_fill_scale, 45); // def: 1.5
           FIELD_CMC (bg_fill_color, 63);
@@ -3076,6 +3087,9 @@ DWG_ENTITY (MTEXT)
           }
       }
   }
+  FREE { // the DXF importer reads the 46 also for other column types
+    FIELD_VECTOR (column_heights, BD, num_column_heights, 46);
+  }
   COMMON_ENTITY_HANDLE_DATA;
 DWG_ENTITY_END
 
@@ -3104,15 +3118,21 @@ DWG_ENTITY (LEADER)
   FIELD_3DPOINT (extrusion, 210);
   FIELD_3DPOINT (x_direction, 211);
   FIELD_3DPOINT (inspt_offset, 212);
-  VERSIONS (R_13c3, R_2007) {
+  // endptproj (DXF 213) is present from R13c3 through R2010+ (GH #1524).
+  // Stopping it at R_2007 while still reading box_height/width on AC1027
+  // swallows endptproj into box_width and shifts arrowhead_on.
+  SINCE (R_13c3) {
     FIELD_3DPOINT (endptproj, 213);
   }
 
   VERSIONS (R_13b1, R_14) {
     FIELD_BD (dimgap, 0);
   }
-  FIELD_BD (box_height, 0);
-  FIELD_BD (box_width, 0);
+  // Box height/width (DXF 40/41) stop after R2007 (AC1021).
+  UNTIL (R_2007) {
+    FIELD_BD (box_height, 0);
+    FIELD_BD (box_width, 0);
+  }
   FIELD_B (hookline_dir, 0); // if hook line is on x direction
   FIELD_B (arrowhead_on, 0);
   ENCODER {
@@ -3167,10 +3187,17 @@ DWG_ENTITY (TOLERANCE)
     }
 
   FIELD_3DPOINT (ins_pt, 10);
-  FIELD_3DPOINT (x_direction, 11);
-  DXF  { FIELD_BE (extrusion, 210); }
-  else { FIELD_3DPOINT (extrusion, 210); }
-  FIELD_T (text_value, 1);
+  DXF {
+    // the order of AutoCAD
+    FIELD_T (text_value, 1);
+    FIELD_3DPOINT (extrusion, 210);
+    FIELD_3DPOINT (x_direction, 11);
+  }
+  else {
+    FIELD_3DPOINT (x_direction, 11);
+    FIELD_3DPOINT (extrusion, 210);
+    FIELD_T (text_value, 1);
+  }
 
   COMMON_ENTITY_HANDLE_DATA;
   FIELD_HANDLE (dimstyle, 5, 0);
@@ -3257,7 +3284,7 @@ DWG_TABLE (BLOCK_HEADER)
         HANDLE_VECTOR (inserts, num_inserts, 4, 331);
         VALUE_TFF ("}", 102);
       }
-    SINCE (R_2007a) // AC1020 aka R_2006
+    SINCE (R_2007) // AC1020 aka R_2006
       {
         FIELD_BS (insert_units, 70);
         FIELD_B (explodable, 280);
@@ -3310,7 +3337,7 @@ DWG_TABLE (BLOCK_HEADER)
                           FIELD_VALUE (blkisxref) << 2 |
                           FIELD_VALUE (xrefoverlaid) << 3;
   }
-  SINCE (R_2004a) {
+  SINCE (R_2004) {
     if (!FIELD_VALUE (blkisxref) && !FIELD_VALUE (xrefoverlaid))
       {
         FIELD_BL (num_owned, 0);
@@ -3328,17 +3355,34 @@ DWG_TABLE (BLOCK_HEADER)
       FIELD_NUM_INSERTS (num_inserts, RL, 0);
       FIELD_T (description, 4);
 
+      ENCODER {
+        if (!FIELD_VALUE (preview)) // an imported size without its data
+          FIELD_VALUE (preview_size) = 0;
+      }
 #ifndef IS_JSON
       FIELD_BL (preview_size, 0);
 #endif
       VALUEOUTOFBOUNDS (preview_size, 0xa00000)
       else
         {
+          DECODER {
+            // The preview is stored in the object, so it cannot be larger than
+            // the rest of it. Kept without its data the encoder would write
+            // megabytes of zeros for it (oss-fuzz 592586996).
+            if ((int64_t)FIELD_VALUE (preview_size) * 8 > AVAIL_BITS (dat))
+              {
+                LOG_ERROR ("Invalid BLOCK_HEADER.preview_size " FORMAT_BL
+                           " > %" PRId64 " bits",
+                           FIELD_VALUE (preview_size), AVAIL_BITS (dat));
+                FIELD_VALUE (preview_size) = 0;
+                error |= DWG_ERR_VALUEOUTOFBOUNDS;
+              }
+          }
           FIELD_BINARY (preview, FIELD_VALUE (preview_size), 310);
         }
     }
 
-  SINCE (R_2007a) // AC1020 aka R_2006
+  SINCE (R_2007) // AC1020 aka R_2006
     {
       FIELD_BS (insert_units, 70);
       FIELD_B (explodable, 280);
@@ -3358,10 +3402,10 @@ DWG_TABLE (BLOCK_HEADER)
           FIELD_HANDLE (last_entity, 4, 0);
         }
     }
-  IF_FREE_OR_SINCE (R_2004a)
+  IF_FREE_OR_SINCE (R_2004)
     {
       if (FIELD_VALUE (num_owned) < 0xf00000) {
-        HANDLE_VECTOR (entities, num_owned, 4, 0);
+        HANDLE_VECTOR (entities, num_owned, 3, 0);
       }
     }
   IF_FREE_OR_SINCE (R_13b1) {
@@ -3424,11 +3468,24 @@ DWG_TABLE (LAYER)
       // with json we only use flag0, with DXF we use flag
       if (dwg->opts & DWG_OPTS_INDXF) {
         FIELD_VALUE (off)           = FIELD_VALUE (color.index) < 0;
+        // the off bit says off, the color stays positive, as AutoCAD
+        if (FIELD_VALUE (off) && FIELD_VALUE (color.index) < 0)
+          FIELD_VALUE (color.index) = -FIELD_VALUE (color.index);
         FIELD_VALUE (frozen)        = FIELD_VALUE (flag) & 1;
         FIELD_VALUE (frozen_in_new) = FIELD_VALUE (flag) & 2;
         FIELD_VALUE (locked)        = FIELD_VALUE (flag) & 4;
         FIELD_VALUE (is_xref_ref)   = FIELD_VALUE (flag) & 64;
         FIELD_VALUE (plotflag) = 1;
+      }
+      // R13/R14 have no plot flag and lineweight: plot, with DEFAULT
+      IF_ENCODE_FROM_PRE_2000
+      {
+        if (!(dwg->opts & DWG_OPTS_INJSON))
+          {
+            FIELD_VALUE (plotflag) = 1;
+            if (!FIELD_VALUE (linewt))
+              FIELD_VALUE (linewt) = 0x1f; // DEFAULT
+          }
       }
       if (!(dwg->opts & DWG_OPTS_INJSON))
         FIELD_VALUE (flag0) = (FIELD_VALUE (frozen) ? 1 : 0) +
@@ -3483,6 +3540,13 @@ DWG_TABLE (LAYER)
           && FIELD_VALUE (color.method) == 0xc3) {
         FIELD_VALUE (color.index) = FIELD_VALUE (color.rgb) & 0xFF;
       }
+      // A true color layer has no ACI: the DWG stores 256 (ByLayer), which
+      // is invalid as a layer color. AutoCAD writes the nearest ACI instead.
+      else if (FIELD_VALUE (color.method) == 0xc2
+               && (FIELD_VALUE (color.index) == 0
+                   || abs (FIELD_VALUE (color.index)) >= 256)) {
+        FIELD_VALUE (color.index) = bit_nearest_aci (FIELD_VALUE (color.rgb));
+      }
       // DXF group 62 is negative iff the layer is off. Derive the sign from
       // the decoded `off` flag, using abs() so an already-signed index cannot
       // double-negate. Previously this negated unconditionally, exporting an
@@ -3520,13 +3584,19 @@ DWG_TABLE (LAYER)
   SINCE (R_2000b) {
     FIELD_HANDLE (plotstyle, 5, 0);
   }
-  SINCE (R_2007a) {
+  SINCE (R_2007) {
     ENCODER {
 #ifndef DEBUG_CLASSES
-      if (_obj->material)
+      // Keep a material that is written (usually "Global"). Only clear a
+      // reference that does not resolve to a MATERIAL.
+      if (_obj->material && _obj->material->absolute_ref)
         {
-          _obj->material->absolute_ref = 0;
-          _obj->material->handleref.value = 0;
+          Dwg_Object *_mat = dwg_ref_object (dwg, _obj->material);
+          if (!_mat || _mat->fixedtype != DWG_TYPE_MATERIAL)
+            {
+              _obj->material->absolute_ref = 0;
+              _obj->material->handleref.value = 0;
+            }
         }
 #endif
     }
@@ -3538,8 +3608,8 @@ DWG_TABLE (LAYER)
   DXF {
     SINCE (R_2000b) {
       if (_obj->name &&
-          (bit_eq_T (dat, _obj->name, "Defpoints") ||
-           bit_eq_T (dat, _obj->name, "DEFPOINTS")))
+          (bit_eq_T (_obj->name, "Defpoints") ||
+           bit_eq_T (_obj->name, "DEFPOINTS")))
       {
         _obj->plotflag = 0;
         FIELD_B (plotflag, 290);
@@ -3549,14 +3619,14 @@ DWG_TABLE (LAYER)
     }
     SINCE (R_13b1) {
       int lw = dxf_cvt_lweight (FIELD_VALUE (linewt));
-      if (lw) {
+      if (lw || dat->version >= R_2000b) {
         KEY (linewt); VALUE_BSd (lw, 370);
       }
     }
     SINCE (R_2000b) {
       FIELD_HANDLE (plotstyle, 5, 390);
     }
-    SINCE (R_2007a) {
+    SINCE (R_2007) {
       FIELD_HANDLE (material, 5, 347);
     }
   }
@@ -3611,8 +3681,9 @@ DWG_TABLE (STYLE)
     SINCE (R_2_4)
       FIELD_TFv (bigfont_file, 64, 4);
     DECODER {
-      FIELD_VALUE (is_shape)    = FIELD_VALUE (flag) & 4;
-      FIELD_VALUE (is_vertical) = FIELD_VALUE (flag) & 1;
+      // DXF 70: 1 is a shape file, 4 is vertical
+      FIELD_VALUE (is_shape)    = (FIELD_VALUE (flag) & 1) ? 1 : 0;
+      FIELD_VALUE (is_vertical) = (FIELD_VALUE (flag) & 4) ? 1 : 0;
     }
   } LATER_VERSIONS {
     FIELD_BD (text_size, 40);
@@ -3630,21 +3701,16 @@ DWG_TABLE (STYLE)
       // only print to DXF, if not in EED already
       if (FIELD_VALUE (font_file) && !dxf_has_STYLE_eed (dat, obj->tio.object))
         {
-          if (IS_FROM_TU (dat)) {
-            s = bit_convert_TU ((BITCODE_TU)FIELD_VALUE (font_file));
-            strncpy (_buf, s, 255);
-            free (s);
-          }
-          else {
-            strncpy (_buf, FIELD_VALUE (font_file), 255);
-          }
+          s = bit_T_to_utf8 (FIELD_VALUE (font_file));
+          strncpy (_buf, s ? s : "", 255);
+          bit_free_T_utf8 (s, FIELD_VALUE (font_file));
           _buf[255] = '\0';
           if ((s = strstr (_buf, ".ttf")) ||
               (s = strstr (_buf, ".TTF")))
             {
               *s = 0;
               VALUE_TFF ("ACAD", 1001);
-              VALUE_TFF (_buf, 1000); // typeface
+              VALUE_TEXT_U8 (_buf, 1000); // typeface
               VALUE_RL (34, 1071); // ttf_flags
             }
         }
@@ -3699,6 +3765,11 @@ DWG_TABLE (LTYPE)
   FIELD_RCu (numdashes, 73);
   DXF {
     FIELD_BD (pattern_len, 40);
+    // the dashes of a pre-R13 LTYPE are only lengths, no shapes nor texts
+    if (DXF_PRE_R13_FROM_LATER && _obj->dashes) {
+      for (rcount1 = 0; rcount1 < _obj->numdashes; rcount1++)
+        VALUE_RD (_obj->dashes[rcount1].length, 49);
+    }
   } else {
     PRE (R_13b1)
     {
@@ -3714,7 +3785,8 @@ DWG_TABLE (LTYPE)
       }
     }
   }
-  SINCE (R_13b1)
+  // the DXF importer has the dashes with all versions
+  IF_FREE_OR_SINCE (R_13b1)
   {
     REPEAT (numdashes, dashes, Dwg_LTYPE_dash)
     REPEAT_BLOCK
@@ -3752,9 +3824,17 @@ DWG_TABLE (LTYPE)
           FIELD_VALUE (pattern_len) += FIELD_VALUE (dashes[rcount1].length);
         }
       }
+      FREE { SUB_FIELD_T (dashes[rcount1], text, 9); } // owned by each dash
       SET_PARENT_OBJ (dashes[rcount1]);
     END_REPEAT_BLOCK
     END_REPEAT (dashes);
+    ENCODER {
+      // not stored in JSON: derive it as the decoder does
+      FIELD_VALUE (has_strings_area) = 0;
+      for (rcount1 = 0; _obj->dashes && rcount1 < _obj->numdashes; rcount1++)
+        if (FIELD_VALUE (dashes[rcount1].shape_flag) & 2)
+          FIELD_VALUE (has_strings_area) = 1;
+    }
 
     UNTIL (R_2004) {
 #if !defined(IS_DECODER) && defined(USE_WRITE) && !defined(DECODE_TEST_C)
@@ -3774,12 +3854,16 @@ DWG_TABLE (LTYPE)
                     LOG_ERROR ("dashes[%u] overflow @%u", rcount1, dash_i);
                     break;
                   }
-                _obj->dashes[rcount1].text = (char*)&_obj->strings_area[dash_i];
-                LOG_TRACE ("dashes[%u].text: \"%s\" [TF %" PRIuSIZE " 9] @%u\n", rcount1,
-                           _obj->dashes[rcount1].text, strlen (_obj->dashes[rcount1].text), dash_i);
-                dash_i += (unsigned)(strnlen (_obj->dashes[rcount1].text,
-                                              256 - dash_i)
-                                     + 1);
+                // a copy, not pointing into the strings_area anymore
+                _obj->dashes[rcount1].text
+                    = bit_TF_to_T (&_obj->strings_area[dash_i], 256 - dash_i,
+                                   dat->codepage);
+                if (!_obj->dashes[rcount1].text)
+                  break;
+                LOG_TRACE ("dashes[%u].text: \"%s\" [TF %u 9] @%u\n", rcount1,
+                           _obj->dashes[rcount1].text->str,
+                           (unsigned)_obj->dashes[rcount1].text->len, dash_i);
+                dash_i += (unsigned)(_obj->dashes[rcount1].text->len + 1);
               }
           }
       }
@@ -3794,6 +3878,10 @@ DWG_TABLE (LTYPE)
         FIELD_BINARY (strings_area, 512, 0);
         DECODER {
           BITCODE_RS dash_i = 0;
+          // The texts are UCS-2, but strings_area has just one 0 byte
+          // appended. Terminate the last text in it.
+          if (_obj->strings_area)
+            _obj->strings_area[510] = _obj->strings_area[511] = 0;
           for (rcount1 = 0; _obj->strings_area && rcount1 < _obj->numdashes; rcount1++)
             {
               if (_obj->dashes[rcount1].shape_flag & 2)
@@ -3803,17 +3891,24 @@ DWG_TABLE (LTYPE)
                       LOG_ERROR ("dashes[%u] overflow @%u", rcount1, dash_i);
                       break;
                     }
-                  _obj->dashes[rcount1].text = (char *)&_obj->strings_area[dash_i];
-                  LOG_TRACE ("dashes[%u].text: \"%s\" [TF %" PRIuSIZE " 9] @%u\n", rcount1,
-                             _obj->dashes[rcount1].text, strlen (_obj->dashes[rcount1].text), dash_i);
-                  dash_i += ((2 * bit_wcs2nlen ((BITCODE_TU)_obj->dashes[rcount1].text,
-                                                256 - (dash_i / 2))) + 2 ) & 0xFFFF;
+                  // a copy, not pointing into the strings_area anymore
+                  _obj->dashes[rcount1].text
+                      = bit_TU_to_T ((BITCODE_TU)&_obj->strings_area[dash_i]);
+                  if (!_obj->dashes[rcount1].text)
+                    break;
+                  LOG_TRACE_T_AS ("dashes.text", _obj->dashes[rcount1].text,
+                                  TF, 9);
+                  dash_i += ((2 * _obj->dashes[rcount1].text->len) + 2)
+                            & 0xFFFF;
                 }
             }
         }
       }
     } // r2007
   } // r13
+  FREE { // allocated by the DXF importer for all versions
+    FIELD_TF (strings_area, 256, 0);
+  }
 
   SINCE (R_13b1) {
     START_OBJECT_HANDLE_STREAM;
@@ -3903,7 +3998,7 @@ DWG_TABLE (VIEW)
   SINCE (R_2000b) {
     FIELD_RC (render_mode, 281);
   }
-  SINCE (R_2007a) {
+  SINCE (R_2007) {
     IF_ENCODE_FROM_EARLIER {
       FIELD_VALUE (use_default_lights) = 1;
       FIELD_VALUE (default_lightning_type) = 1;
@@ -3939,13 +4034,13 @@ DWG_TABLE (VIEW)
     }
   }
 
-  SINCE (R_2007a) {
+  SINCE (R_2007) {
     FIELD_B (is_camera_plottable, 73);
   }
   SINCE (R_13b1) {
     START_OBJECT_HANDLE_STREAM;
   }
-  SINCE (R_2007a) {
+  SINCE (R_2007) {
     FIELD_HANDLE0 (livesection, 4, 334); // a SECTIONOBJECT?
   }
 
@@ -4089,7 +4184,7 @@ DWG_TABLE (VPORT)
       FIELD_RS (UCSORTHOVIEW, 79);
       FIELD_RD (ucs_elevation, 146);
     }
-    SINCE (R_2007a) {
+    SINCE (R_2007) {
       FIELD_HANDLE0 (background, 4, 332);
       FIELD_HANDLE0 (visualstyle, 5, 348);
       FIELD_RS (grid_flags, 60);
@@ -4165,7 +4260,7 @@ DWG_TABLE (VPORT)
       SINCE (R_2000b) {
         FIELD_RC (render_mode, 281);
       }
-      SINCE (R_2007a) {
+      SINCE (R_2007) {
         IF_ENCODE_FROM_EARLIER {
           FIELD_VALUE (use_default_lights) = 1;
           FIELD_VALUE (default_lightning_type) = 1;
@@ -4176,7 +4271,7 @@ DWG_TABLE (VPORT)
         VERSIONS (R_13b1, R_2004) {
           FIELD_HANDLE (sun, 3, 361);
         }
-        SINCE (R_2007a) {
+        SINCE (R_2007) {
           FIELD_HANDLE (background, 4, 332); //soft ptr
           FIELD_HANDLE (visualstyle, 5, 348); //hard ptr
           FIELD_HANDLE (sun, 3, 361); //hard owner
@@ -4215,7 +4310,7 @@ DWG_TABLE (VPORT)
         FIELD_BS (UCSORTHOVIEW, 79);
       }
 
-      SINCE (R_2007a) {
+      SINCE (R_2007) {
         FIELD_BS (grid_flags, 60);
         FIELD_BS (grid_major, 61);
       }
@@ -4242,7 +4337,7 @@ DWG_OBJECT (APPID_CONTROL)
     JSON { KEY (address); }
     VALUE_RLx (obj->address & 0xFFFFFFFF, 0);
   } LATER_VERSIONS {
-    FIELD_BS (num_entries, 70); //BS or BL?
+    FIELD_BL (num_entries, 70);
   }
   CONTROL_HANDLE_STREAM; // lgtm[cpp/use-after-free] codeql[cpp/use-after-free]
   HANDLE_VECTOR (entries, num_entries, 2, 0);
@@ -4255,9 +4350,11 @@ DWG_TABLE (APPID)
   COMMON_TABLE_FLAGS (RegApp)
   SINCE (R_13b1) {
     DXF {
-      if (_obj->name && strncmp (_obj->name, "ADE_", 4) == 0) {
+      char *_appname = bit_T_to_utf8 (_obj->name);
+      if (_appname && strncmp (_appname, "ADE_", 4) == 0) {
         VALUE_RS (1, 71); // in DXF only with ADE_PROJECTION
       }
+      bit_free_T_utf8 (_appname, _obj->name);
     } else {
       // TODO dependent on maint_version?
       FIELD_RC (unknown, 71);
@@ -4439,7 +4536,7 @@ DWG_TABLE (DIMSTYLE)
       FIELD_BD0 (DIMTM, 48);
     }
 
-  SINCE (R_2007a)
+  SINCE (R_2007)
     {
       FIELD_BD0 (DIMFXL, 49);
       FIELD_BD0 (DIMJOGANG, 50);
@@ -4464,7 +4561,7 @@ DWG_TABLE (DIMSTYLE)
       FIELD_BS0 (DIMAZIN, 79);
     }
 
-  SINCE (R_2007a)
+  SINCE (R_2007)
     {
       FIELD_BS (DIMARCSYM, 0);
     }
@@ -4513,7 +4610,7 @@ DWG_TABLE (DIMSTYLE)
       FIELD_HANDLE (DIMTXSTY, 5, 340);
     }
 
-  SINCE (R_2007a)
+  SINCE (R_2007)
     {
       FIELD_B (DIMFXLON, 0);
     }
@@ -4550,7 +4647,7 @@ DWG_TABLE (DIMSTYLE)
       FIELD_HANDLE (DIMBLK1, 5, 343); /* Arrow 1 */
       FIELD_HANDLE (DIMBLK2, 5, 344); /* Arrow 2 */
     }
-  IF_FREE_OR_SINCE (R_2007a)
+  IF_FREE_OR_SINCE (R_2007)
     {
       FIELD_HANDLE (DIMLTYPE, 5, 345);
       FIELD_HANDLE (DIMLTEX1, 5, 346);
@@ -4662,6 +4759,39 @@ DWG_OBJECT (MLINESTYLE)
   REPEAT_BLOCK
       SUB_FIELD_BD (lines[rcount1], offset, 49);
       SUB_FIELD_CMC (lines[rcount1], color, 62); /*!< default: 0 */
+#ifdef IS_ENCODER
+      // R2018+ keeps the linetype as handle, earlier as index
+      if (dat->version < R_2018 && dat->from_version >= R_2018
+          && FIELD_VALUE (lines[rcount1].lt_ltype))
+        {
+          BITCODE_H lt = FIELD_VALUE (lines[rcount1].lt_ltype);
+          BITCODE_H hv_block = dwg->header_vars.LTYPE_BYBLOCK;
+          BITCODE_H hv_layer = dwg->header_vars.LTYPE_BYLAYER;
+          BITCODE_H hv_cont = dwg->header_vars.LTYPE_CONTINUOUS;
+          BITCODE_BSd idx = 0;
+          // a file imported from JSON or DXF may lack these header handles
+          // (GHSA-vj62-wp5x-vw7v)
+          if (hv_block && lt->absolute_ref == hv_block->absolute_ref)
+            idx = 32766; // BYBLOCK
+          else if (hv_layer && lt->absolute_ref == hv_layer->absolute_ref)
+            idx = 32767; // BYLAYER
+          else if (hv_cont && lt->absolute_ref == hv_cont->absolute_ref)
+            idx = 0; // CONTINUOUS
+          else
+            {
+              Dwg_Object *lctrl
+                  = dwg_get_first_object (dwg, DWG_TYPE_LTYPE_CONTROL);
+              Dwg_Object_LTYPE_CONTROL *_lctrl
+                  = lctrl ? lctrl->tio.object->tio.LTYPE_CONTROL : NULL;
+              if (_lctrl
+                  && (idx = find_hv (_lctrl->entries, _lctrl->num_entries,
+                                     lt->absolute_ref))
+                         < 0)
+                idx = 32767; // ByLayer, as AutoCAD
+            }
+          FIELD_VALUE (lines[rcount1].lt_index) = idx;
+        }
+#endif
       PRE (R_2018)
       {
 #if defined (IS_DXF) && !defined (IS_ENCODER)
@@ -4710,7 +4840,10 @@ int DWG_FUNC_N (ACTION,_HATCH_gradientfill)(
                         const Dwg_Object *restrict obj,
                         Dwg_Entity_HATCH *restrict _obj)
 {
-  BITCODE_BL vcount, rcount3, rcount4;
+  BITCODE_BL vcount = 0;
+#ifndef IS_DECODER
+  BITCODE_BL rcount3, rcount4;
+#endif
   int error = 0;
   Dwg_Data* dwg = obj->parent;
 
@@ -4745,7 +4878,7 @@ DWG_ENTITY (HATCH)
 
   SUBCLASS (AcDbHatch)
 #if !defined (IS_DXF) && !defined (IS_INDXF)
-  SINCE (R_2004a)
+  SINCE (R_2004)
     {
       error |= DWG_FUNC_N (ACTION,_HATCH_gradientfill)(dat,str_dat,obj,_obj);
     }
@@ -4760,19 +4893,21 @@ DWG_ENTITY (HATCH)
   ENCODER { normalize_BE (FIELD_VALUE (extrusion)); }
   FIELD_3BD (extrusion, 210);
   DECODER { normalize_BE (FIELD_VALUE (extrusion)); }
-  DXF {
-    if (FIELD_VALUE (is_solid_fill)) {
-      VALUE_TFF ("SOLID", 2); // not "SOLID,_I"
-    } else {
-      FIELD_T (name, 2);
-    }
+#ifdef IS_DXF
+  // keep the stored name with its island suffix ("SOLID,_O"), as AutoCAD
+  if (!bit_empty_T (FIELD_VALUE (name))) {
+    FIELD_T (name, 2);
+  } else if (FIELD_VALUE (is_solid_fill)) {
+    VALUE_TFF ("SOLID", 2);
   } else {
-    FIELD_T (name, 2); //default: SOLID
-   }
+    VALUE_TFF ("", 2);
+  }
+#else
+  FIELD_T (name, 2); //default: SOLID
+#endif
   FIELD_B (is_solid_fill, 70); //default: 1, pattern_fill: 0
   FIELD_B (is_associative, 71);
   FIELD_BL (num_paths, 91);
-  VALUEOUTOFBOUNDS (num_paths, 10000)
   REPEAT (num_paths, paths, Dwg_HATCH_Path)
   REPEAT_BLOCK
       SUB_FIELD_BL (paths[rcount1], flag, 92);
@@ -4808,8 +4943,23 @@ DWG_ENTITY (HATCH)
                       SUB_FIELD_2RD (segx[rcount2], center, 10);
                       SUB_FIELD_2RD (segx[rcount2], endpoint, 11);
                       SUB_FIELD_BD (segx[rcount2], minor_major_ratio, 40);
+#ifdef IS_DXF
+                      {
+                        // DXF has the polar angle of the elliptic arc, DWG
+                        // the parameter
+                        const BITCODE_BD r
+                            = _obj->segx[rcount2].minor_major_ratio;
+                        VALUE_BD (ellipse_angle_of_param (
+                                      _obj->segx[rcount2].start_angle, r),
+                                  50);
+                        VALUE_BD (ellipse_angle_of_param (
+                                      _obj->segx[rcount2].end_angle, r),
+                                  51);
+                      }
+#else
                       SUB_FIELD_BD (segx[rcount2], start_angle, 50);
                       SUB_FIELD_BD (segx[rcount2], end_angle, 51);
+#endif
                       SUB_FIELD_B (segx[rcount2], is_ccw, 73);
                       break;
                     case 4: /* SPLINE */
@@ -4850,12 +5000,13 @@ DWG_ENTITY (HATCH)
                       REPEAT_BLOCK
                           SUB_FIELD_2RD (control_points[rcount3], point, 10);
                           if (FIELD_VALUE (segx[rcount2].is_rational))
-                            SUB_FIELD_BD (control_points[rcount3], weight, 40)
+                            SUB_FIELD_BD (control_points[rcount3], weight, 42)
                           SET_PARENT (control_points[rcount3], &FIELD_VALUE (segx[rcount2]));
                       END_REPEAT_BLOCK
                       END_REPEAT (control_points);
 #undef control_points
-                      SINCE (R_2010)
+                      // a pre-r2010 DXF may have fit points also
+                      IF_FREE_OR_SINCE (R_2010)
                         {
 #define seg segx[rcount2]
                           SUB_FIELD_BL (seg, num_fitpts, 97);
@@ -4972,9 +5123,10 @@ DWG_ENTITY (HATCH)
   FIELD_2RD_VECTOR (seeds, num_seeds, 10);
 #endif
 #ifdef IS_DXF
-  SINCE (R_2004a)
+  SINCE (R_2004)
     {
-      if (_obj->is_gradient_fill)
+      // a solid or pattern hatch has the default gradient colors, as AutoCAD
+      if (_obj->is_gradient_fill || _obj->num_colors)
         error |= DWG_FUNC_N (ACTION,_HATCH_gradientfill)(dat,str_dat,obj,_obj);
     }
 #endif
@@ -5012,10 +5164,10 @@ DWG_ENTITY (MPOLYGON)
 
   SUBCLASS (AcDbMPolygon)
 
-  FIELD_BS (style, 75); // 0=normal (odd parity); 1=outer; 2=whole //??
+  FIELD_BS (class_version, 70); // 1
 
 #if !defined (IS_DXF) && !defined (IS_INDXF)
-  SINCE (R_2004a)
+  SINCE (R_2004)
     {
       error |= DWG_FUNC_N (ACTION,_HATCH_gradientfill)(dat,str_dat,obj,(Dwg_Entity_HATCH *)_obj);
     }
@@ -5031,152 +5183,41 @@ DWG_ENTITY (MPOLYGON)
   FIELD_3BD (extrusion, 210);
   DECODER { normalize_BE (FIELD_VALUE (extrusion)); }
   DXF {
-    if (FIELD_VALUE (is_solid_fill)) {
-      VALUE_TFF ("SOLID", 2); // not "SOLID,_I"
-    } else {
+    // keep the stored name with its island suffix ("SOLID,_O"), as AutoCAD
+    if (!bit_empty_T (FIELD_VALUE (name))) {
       FIELD_T (name, 2);
+    } else {
+      VALUE_TFF ((FIELD_VALUE (is_solid_fill) ? "SOLID" : ""), 2);
     }
   } else {
     FIELD_T (name, 2); //default: SOLID
    }
-  FIELD_B (is_solid_fill, 70); //default: 1, pattern_fill: 0
-  FIELD_B (is_associative, 71);
-  FIELD_BL (num_paths, 91);
-  VALUEOUTOFBOUNDS (num_paths, 10000)
-  REPEAT (num_paths, paths, Dwg_HATCH_Path)
+  FIELD_B (is_solid_fill, 71); //default: 1, pattern_fill: 0
+  // the loops of the embedded hatch, all polylines. The closing point is
+  // not stored.
+  FIELD_BL (num_loops, 91);
+  REPEAT (num_loops, loops, Dwg_MPOLYGON_Loop)
   REPEAT_BLOCK
-      SUB_FIELD_BL (paths[rcount1], flag, 92);
-      if (!(FIELD_VALUE (paths[rcount1].flag) & 2))
-        {
-          SUB_FIELD_BL (paths[rcount1], num_segs_or_paths, 93);
-          if (FIELD_VALUE (paths[rcount1].num_segs_or_paths > 10000))
+      SUB_FIELD_B (loops[rcount1], closed, 73);
+      SUB_FIELD_B (loops[rcount1], bulges_present, 72);
+      SUB_FIELD_BL (loops[rcount1], num_verts, 93);
+      VALUEOUTOFBOUNDS (loops[rcount1].num_verts, 100000)
+      REPEAT2 (loops[rcount1].num_verts, loops[rcount1].verts,
+               Dwg_MPOLYGON_Vertex)
+      REPEAT_BLOCK
+          SUB_FIELD_2RD (loops[rcount1].verts[rcount2], point, 10);
+          if (FIELD_VALUE (loops[rcount1].bulges_present))
             {
-              LOG_ERROR ("Invalid HATCH.num_segs_or_paths " FORMAT_BL,
-                        _obj->paths[rcount1].num_segs_or_paths);
-              FIELD_VALUE (paths[rcount1].num_segs_or_paths) = 0;
-              JSON_END_REPEAT (paths);
-              return DWG_ERR_VALUEOUTOFBOUNDS;
+              SUB_FIELD_BD (loops[rcount1].verts[rcount2], bulge, 42);
             }
-#define segx paths[rcount1].segs
-          REPEAT2 (paths[rcount1].num_segs_or_paths, segx, Dwg_HATCH_PathSeg)
-          REPEAT_BLOCK
-              SUB_FIELD_RC (segx[rcount2],curve_type, 72); // 1-4
-              switch (FIELD_VALUE (segx[rcount2].curve_type))
-                {
-                    case 1: /* LINE */
-                      SUB_FIELD_2RD (segx[rcount2],first_endpoint, 10);
-                      SUB_FIELD_2RD (segx[rcount2],second_endpoint, 11);
-                      break;
-                    case 2: /* CIRCULAR ARC */
-                      SUB_FIELD_2RD (segx[rcount2], center, 10);
-                      SUB_FIELD_BD (segx[rcount2], radius, 40);
-                      SUB_FIELD_BD (segx[rcount2], start_angle, 50);
-                      SUB_FIELD_BD (segx[rcount2], end_angle, 51);
-                      SUB_FIELD_B (segx[rcount2], is_ccw, 73);
-                      break;
-                    case 3: /* ELLIPTICAL ARC */
-                      SUB_FIELD_2RD (segx[rcount2], center, 10);
-                      SUB_FIELD_2RD (segx[rcount2], endpoint, 11);
-                      SUB_FIELD_BD (segx[rcount2], minor_major_ratio, 40);
-                      SUB_FIELD_BD (segx[rcount2], start_angle, 50);
-                      SUB_FIELD_BD (segx[rcount2], end_angle, 51);
-                      SUB_FIELD_B (segx[rcount2], is_ccw, 73);
-                      break;
-                    case 4: /* SPLINE */
-                      SUB_FIELD_BL (segx[rcount2], degree, 94);
-                      SUB_FIELD_B (segx[rcount2], is_rational, 73);
-                      SUB_FIELD_B (segx[rcount2], is_periodic, 74);
-                      SUB_FIELD_BL (segx[rcount2], num_knots, 95);
-                      SUB_FIELD_BL (segx[rcount2], num_control_points, 96);
-                      if (FIELD_VALUE (segx[rcount2].num_knots) > 10000)
-                        {
-                          LOG_ERROR ("Invalid HATCH.paths[" FORMAT_BL
-                                     "].segs[" FORMAT_BL
-                                     "].num_knots " FORMAT_BL,
-                                     rcount1, rcount2,
-                                     FIELD_VALUE (segx[rcount2].num_knots));
-                          FIELD_VALUE (segx[rcount2].num_knots) = 0;
-                          JSON_END_REPEAT (segx);
-                          JSON_END_REPEAT (paths);
-                          return DWG_ERR_VALUEOUTOFBOUNDS;
-                        }
-                      FIELD_VECTOR (segx[rcount2].knots, BD,
-                                    segx[rcount2].num_knots, 40);
-                      if (FIELD_VALUE (segx[rcount2].num_control_points) > 10000)
-                        {
-                          LOG_ERROR (
-                              "Invalid HATCH.paths[" FORMAT_BL
-                              "].segs[" FORMAT_BL
-                              "].num_control_points " FORMAT_BL,
-                              rcount1, rcount2,
-                              FIELD_VALUE (segx[rcount2].num_control_points));
-                          FIELD_VALUE (segx[rcount2].num_control_points) = 0;
-                          JSON_END_REPEAT (segx);
-                          JSON_END_REPEAT (paths);
-                          return DWG_ERR_VALUEOUTOFBOUNDS;
-                        }
-#define control_points segx[rcount2].control_points
-                      REPEAT3 (segx[rcount2].num_control_points, control_points, Dwg_HATCH_ControlPoint)
-                      REPEAT_BLOCK
-                          SUB_FIELD_2RD (control_points[rcount3], point, 10);
-                          if (FIELD_VALUE (segx[rcount2].is_rational))
-                            SUB_FIELD_BD (control_points[rcount3], weight, 40)
-                          SET_PARENT (control_points[rcount3], &FIELD_VALUE (segx[rcount2]));
-                      END_REPEAT_BLOCK
-                      END_REPEAT (control_points);
-#undef control_points
-                      SINCE (R_2013) // r2014 really
-                        {
-#define seg segx[rcount2]
-                          SUB_FIELD_BL (seg, num_fitpts, 97);
-                          FIELD_2RD_VECTOR (seg.fitpts, seg.num_fitpts, 11);
-                        }
-                      break;
-                    default:
-                      LOG_WARN ("Invalid HATCH.curve_type %d\n",
-                                FIELD_VALUE (segx[rcount2].curve_type));
-                      DEBUG_HERE_OBJ
-                      FIELD_VALUE (seg.curve_type) = 0;
-                      JSON_END_REPEAT (segx);
-                      JSON_END_REPEAT (paths);
-                      return 0;
-                }
-              SET_PARENT (seg, &_obj->paths[rcount1]);
-#undef seg
-          END_REPEAT_BLOCK
-          END_REPEAT (segx);
-#undef segx
-        }
-      else
-        { /* POLYLINE PATH */
-          SUB_FIELD_B (paths[rcount1],bulges_present, 72);
-          SUB_FIELD_B (paths[rcount1],closed, 73);
-          SUB_FIELD_BL (paths[rcount1],num_segs_or_paths, 93);
-#define pline_paths paths[rcount1].polyline_paths
-          REPEAT2 (paths[rcount1].num_segs_or_paths, pline_paths, Dwg_HATCH_PolylinePath)
-          REPEAT_BLOCK
-              SUB_FIELD_2RD (pline_paths[rcount2],point, 10);
-              if (FIELD_VALUE (paths[rcount1].bulges_present))
-                {
-                  SUB_FIELD_BD (pline_paths[rcount2],bulge, 42);
-                }
-              SET_PARENT (pline_paths[rcount2], &_obj->paths[rcount1]);
-          END_REPEAT_BLOCK
-          END_REPEAT (pline_paths);
-#undef pline_paths
-        }
-      SUB_FIELD_BL (paths[rcount1],num_boundary_handles, 97);
-      //DECODER {
-      //  FIELD_VALUE (has_derived) =
-      //        FIELD_VALUE (has_derived) || (FIELD_VALUE (paths[rcount1].flag) & 0x4);
-      //}
-      VALUEOUTOFBOUNDS (paths[rcount1].num_boundary_handles, 10000)
-      SUB_HANDLE_VECTOR (paths[rcount1], boundary_handles, num_boundary_handles, 4, 330);
-      SET_PARENT (paths[rcount1], (Dwg_Entity_HATCH *)_obj);
+          SET_PARENT (loops[rcount1].verts[rcount2],
+                      &_obj->loops[rcount1]);
+      END_REPEAT_BLOCK
+      END_REPEAT (loops[rcount1].verts);
+      SET_PARENT_OBJ (loops[rcount1]);
   END_REPEAT_BLOCK
-  END_REPEAT (paths);
+  END_REPEAT (loops);
 
-  FIELD_BS (style, 75);        // 0=normal (odd parity); 1=outer; 2=whole
   FIELD_BS (pattern_type, 76); // 0=user; 1=predefined; 2=custom
   if (!FIELD_VALUE (is_solid_fill))
     {
@@ -5203,16 +5244,40 @@ DWG_ENTITY (MPOLYGON)
   //VALUEOUTOFBOUNDS (num_seeds, 10000)
   //FIELD_2RD_VECTOR (seeds, num_seeds, 10);
 #ifdef IS_DXF
-  SINCE (R_2004a)
+  SINCE (R_2004)
     {
       if (_obj->is_gradient_fill)
         error |= DWG_FUNC_N (ACTION,_HATCH_gradientfill)(dat,str_dat,obj,(Dwg_Entity_HATCH *)_obj);
     }
 #endif
 
-  FIELD_CMC (hatch_color, 62);
-  FIELD_2RD (x_dir, 11);
-  FIELD_BL (num_boundary_handles, 99);
+  FIELD_CMC (pattern_color, 63);
+  FIELD_2RD (offset_vector, 11);
+  // the loops which are not in the hatch
+  FIELD_BL (num_degenerate_loops, 99);
+  REPEAT (num_degenerate_loops, degenerate_loops, Dwg_MPOLYGON_Loop)
+  REPEAT_BLOCK
+      SUB_FIELD_B (degenerate_loops[rcount1], closed, 73);
+      SUB_FIELD_B (degenerate_loops[rcount1], unknown_b74, 74);
+      SUB_FIELD_B (degenerate_loops[rcount1], bulges_present, 72);
+      SUB_FIELD_BL (degenerate_loops[rcount1], num_verts, 93);
+      VALUEOUTOFBOUNDS (degenerate_loops[rcount1].num_verts, 100000)
+      REPEAT2 (degenerate_loops[rcount1].num_verts,
+               degenerate_loops[rcount1].verts, Dwg_MPOLYGON_Vertex)
+      REPEAT_BLOCK
+          SUB_FIELD_2RD (degenerate_loops[rcount1].verts[rcount2], point, 10);
+          if (FIELD_VALUE (degenerate_loops[rcount1].bulges_present))
+            {
+              SUB_FIELD_BD (degenerate_loops[rcount1].verts[rcount2], bulge,
+                            42);
+            }
+          SET_PARENT (degenerate_loops[rcount1].verts[rcount2],
+                      &_obj->degenerate_loops[rcount1]);
+      END_REPEAT_BLOCK
+      END_REPEAT (degenerate_loops[rcount1].verts);
+      SET_PARENT_OBJ (degenerate_loops[rcount1]);
+  END_REPEAT_BLOCK
+  END_REPEAT (degenerate_loops);
 
   COMMON_ENTITY_HANDLE_DATA;
 DWG_ENTITY_END
@@ -5239,7 +5304,7 @@ DWG_ENTITY (IMAGE)
   FIELD_BL (class_version, 90);
   if (FIELD_VALUE (class_version) > 10)
     return DWG_ERR_VALUEOUTOFBOUNDS;
-  FIELD_3DPOINT (pt0, 10);
+  FIELD_3DPOINT (origin, 10);
   FIELD_3DPOINT (uvec, 11);
   FIELD_3DPOINT (vvec, 12);
   FIELD_2RD (image_size, 13);
@@ -5279,7 +5344,9 @@ DWG_ENTITY (IMAGE)
   }
   FIELD_BS (clip_boundary_type, 71); // 1 rect, 2 polygon
   if (FIELD_VALUE (clip_boundary_type) == 1)
-    FIELD_VALUE (num_clip_verts) = 2;
+    {
+      DECODER { FIELD_VALUE (num_clip_verts) = 2; }
+    }
   else
     FIELD_BL (num_clip_verts, 91);
   FIELD_2RD_VECTOR (clip_verts, num_clip_verts, 14);
@@ -5374,20 +5441,23 @@ DWG_OBJECT (PLOTSETTINGS)
   FIELD_BS (plot_type, 0);
   FIELD_2BD_1 (plot_window_ll, 48);
   FIELD_2BD_1 (plot_window_ur, 140);
-  UNTIL (R_2002) {
+  UNTIL (R_2000i) {
     ENCODER {
       if (_obj->plotview && !_obj->plotview_name)
         {
-          _obj->plotview_name = dwg_handle_name (dwg, "VIEW", _obj->plotview);
-          LOG_TRACE ("plotsettings.plotview_name => %s\n", _obj->plotview_name);
+          char *_u8 = dwg_handle_name (dwg, "VIEW", _obj->plotview);
+          _obj->plotview_name = bit_utf8_to_T (_u8);
+          LOG_TRACE ("plotsettings.plotview_name => %s\n", _u8);
+          free (_u8);
         }
     }
     FIELD_T (plotview_name, 0);
     DECODER {
-      if (!bit_empty_T (dat, _obj->plotview_name))
+      if (!bit_empty_T (_obj->plotview_name))
         {
-          _obj->plotview
-            = dwg_find_tablehandle (dwg, _obj->plotview_name, "VIEW");
+          char *_u8 = bit_T_to_utf8 (_obj->plotview_name);
+          _obj->plotview = dwg_find_tablehandle (dwg, _u8, "VIEW");
+          bit_free_T_utf8 (_u8, _obj->plotview_name);
           if (_obj->plotview)
             LOG_TRACE ("plotsettings.plotview => " FORMAT_REF "\n",
                        ARGS_REF (_obj->plotview));
@@ -5396,10 +5466,11 @@ DWG_OBJECT (PLOTSETTINGS)
   }
   LATER_VERSIONS {
     DECODER {
-      if (!_obj->plotview && !bit_empty_T (dat, _obj->plotview_name))
+      if (!_obj->plotview && !bit_empty_T (_obj->plotview_name))
         {
-          _obj->plotview
-            = dwg_find_tablehandle (dwg, _obj->plotview_name, "VIEW");
+          char *_u8 = bit_T_to_utf8 (_obj->plotview_name);
+          _obj->plotview = dwg_find_tablehandle (dwg, _u8, "VIEW");
+          bit_free_T_utf8 (_u8, _obj->plotview_name);
           if (_obj->plotview)
             LOG_TRACE ("plotsettings.plotview => " FORMAT_REF "\n",
                        ARGS_REF (_obj->plotview));
@@ -5413,8 +5484,10 @@ DWG_OBJECT (PLOTSETTINGS)
     DECODER {
       if (!_obj->plotview_name && _obj->plotview)
         {
-          _obj->plotview_name = dwg_handle_name (dwg, "VIEW", _obj->plotview);
-          LOG_TRACE ("plotsettings.plotview_name => %s\n", _obj->plotview_name);
+          char *_u8 = dwg_handle_name (dwg, "VIEW", _obj->plotview);
+          _obj->plotview_name = bit_utf8_to_T (_u8);
+          LOG_TRACE ("plotsettings.plotview_name => %s\n", _u8);
+          free (_u8);
         }
     }
   }
@@ -5431,14 +5504,14 @@ DWG_OBJECT (PLOTSETTINGS)
   FIELD_BS (std_scale_type, 75);
   FIELD_BD (std_scale_factor, 147);
   FIELD_2BD_1 (paper_image_origin, 148);
-  SINCE (R_2004a)
+  SINCE (R_2004)
     {
       FIELD_BS (shadeplot_type, 76);
       FIELD_BS (shadeplot_reslevel, 77);
       FIELD_BS (shadeplot_customdpi, 78);
     }
   START_OBJECT_HANDLE_STREAM;
-  SINCE (R_2007a) {
+  SINCE (R_2007) {
     FIELD_HANDLE (shadeplot, 4, 333);
   }
 DWG_OBJECT_END
@@ -5467,21 +5540,25 @@ DWG_OBJECT (LAYOUT)
   FIELD_BS (plotsettings.plot_type, 0);
   FIELD_2BD_1 (plotsettings.plot_window_ll, 48);
   FIELD_2BD_1 (plotsettings.plot_window_ur, 140);
-  UNTIL (R_2002) {
+  UNTIL (R_2000i) {
     ENCODER {
       if (_obj->plotsettings.plotview && !_obj->plotsettings.plotview_name)
         {
-          _obj->plotsettings.plotview_name = dwg_handle_name (dwg, "VIEW",
-                                             _obj->plotsettings.plotview);
-          LOG_TRACE ("plotsettings.plotview_name => %s\n", _obj->plotsettings.plotview_name);
+          char *_u8
+              = dwg_handle_name (dwg, "VIEW", _obj->plotsettings.plotview);
+          _obj->plotsettings.plotview_name = bit_utf8_to_T (_u8);
+          LOG_TRACE ("plotsettings.plotview_name => %s\n", _u8);
+          free (_u8);
         }
     }
     FIELD_T (plotsettings.plotview_name, 6);
     DECODER {
-      if (!bit_empty_T (dat, _obj->plotsettings.plotview_name))
+      if (!bit_empty_T (_obj->plotsettings.plotview_name))
         {
-          _obj->plotsettings.plotview = dwg_find_tablehandle (dwg,
-                                      _obj->plotsettings.plotview_name, "VIEW");
+          char *_u8 = bit_T_to_utf8 (_obj->plotsettings.plotview_name);
+          _obj->plotsettings.plotview
+              = dwg_find_tablehandle (dwg, _u8, "VIEW");
+          bit_free_T_utf8 (_u8, _obj->plotsettings.plotview_name);
           if (_obj->plotsettings.plotview)
             LOG_TRACE ("plotsettings.plotview => " FORMAT_REF "\n",
                        ARGS_REF (_obj->plotsettings.plotview));
@@ -5490,22 +5567,27 @@ DWG_OBJECT (LAYOUT)
   }
   LATER_VERSIONS {
     DECODER {
-      if (!_obj->plotsettings.plotview && !bit_empty_T (dat, _obj->plotsettings.plotview_name))
+      if (!_obj->plotsettings.plotview
+          && !bit_empty_T (_obj->plotsettings.plotview_name))
         {
-          _obj->plotsettings.plotview = dwg_find_tablehandle (dwg,
-              _obj->plotsettings.plotview_name, "VIEW");
+          char *_u8 = bit_T_to_utf8 (_obj->plotsettings.plotview_name);
+          _obj->plotsettings.plotview
+              = dwg_find_tablehandle (dwg, _u8, "VIEW");
+          bit_free_T_utf8 (_u8, _obj->plotsettings.plotview_name);
           if (_obj->plotsettings.plotview)
             LOG_TRACE ("plotsettings.plotview => " FORMAT_REF "\n",
                        ARGS_REF (_obj->plotsettings.plotview));
         }
     }
-    FIELD_HANDLE (plotsettings.plotview, 4, 0); // lgtm[cpp/use-after-free] codeql[cpp/use-after-free]
+    FIELD_HANDLE (plotsettings.plotview, 5, 0); // lgtm[cpp/use-after-free] codeql[cpp/use-after-free]
     DECODER {
       if (!_obj->plotsettings.plotview_name && _obj->plotsettings.plotview)
         {
-          _obj->plotsettings.plotview_name = dwg_handle_name (dwg, "VIEW",
-                                              _obj->plotsettings.plotview);
-          LOG_TRACE ("plotsettings.plotview_name => %s\n", _obj->plotsettings.plotview_name);
+          char *_u8
+              = dwg_handle_name (dwg, "VIEW", _obj->plotsettings.plotview);
+          _obj->plotsettings.plotview_name = bit_utf8_to_T (_u8);
+          LOG_TRACE ("plotsettings.plotview_name => %s\n", _u8);
+          free (_u8);
         }
     }
   }
@@ -5522,13 +5604,13 @@ DWG_OBJECT (LAYOUT)
   FIELD_BS (plotsettings.std_scale_type, 75);
   FIELD_BD (plotsettings.std_scale_factor, 147);
   FIELD_2BD_1 (plotsettings.paper_image_origin, 148);
-  SINCE (R_2004a)
+  SINCE (R_2004)
     {
       FIELD_BS (plotsettings.shadeplot_type, 76);
       FIELD_BS (plotsettings.shadeplot_reslevel, 77);
       FIELD_BS (plotsettings.shadeplot_customdpi, 78);
     }
-  SINCE (R_2007a) {
+  SINCE (R_2007) {
     FIELD_HANDLE (plotsettings.shadeplot, 4, 333); // lgtm[cpp/use-after-free] codeql[cpp/use-after-free]
   }
 
@@ -5556,7 +5638,7 @@ DWG_OBJECT (LAYOUT)
   FIELD_3DPOINT (EXTMIN, 0);
   FIELD_3DPOINT (EXTMAX, 0);
 
-  SINCE (R_2004a) {
+  SINCE (R_2004) {
     FIELD_BL (num_viewports, 0);
     VALUEOUTOFBOUNDS (num_viewports, 10000)
   }
@@ -5567,7 +5649,7 @@ DWG_OBJECT (LAYOUT)
   FIELD_HANDLE0 (base_ucs, 5, 346);
   FIELD_HANDLE0 (named_ucs, 5, 345);
 
-  SINCE (R_2004a) {
+  SINCE (R_2004) {
     HANDLE_VECTOR (viewports, num_viewports, 4, 0);
   }
   DXF {
@@ -5592,15 +5674,20 @@ DWG_ENTITY (LWPOLYLINE)
   FIELD_BL (num_points, 90);
   // 1 closed, 128 plinegen
   VALUE_BS (((FIELD_VALUE (flag) & 256) ? 128 : 0) + (FIELD_VALUE (flag) & 512 ? 1 : 0), 70);
+  // AutoCAD writes the const_width (43) always, also 0.0, and once
   FIELD_BD (const_width, 43);
 #else
+#  ifdef IS_ENCODER
+  if (dat->version < R_2010b) // vertex ids are r2010+
+    _obj->flag &= ~1024;
+#  endif
   FIELD_BS (flag, 70); // 512 closed, 256 plinegen, 4 constwidth, 8 elevation, 2 thickness
                        // 1 extrusion, 16 num_bulges, 1024 vertexidcount, 32 numwidths
   LOG_FLAG_LWPOLYLINE
 #endif
 
   if (FIELD_VALUE (flag) & 4)
-    FIELD_BD (const_width, 43);
+    FIELD_BD (const_width, 0);
   if (FIELD_VALUE (flag) & 8)
     FIELD_BD (elevation, 38);
   if (FIELD_VALUE (flag) & 2)
@@ -5634,8 +5721,8 @@ DWG_ENTITY (LWPOLYLINE)
             FIELD_BD (widths[rcount1].start, 40);
             FIELD_BD (widths[rcount1].end, 41);
           }
-        if (FIELD_VALUE (num_bulges) && FIELD_VALUE (bulges) &&
-            FIELD_VALUE (num_bulges) == FIELD_VALUE (num_points))
+        // fewer bulges than points are possible: the others are 0.0
+        if (FIELD_VALUE (bulges) && rcount1 < FIELD_VALUE (num_bulges))
           FIELD_BD (bulges[rcount1], 42);
         SINCE (R_2010b) {
           if (FIELD_VALUE (num_vertexids) && FIELD_VALUE (vertexids) &&
@@ -5683,19 +5770,30 @@ DWG_ENTITY (OLE2FRAME)
 #ifdef IS_DXF
   // via dwg_decode_ole2() from the first 0x80 bytes in data
   FIELD_BS (oleversion, 70); //  always 2
-  FIELD_TF (oleclient, strlen ((char *)_obj->oleclient), 3);
+  FIELD_T (oleclient, 3);
   FIELD_3BD (pt1, 10);  // upper left
   FIELD_3BD (pt2, 11);  // lower right
+#endif
+#ifdef IS_FREE
+  FIELD_T (oleclient, 3);
 #endif
   FIELD_BS (type, 71); // 1: Link, 2: Embedded, 3: Static
   SINCE (R_2000b) {
     FIELD_BS (mode, 72); // tile_mode, 0: mspace, 1: pspace
     DXF { FIELD_RC (lock_aspect, 73); }
   }
-  ENCODER {
-    if (FIELD_VALUE (data_size) && !FIELD_VALUE (data))
-      FIELD_VALUE (data_size) = 0;
+#if defined IS_ENCODER || defined IS_DXF
+  {
+    // data_size includes the 128 byte header
+    if (!FIELD_VALUE (data))
+      {
+        FIELD_VALUE (data_size) = 0;
+        FIELD_VALUE (cfb_size) = 0;
+      }
+    else
+      FIELD_VALUE (data_size) = 128 + FIELD_VALUE (cfb_size);
   }
+#endif
 #ifndef IS_JSON
   FIELD_BL (data_size, 90);
 #endif
@@ -5712,10 +5810,70 @@ DWG_ENTITY (OLE2FRAME)
                    FIELD_VALUE (data_size), dat->size);
         FIELD_VALUE (data_size) = 0;
       }
+    // the 128 byte header is part of data_size
+    if (FIELD_VALUE (data_size) && FIELD_VALUE (data_size) < 128)
+      {
+        LOG_ERROR ("OLE2FRAME.data_size " FORMAT_BL " < 128, invalid",
+                   FIELD_VALUE (data_size));
+        FIELD_VALUE (data_size) = 0;
+      }
   }
-  FIELD_BINARY (data, FIELD_VALUE (data_size), 310);
+#ifdef IS_DXF
+  // DXF 310 is the 128 byte header + the MS-CFB, as one binary stream
+  if (FIELD_VALUE (data))
+  {
+    const size_t _cs = FIELD_VALUE (cfb_size);
+    unsigned char *_buf = (unsigned char *)calloc (128 + _cs, 1);
+    if (_buf)
+      {
+        unsigned char *_p = _buf;
+        memcpy (_p, &_obj->unknown_rs, 2); _p += 2;
+        memcpy (_p, &_obj->pt1, 24); _p += 24;
+        memcpy (_p, &_obj->pt_ur, 24); _p += 24;
+        memcpy (_p, &_obj->pt2, 24); _p += 24;
+        memcpy (_p, &_obj->pt_ll, 24); _p += 24;
+        memcpy (_p, &_obj->unknown_rl1, 4); _p += 4;
+        memcpy (_p, &_obj->unknown_rl2, 4); _p += 4;
+        memcpy (_p, &_obj->unknown_rl3, 4); _p += 4;
+        memcpy (_p, &_obj->unknown_rl4, 4); _p += 4;
+        memcpy (_p, &_obj->unknown_rl5, 4); _p += 4;
+        memcpy (_p, &_obj->unknown_rl6, 4); _p += 4;
+        memcpy (_p, &_obj->unknown_rs2, 2); _p += 2;
+        memcpy (_p, &_obj->cfb_size, 4);
+        if (_cs)
+          memcpy (&_buf[128], _obj->data, _cs);
+        VALUE_BINARY (_buf, (128 + _cs), 310);
+        free (_buf);
+      }
+  }
+#else
+  FIELD_RS (unknown_rs, 0); // 0x80 0x55
+  FIELD_3RD (pt1, 10); // upper-left
+  FIELD_3RD (pt_ur, 0);
+  FIELD_3RD (pt2, 11); // lower-right
+  FIELD_3RD (pt_ll, 0); // lower-left
+  FIELD_RL (unknown_rl1, 0);
+  FIELD_RL (unknown_rl2, 0);
+  FIELD_RL (unknown_rl3, 0);
+  FIELD_RL (unknown_rl4, 0);
+  FIELD_RL (unknown_rl5, 0);
+  FIELD_RL (unknown_rl6, 0);
+  FIELD_RS (unknown_rs2, 0);
+  FIELD_RL (cfb_size, 0);
+  DECODER {
+    // the cfb size drives the allocation, it must fit into data_size
+    if (FIELD_VALUE (cfb_size) > (FIELD_VALUE (data_size) > 128
+                                      ? FIELD_VALUE (data_size) - 128 : 0))
+      {
+        LOG_ERROR ("OLE2FRAME.cfb_size " FORMAT_BL " > data_size - 128",
+                   FIELD_VALUE (cfb_size));
+        FIELD_VALUE (cfb_size) = 0;
+      }
+  }
+  FIELD_BINARY (data, FIELD_VALUE (cfb_size), 310);
+#endif
 #ifdef IS_DECODER
-  dwg_decode_ole2 (_obj);
+  error |= dwg_decode_ole2 (_obj);
 #endif
 #ifdef IS_DXF
   VALUE_TFF ("OLE", 1);
@@ -5795,52 +5953,140 @@ DWG_ENTITY (PROXY_ENTITY)
   SINCE (R_2000b) {
     FIELD_BL (class_id, 91); // R2000+, ODA 20.4.90
   }
+#ifdef IS_FREE
+  FIELD_T (class_name, 0);
+#else
+  SINCE (R_2004) {
+    // "cn:" and the C++ name of the class. With r2007+ it is the first
+    // string of the string stream, which the raw data holds.
+#ifdef IS_ENCODER
+    if (dat->version < R_2007)
+      {
+        if (!_obj->class_name)
+          {
+            const BITCODE_BL _i = _obj->class_id - 500;
+            char _cn[256];
+            strcpy (_cn, "cn:");
+            if (_obj->class_id >= 500 && _i < dwg->num_classes
+                && dwg->dwg_class[_i].cppname)
+              {
+                char *_u8 = bit_T_to_utf8 (dwg->dwg_class[_i].cppname);
+                if (_u8)
+                  {
+                    strncat (_cn, _u8, sizeof (_cn) - 4);
+                    bit_free_T_utf8 (_u8, dwg->dwg_class[_i].cppname);
+                  }
+              }
+            _obj->class_name = bit_utf8_to_T (_cn);
+          }
+        FIELD_T (class_name, 0);
+      }
+#elif !defined(IS_DXF)
+    FIELD_T (class_name, 0);
+#endif
+  }
+#endif
   PRE (R_2018) {
     FIELD_BLx (version, 95);
-    FIELD_VALUE (maint_version) = FIELD_VALUE(version) >> 8;
-    FIELD_VALUE (dwg_version) = FIELD_VALUE(version) & 0xff;
+    FIELD_VALUE (maint_version) = FIELD_VALUE(version) >> 16;
+    FIELD_VALUE (dwg_version) = FIELD_VALUE(version) & 0xffff;
     LOG_TRACE ("> maint_version: %x\n", _obj->maint_version);
     LOG_TRACE ("> dwg_version: %x\n", _obj->dwg_version);
   }
+#ifdef IS_ENCODER
+  // from DXF or an older version only DXF 95 is set
+  if (!FIELD_VALUE (dwg_version) && !FIELD_VALUE (maint_version))
+    {
+      FIELD_VALUE (maint_version) = FIELD_VALUE (version) >> 16;
+      FIELD_VALUE (dwg_version) = FIELD_VALUE (version) & 0xffff;
+    }
+#endif
   SINCE (R_2018) {
     FIELD_BLx (dwg_version, 0);
     FIELD_BLx (maint_version, 0);
-    FIELD_VALUE (version) = (FIELD_VALUE(maint_version) << 8) + FIELD_VALUE(dwg_version);
+    FIELD_VALUE (version) = (FIELD_VALUE(maint_version) << 16) + FIELD_VALUE(dwg_version);
     DXF {
       FIELD_BLx (version, 95);
     }
   }
   SINCE (R_2000b) {
+#ifdef IS_DXF
+    // ODA cannot read the binary 310 data of a "DXF format" proxy from a DXF
+    VALUE_B (0, 70);
+#else
     FIELD_B (from_dxf, 70); // Original Data Format: 0 dwg, 1 dxf
+#endif
   }
 
-  // proxy_data_size is _ent->preview_size. see par 29
-  DXF_OR_PRINT {
-    // preview 92/310 is also proxy data
-    FIELD_BL (proxy_data_size, 92)
-  } else {
-    FIELD_VALUE (proxy_data_size) = _ent->preview_size;
+  // The proxy graphics (par 29) are not in the entity data, but in the preview
+  // of the common entity data. proxy_graphics is a copy of it, for DXF 92/310.
+  DECODER {
+    FIELD_VALUE (proxy_graphics_size) = 0;
+    if (_ent->preview_exists && _ent->preview && _ent->preview_size
+        && _ent->preview_size <= 0xffffffffUL)
+      {
+        _obj->proxy_graphics = (BITCODE_RC *)malloc (_ent->preview_size);
+        if (_obj->proxy_graphics)
+          {
+            memcpy (_obj->proxy_graphics, _ent->preview, _ent->preview_size);
+            FIELD_VALUE (proxy_graphics_size) = (BITCODE_BL)_ent->preview_size;
+          }
+      }
   }
-  FIELD_TF (proxy_data, _obj->proxy_data_size, 310);
+  DXF_OR_PRINT {
+    FIELD_BL (proxy_graphics_size, 92)
+  }
+#if !defined IS_DECODER && !defined IS_ENCODER
+  FIELD_BINARY (proxy_graphics, _obj->proxy_graphics_size, 310);
+#endif
 
   DECODER {
-    _obj->data_numbits = (obj->hdlpos - bit_position (dat)) & 0xFFFFFFFF;
+    // Do not trust the sizes: the data must be in the object, the stream
+    // position may already be past its end
+    int64_t _nbits = (int64_t)obj->hdlpos - (int64_t)bit_position (dat);
     if (dat->size > obj->size)
       {
         LOG_TRACE ("dat not restricted, dat->size %" PRIuSIZE
                    " > obj->size " FORMAT_RL "\n",
                    dat->size, obj->size);
-        _obj->data_numbits
-            = (((obj->address * 8) + obj->bitsize) - bit_position (dat))
-              & 0xFFFFFFFF;
+        _nbits = (int64_t)((obj->address * 8) + obj->bitsize)
+                 - (int64_t)bit_position (dat);
       }
+    if (_nbits < 0 || _nbits > (int64_t)obj->size * 8)
+      {
+        LOG_ERROR ("Invalid %s.data_numbits %" PRId64 ", object size "
+                   FORMAT_RL,
+                   obj->name, _nbits, obj->size);
+        _obj->data_numbits = 0;
+        RETURN_VALUEOUTOFBOUNDS;
+      }
+    _obj->data_numbits = (BITCODE_BL)_nbits;
     _obj->data = bit_read_bits (dat, _obj->data_numbits);
+    if (_obj->data && (_obj->data_numbits % 8))
+      {
+        // bit_read_bits packs the last bits LSB-first, but bit_write_bits and
+        // the DXF have them MSB-first
+        unsigned char _b = _obj->data[_obj->data_numbits / 8], _r = 0;
+        for (int _i = 0; _i < 8; _i++)
+          _r |= ((_b >> _i) & 1) << (7 - _i);
+        _obj->data[_obj->data_numbits / 8] = _r;
+      }
     LOG_TRACE ("> data_numbits: " FORMAT_BL " [ 93]\n", _obj->data_numbits);
     LOG_TRACE_TF (_obj->data, (_obj->data_numbits / 8) + (_obj->data_numbits % 8 ? 1 : 0));
   }
   ENCODER {
-    LOG_TRACE ("data_numbits: " FORMAT_BL " [ 93]\n", _obj->data_numbits);
-    bit_write_bits (dat, _obj->data, _obj->data_numbits);
+    BITCODE_RC *_data = _obj->data;
+    BITCODE_BL _nbits = _obj->data_numbits;
+    // The DXF groups of a proxy from a DXF have their texts in the data
+    // until r2004, and in the string stream since r2007.
+    const bool _conv
+        = _obj->from_dxf && _obj->data
+          && (dwg->header.from_version >= R_2007) != (dat->version >= R_2007)
+          && !dwg_proxy_dxf_data (obj, dat->version, &_data, &_nbits);
+    LOG_TRACE ("data_numbits: " FORMAT_BL " [ 93]\n", _nbits);
+    bit_write_bits (dat, _data, _nbits);
+    if (_conv)
+      free (_data);
   }
   DXF_OR_PRINT {
     unsigned bytes = _obj->data_numbits / 8;
@@ -5852,6 +6098,13 @@ DWG_ENTITY (PROXY_ENTITY)
     FIELD_BINARY (data, _obj->data_numbits / 8, 0);
   }
 
+#ifdef IS_ENCODER
+  // the raw r2007+ data already holds the string stream and its footer, as
+  // in PROXY_OBJECT, also from a DXF or JSON of a r2007+ source.
+  if (dat->version >= R_2007
+      && (dwg->header.from_version >= R_2007 || _obj->from_dxf))
+    str_dat = dat;
+#endif
   COMMON_ENTITY_HANDLE_DATA;
 #ifdef IS_DECODER
   {
@@ -5859,7 +6112,8 @@ DWG_ENTITY (PROXY_ENTITY)
     unsigned char opts = dat->opts;
     dat->opts &= 0xf0;
     _obj->num_objids = 0;
-    while (hdl_dat->byte < hdl_dat->size)
+    // up to the last full byte, the rest is padding
+    while (bit_position (hdl_dat) + 8 <= hdl_dat->size * 8)
       {
         Dwg_Handle hdl;
         if (bit_read_H (hdl_dat, &hdl))
@@ -5888,10 +6142,12 @@ DWG_ENTITY (PROXY_ENTITY)
               unsigned code = _obj->objids[rcount1]->handleref.code;
               switch (code)
                 {
-                case 2: dxf = 330; break;
-                case 3: dxf = 340; break;
-                case 4: case 6: case 8: case 10: case 12: dxf = 350; break;
-                case 5: dxf = 360; break;
+                // DXF 330 soft pointer, 340 hard pointer, 350 soft owner
+                // and 360 hard owner are the DWG handle codes 4, 5, 2 and 3
+                case 2: dxf = 350; break;
+                case 3: dxf = 360; break;
+                case 4: case 6: case 8: case 10: case 12: dxf = 330; break;
+                case 5: dxf = 340; break;
                 default: LOG_ERROR ("Illegal %s objids[%u].code %u", obj->name,
                                     rcount1, code);
                 }
@@ -5930,19 +6186,76 @@ DWG_OBJECT (PROXY_OBJECT)
     FIELD_BL (proxy_id, 90);
   }
   SINCE (R_2000b) {
+#ifdef IS_DXF
+    {
+      // The CLASSES of the DXF skip some classes (LAYOUT, ACDBPLACEHOLDER
+      // since r2004), so the class number is the position in the written
+      // classes.
+      BITCODE_BL _cid = _obj->class_id;
+      if (_cid >= 500 && _cid - 500 < dwg->num_classes)
+        {
+          BITCODE_BL _j, _skipped = 0;
+          for (_j = 0; _j < _cid - 500; _j++)
+            {
+              const Dwg_Class *_k = &dwg->dwg_class[_j];
+              if (!_k->dxfname
+                  || (dat->version >= R_2004
+                      && (strEQc (_k->dxfname, "ACDBPLACEHOLDER")
+                          || strEQc (_k->dxfname, "LAYOUT"))))
+                _skipped++;
+            }
+          _cid -= _skipped;
+        }
+      VALUE_BL (_cid, 91);
+    }
+#else
     FIELD_BL (class_id, 91); // R2000+, ODA 20.4.90
+#endif
   }
+#ifdef IS_FREE
+  FIELD_T (class_name, 0);
+#else
+  SINCE (R_2004) {
+    // "cn:" and the C++ name of the class. With r2007+ it is the first
+    // string of the string stream, which the raw data holds.
+#ifdef IS_ENCODER
+    if (dat->version < R_2007)
+      {
+        if (!_obj->class_name)
+          {
+            const BITCODE_BL _i = _obj->class_id - 500;
+            char _cn[256];
+            strcpy (_cn, "cn:");
+            if (_obj->class_id >= 500 && _i < dwg->num_classes
+                && dwg->dwg_class[_i].cppname)
+              {
+                char *_u8 = bit_T_to_utf8 (dwg->dwg_class[_i].cppname);
+                if (_u8)
+                  {
+                    strncat (_cn, _u8, sizeof (_cn) - 4);
+                    bit_free_T_utf8 (_u8, dwg->dwg_class[_i].cppname);
+                  }
+              }
+            _obj->class_name = bit_utf8_to_T (_cn);
+          }
+        FIELD_T (class_name, 0);
+      }
+#elif !defined(IS_DXF)
+    FIELD_T (class_name, 0);
+#endif
+  }
+#endif
   PRE (R_2018) {
     FIELD_BLx (version, 95);
-    FIELD_VALUE (maint_version) = FIELD_VALUE(version) >> 8;
-    FIELD_VALUE (dwg_version) = FIELD_VALUE(version) & 0xff;
+    FIELD_VALUE (maint_version) = FIELD_VALUE(version) >> 16;
+    FIELD_VALUE (dwg_version) = FIELD_VALUE(version) & 0xffff;
     LOG_TRACE ("> maint_version: %x\n", _obj->maint_version);
     LOG_TRACE ("> dwg_version: %x\n", _obj->dwg_version);
   }
   SINCE (R_2018) {
     FIELD_BLx (dwg_version, 0);
     FIELD_BLx (maint_version, 0);
-    FIELD_VALUE (version) = (FIELD_VALUE(maint_version) << 8) + FIELD_VALUE(dwg_version);
+    FIELD_VALUE (version) = (FIELD_VALUE(maint_version) << 16) + FIELD_VALUE(dwg_version);
     DXF {
       FIELD_BLx (version, 95);
     }
@@ -5953,37 +6266,92 @@ DWG_OBJECT (PROXY_OBJECT)
   }
 
   DECODER {
-    _obj->data_numbits = (obj->hdlpos - bit_position (dat)) & 0xFFFFFFFF;
+    // Do not trust the sizes: the data must be in the object, the stream
+    // position may already be past its end
+    int64_t _nbits = (int64_t)obj->hdlpos - (int64_t)bit_position (dat);
     if (dat->size > obj->size)
       {
         LOG_TRACE ("dat not restricted, dat->size %" PRIuSIZE
                    " > obj->size " FORMAT_RL "\n",
                    dat->size, obj->size);
-        _obj->data_numbits
-            = (((obj->address * 8) + obj->bitsize) - bit_position (dat))
-              & 0xFFFFFFFF;
+        _nbits = (int64_t)((obj->address * 8) + obj->bitsize)
+                 - (int64_t)bit_position (dat);
       }
+    if (_nbits < 0 || _nbits > (int64_t)obj->size * 8)
+      {
+        LOG_ERROR ("Invalid %s.data_numbits %" PRId64 ", object size "
+                   FORMAT_RL,
+                   obj->name, _nbits, obj->size);
+        _obj->data_numbits = 0;
+        RETURN_VALUEOUTOFBOUNDS;
+      }
+    _obj->data_numbits = (BITCODE_BL)_nbits;
     _obj->data = bit_read_bits (dat, _obj->data_numbits);
+    if (_obj->data && (_obj->data_numbits % 8))
+      {
+        // bit_read_bits packs the last bits LSB-first, but bit_write_bits and
+        // the DXF have them MSB-first
+        unsigned char _b = _obj->data[_obj->data_numbits / 8], _r = 0;
+        for (int _i = 0; _i < 8; _i++)
+          _r |= ((_b >> _i) & 1) << (7 - _i);
+        _obj->data[_obj->data_numbits / 8] = _r;
+      }
     LOG_TRACE ("> data_numbits: " FORMAT_BL " [ 93]\n", _obj->data_numbits);
     LOG_TRACE_TF (_obj->data, (_obj->data_numbits / 8) + (_obj->data_numbits % 8 ? 1 : 0));
   }
   ENCODER {
-    LOG_TRACE ("data_numbits: " FORMAT_BL " [ 93]\n", _obj->data_numbits);
-    bit_write_bits (dat, _obj->data, _obj->data_numbits);
+    BITCODE_RC *_data = _obj->data;
+    BITCODE_BL _nbits = _obj->data_numbits;
+    // The DXF groups of a proxy from a DXF have their texts in the data
+    // until r2004, and in the string stream since r2007.
+    const bool _conv
+        = _obj->from_dxf && _obj->data
+          && (dwg->header.from_version >= R_2007) != (dat->version >= R_2007)
+          && !dwg_proxy_dxf_data (obj, dat->version, &_data, &_nbits);
+    // ODA only reads a whole number of bytes in r2000-r2004, which the DXF
+    // of AutoCAD (161) does not have.
+    if (!_obj->from_dxf && (dwg->opts & DWG_OPTS_INDXF)
+        && dat->version < R_2007)
+      _nbits = (_nbits + 7) & ~7U;
+    LOG_TRACE ("data_numbits: " FORMAT_BL " [ 93]\n", _nbits);
+    bit_write_bits (dat, _data, _nbits);
+    if (_conv)
+      free (_data);
   }
   DXF_OR_PRINT {
     unsigned bytes = _obj->data_numbits / 8;
     if (_obj->data_numbits % 8) bytes++;
     FIELD_BL (data_numbits, 93)
-    FIELD_BINARY (data, bytes, 310);
+  FIELD_BINARY (data, bytes, 310);
   }
   FREE {
     FIELD_BINARY (data, _obj->data_numbits / 8, 0);
   }
 
+#ifdef IS_ENCODER
+  {
+    // the raw data of a r2007+ DWG already holds the string stream and its
+    // footer, also via JSON and our DXF (93). Not so from the DXF of AutoCAD
+    // (161) or across versions.
+    Bit_Chain *_ostr = str_dat;
+    str_dat = (dat->version >= R_2007
+               && ((dwg->header.from_version == dat->version
+                    && (!(dwg->opts & DWG_OPTS_INDXF) || _obj->raw_data))
+                   // the DXF groups, converted or with their string stream
+                   || (_obj->from_dxf
+                       && (dwg->header.from_version < R_2007
+                           || _obj->raw_data))))
+                  ? dat
+                  : _ostr;
+    START_OBJECT_HANDLE_STREAM;
+  }
+#else
   START_OBJECT_HANDLE_STREAM;
+#endif
 #if defined(IS_DECODER)
-  while (hdl_dat->byte < hdl_dat->size - 1)
+  // up to the last full byte, the rest is padding. Keep consecutive
+  // duplicates, which PUSH_HV would drop.
+  while (bit_position (hdl_dat) + 8 <= hdl_dat->size * 8)
     {
       Dwg_Handle hdl;
       if (bit_read_H (hdl_dat, &hdl))
@@ -5992,7 +6360,15 @@ DWG_OBJECT (PROXY_OBJECT)
         {
           BITCODE_H ref
               = dwg_add_handleref (dwg, hdl.code, hdl.value, NULL);
-          PUSH_HV (_obj, num_objids, objids, ref);
+          BITCODE_H *tmp = (BITCODE_H *)realloc (
+              _obj->objids, (_obj->num_objids + 1) * sizeof (BITCODE_H));
+          if (!tmp)
+            return error | DWG_ERR_OUTOFMEM;
+          _obj->objids = tmp;
+          _obj->objids[_obj->num_objids] = ref;
+          LOG_TRACE ("objids[%u] = " FORMAT_REF " [H]\n", _obj->num_objids,
+                     ARGS_REF (ref));
+          _obj->num_objids++;
         }
     }
   LOG_TRACE ("num_objids: " FORMAT_BL "\n", _obj->num_objids);
@@ -6010,10 +6386,12 @@ DWG_OBJECT (PROXY_OBJECT)
           unsigned code = _obj->objids[rcount1]->handleref.code;
           switch (code)
             {
-            case 2: dxf = 330; break;
-            case 3: dxf = 340; break;
-            case 4: case 6: case 8: case 10: case 12: dxf = 350; break;
-            case 5: dxf = 360; break;
+            // DXF 330 soft pointer, 340 hard pointer, 350 soft owner and 360
+            // hard owner are the DWG handle codes 4, 5, 2 and 3
+            case 2: dxf = 350; break;
+            case 3: dxf = 360; break;
+            case 4: case 6: case 8: case 10: case 12: dxf = 330; break;
+            case 5: dxf = 340; break;
             default: LOG_ERROR ("Illegal %s objids[%u].code %u", obj->name,
                                 rcount1, code);
             }
@@ -6032,7 +6410,7 @@ DWG_OBJECT_END
 /* removed: TABLE_value_fields - now in dwg_spec_shared.h */
 #if 0
 #define TABLE_value_fields_REMOVED(value)                                     \
-  PRE (R_2007a) { FIELD_VALUE (value.data_type) &= ~0x200; }                   \
+  PRE (R_2007) { FIELD_VALUE (value.data_type) &= ~0x200; }                   \
   LATER_VERSIONS { FIELD_BL (value.format_flags, 93); }                       \
   FIELD_BL (value.data_type, 90);                                             \
   if (!(dat->version >= R_2007 && FIELD_VALUE (value.format_flags) & 1))      \
@@ -6071,7 +6449,7 @@ DWG_OBJECT_END
           LOG_ERROR ("Unknown data type in TABLE entity: \"kResBuf\".\n")     \
           break;                                                              \
         case 512: /* kGeneral since r2007*/                                   \
-          SINCE (R_2007a) { FIELD_BL (value.data_size, 0); }                   \
+          SINCE (R_2007) { FIELD_BL (value.data_size, 0); }                   \
           else                                                                \
           {                                                                   \
             LOG_ERROR (                                                       \
@@ -6089,7 +6467,7 @@ DWG_OBJECT_END
           /*return DWG_ERR_INVALIDTYPE; */                                    \
         }                                                                     \
     }                                                                         \
-  SINCE (R_2007a)                                                              \
+  SINCE (R_2007)                                                              \
   {                                                                           \
     FIELD_BL (value.unit_type, 94);                                           \
     FIELD_T (value.format_string, 300);                                       \
@@ -6104,7 +6482,7 @@ DWG_OBJECT (FIELD)
   FIELD_T (id, 1);
   FIELD_T (code, 2); // and code 3 for subsequent >255 chunks
   DXF {
-    PRE (R_2007a) {
+    PRE (R_2007) {
       FIELD_TV (format, 4);
     }
   }
@@ -6119,7 +6497,7 @@ DWG_OBJECT (FIELD)
     HANDLE_VECTOR (objects, num_objects, 5, 331);
   }
 #ifndef IS_DXF
-  PRE (R_2007a) {
+  PRE (R_2007) {
     FIELD_TV (format, 4);
   }
 #endif
@@ -6130,7 +6508,11 @@ DWG_OBJECT (FIELD)
   FIELD_BL (evaluation_error_code, 96);
   //DEBUG_HERE_OBJ
   FIELD_T (evaluation_error_msg, 300);
-  TABLE_value_fields (value) // lgtm[cpp/use-after-free] codeql[cpp/use-after-free]
+#ifdef IS_DXF
+  PRE (R_2007) { TABLE_value_fields (value) }
+#else
+  TABLE_value_fields (value)
+#endif
   if (error & DWG_ERR_INVALIDTYPE)
     return error;
 
@@ -6157,6 +6539,7 @@ DWG_OBJECT (FIELD)
   REPEAT_BLOCK
       SUB_FIELD_T (childval[rcount1],key, 6);
       TABLE_value_fields (childval[rcount1].value)
+      DXF { SINCE (R_2007) { VALUE_TFF ("ACVALUE_END", 304); } }
       if (error & DWG_ERR_INVALIDTYPE)
         {
           JSON_END_REPEAT (childval);
@@ -6166,6 +6549,11 @@ DWG_OBJECT (FIELD)
   END_REPEAT_BLOCK
   END_REPEAT (childval)
   DXF {
+    SINCE (R_2007) {
+      VALUE_TFF ("ACFD_FIELD_VALUE", 7);
+      TABLE_value_fields (value)
+      VALUE_TFF ("ACVALUE_END", 304);
+    }
     FIELD_T (value_string, 301); // TODO: and 9 for subsequent >255 chunks
     FIELD_BL (value_string_length, 98); //ODA bug TV
   }

@@ -54,8 +54,8 @@ hand-written stand-in for what autotools would generate.
 and no submodule at all. A `build.rs` that referenced `repo_root/lib/libredwg` would work
 only inside this workspace and fail for every published consumer -- a failure mode
 confirmed with `cargo publish --dry-run`. So `crates/libredwg-sys/vendor/libredwg/` holds
-a copy of exactly the files this crate compiles: 24 `.c` files plus every header,
-`.spec`, `.inc` and codepage table they `#include`, 112 files in total
+a copy of exactly the files this crate compiles: 30 `.c` files plus every header,
+`.spec`, `.inc`, `.c` and codepage table they `#include`, 139 files in total
 (`git ls-files crates/libredwg-sys/vendor | wc -l`), a subset rather than the whole
 submodule. The files that carry a local patch are marked in the source with a
 dated `uncad local patch` comment and listed in `crates/libredwg-sys/NOTICE.md` (see

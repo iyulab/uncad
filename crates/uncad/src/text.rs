@@ -1,23 +1,22 @@
 //! Text fields as UTF-8 `String`s, decoded here from what LibreDWG holds.
 //!
-//! How a DWG's strings sit in LibreDWG's memory depends on its version, and
-//! the library's text accessors (`dwg_dynapi_*_utf8text`,
-//! `dwg_dynapi_handle_name`) convert only one of the cases:
+//! Every text field LibreDWG reads is a `Dwg_String`: its characters with
+//! their count, their width and their codepage --
 //!
-//! - **R2007 and later:** stored as UTF-16 (`TU`); the accessors convert
-//!   them to UTF-8 themselves.
-//! - **Before R2007:** stored as the file's own 8-bit bytes (`TV`) in the
-//!   drawing's codepage -- `header.codepage`, read from the DWG header --
-//!   and handed out unchanged, whatever the `utf8` in the accessor's name
-//!   says. Read as UTF-8, every non-ASCII character of a CP949 or CP1252
-//!   drawing would come out as mojibake or U+FFFD.
+//! - **R2007 and later:** UTF-16 (`TU`), two bytes a character.
+//! - **Before R2007:** the file's own 8-bit bytes (`TV`) in the drawing's
+//!   codepage -- `header.codepage`, read from the DWG header.
+//! - **Codepage 0:** UTF-8, which only an importer stores.
 //!
-//! [`TextDecoder`] is the one place any of this becomes a `String`. It knows
-//! which case the drawing is, reads each stored string in the width it was
-//! stored in (`crate::dynapi::StoredWidth`), decodes 8-bit bytes through the
-//! library's own codepage tables, and reports whatever it could not decode
-//! in `read_diagnostics` (`TEXT_ENCODING: ...`) rather than replacing it in
-//! silence: a string that is wrong is never presented as one that is right.
+//! The library can convert any of them to UTF-8 itself, but it does not say
+//! when a byte has no character in its codepage. [`TextDecoder`] is the one
+//! place any of this becomes a `String`: it reads each string in the width
+//! and codepage it carries (`crate::dynapi::read_dwg_string`), decodes 8-bit
+//! bytes through the library's own codepage tables, and reports whatever it
+//! could not decode in `read_diagnostics` (`TEXT_ENCODING: ...`) rather than
+//! replacing it in silence: a string that is wrong is never presented as one
+//! that is right. The strings that are not `Dwg_String`s (extended data)
+//! say their width themselves and are in the drawing's codepage.
 //! Escape sequences in the text (`\U+XXXX`, `\M+nXXXX` -- how a drawing
 //! stores a character its codepage cannot hold, in any string) are storage,
 //! not text, and are undone here too, through
@@ -28,11 +27,11 @@
 use std::cell::RefCell;
 use std::ffi::{c_void, CStr};
 
-use crate::dynapi::{self, RawText, StoredWidth};
+use crate::dynapi::{self, RawText};
 
 /// `Dwg_Codepage` values this module treats specially; the numbers are the
 /// `header.codepage` values LibreDWG's `codepages.h` fixes them to.
-const CP_UTF8: u16 = 0;
+pub(crate) const CP_UTF8: u16 = 0;
 /// DOS Shift-JIS: double-byte, although `dwg_codepage_isasian` leaves it out.
 const CP_CP932: u16 = 22;
 /// DOS Big5: an EUC-style encoding whose lead and trail bytes are all >= 0x80.
@@ -192,22 +191,11 @@ pub fn decode_codepage(bytes: &[u8], codepage: u16) -> (String, usize) {
     (text, unmapped)
 }
 
-/// How one drawing's strings sit in LibreDWG's memory -- see the module doc.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Storage {
-    /// R2007 and later: UTF-16, which the accessors convert themselves.
-    WideDwg,
-    /// Before R2007: 8-bit bytes in the drawing's codepage, which always
-    /// applies -- a DWG never holds UTF-8 in a codepage string.
-    Narrow,
-}
-
 /// Decodes every string of one drawing and collects what it could not
 /// decode. One per `parse()`, created once the drawing is read (its codepage
-/// and version are known then) and consumed after the last string.
+/// is known then) and consumed after the last string.
 pub struct TextDecoder {
     codepage: u16,
-    storage: Storage,
     warnings: RefCell<Vec<String>>,
 }
 
@@ -215,27 +203,17 @@ impl TextDecoder {
     /// # Safety
     /// `dwg` must be a live, successfully read `Dwg_Data`.
     pub unsafe fn new(dwg: *mut libredwg_sys::Dwg_Data) -> Self {
-        // SAFETY: the shim reads header fields of a live Dwg_Data (caller
+        // SAFETY: the shim reads a header field of a live Dwg_Data (caller
         // contract) and null-checks it itself.
-        let (codepage, wide) = unsafe {
-            (
-                libredwg_sys::uncad_dwg_codepage(dwg),
-                libredwg_sys::uncad_dwg_is_wide_string(dwg) != 0,
-            )
-        };
-        let storage = if wide {
-            Storage::WideDwg
-        } else {
-            Storage::Narrow
-        };
+        let codepage = unsafe { libredwg_sys::uncad_dwg_codepage(dwg) };
         TextDecoder {
             codepage,
-            storage,
             warnings: RefCell::new(Vec::new()),
         }
     }
 
-    /// The codepage 8-bit strings are decoded with (`header.codepage`).
+    /// The drawing's codepage (`header.codepage`): the one the 8-bit strings
+    /// that are not `Dwg_String`s are decoded with.
     pub fn codepage(&self) -> u16 {
         self.codepage
     }
@@ -261,27 +239,15 @@ impl TextDecoder {
     pub(crate) fn for_tests() -> Self {
         TextDecoder {
             codepage: 0,
-            storage: Storage::Narrow,
             warnings: RefCell::new(Vec::new()),
         }
     }
 
-    /// The width of a string the library hands out unconverted. For an
-    /// R2007+ drawing that happens only when its accessor could not find the
-    /// object the pointer belongs to (a struct embedded in another object),
-    /// and the string is then the stored UTF-16.
-    fn stored_width(&self) -> StoredWidth {
-        match self.storage {
-            Storage::WideDwg => StoredWidth::Wide,
-            Storage::Narrow => StoredWidth::Bytes,
-        }
-    }
-
-    /// A text field (`BITCODE_T`/`TV`/`TU`) of an entity or object, decoded.
-    /// `None` only when the field does not exist or is a null string; a
-    /// string that is present always comes back, decoded as far as it can be.
+    /// A text field (`BITCODE_T`) of an entity or object, decoded. `None`
+    /// only when the field does not exist or is a null string; a string that
+    /// is present always comes back, decoded as far as it can be.
     pub fn field(&self, entity: *mut c_void, dxfname: &str, field: &str) -> Option<String> {
-        let raw = dynapi::get_text(entity, dxfname, field, self.stored_width())?;
+        let raw = dynapi::get_text(entity, dxfname, field)?;
         Some(self.decode_raw(raw, || {
             // SAFETY: entity is the type-specific struct pointer of a live
             // object (get_text just read a field through it); the accessor
@@ -291,38 +257,30 @@ impl TextDecoder {
         }))
     }
 
-    /// A text field read as a raw pointer rather than through the library's
-    /// text accessor -- a field of a struct embedded in another object
-    /// (LAYOUT's `plotsettings`), which the accessor cannot place --
-    /// decoded by the same rules as [`field`](Self::field). `None` for a null
-    /// pointer.
+    /// A text field read as a `Dwg_String` pointer the shim or an embedded
+    /// struct handed out rather than through dynapi -- a field of a struct
+    /// embedded in another object (LAYOUT's `plotsettings`), a TABLE cell's
+    /// text -- decoded by the same rules as [`field`](Self::field). `None`
+    /// for a null pointer.
     ///
     /// # Safety
     /// `ptr` must be null or the value of the `dxfname.field` string field
     /// of an object of the drawing this decoder was made for, still live.
     pub unsafe fn stored_field(
         &self,
-        ptr: *const std::os::raw::c_char,
+        ptr: *const libredwg_sys::Dwg_String,
         dxfname: &str,
         field: &str,
     ) -> Option<String> {
-        if ptr.is_null() {
-            return None;
-        }
-        // Nothing has converted this one: an R2007+ drawing's string is its
-        // stored UTF-16 here, which stored_width already answers.
-        let width = self.stored_width();
-        // SAFETY: a live string field of this drawing (caller contract),
-        // read in the width this drawing stores it in.
-        let raw = unsafe { dynapi::read_stored(ptr, width) };
+        // SAFETY: a live string field of this drawing (caller contract).
+        let raw = unsafe { dynapi::read_dwg_string(ptr) }?;
         Some(self.decode_raw(raw, || format!("{dxfname}.{field}")))
     }
 
     /// A text field of a struct embedded in an object (a LAYOUT's plot
-    /// settings), decoded like [`Self::field`]: the library's text accessor
-    /// cannot see through the embedded struct, so the pointer is read with
-    /// [`dynapi::get_sub_field`] and decoded by [`Self::stored_field`] in
-    /// the width this drawing stores it in.
+    /// settings), decoded like [`Self::field`]: dynapi cannot see through
+    /// the embedded struct, so the pointer is read with
+    /// [`dynapi::get_sub_field`] and decoded by [`Self::stored_field`].
     pub fn sub_field(
         &self,
         object: *mut c_void,
@@ -331,7 +289,7 @@ impl TextDecoder {
         sub_dxfname: &str,
         field: &str,
     ) -> Option<String> {
-        let ptr = dynapi::get_sub_field::<*const std::os::raw::c_char>(
+        let ptr = dynapi::get_sub_field::<*const libredwg_sys::Dwg_String>(
             object,
             dxfname,
             sub_field,
@@ -350,7 +308,7 @@ impl TextDecoder {
         dwg: *mut libredwg_sys::Dwg_Data,
         handle: *mut libredwg_sys::Dwg_Object_Ref,
     ) -> Option<String> {
-        let raw = dynapi::handle_name(dwg, handle, self.stored_width())?;
+        let raw = dynapi::handle_name(dwg, handle)?;
         Some(self.decode_raw(raw, || {
             // SAFETY: handle is non-null (handle_name returned) and a
             // Dwg_Object_Ref the live Dwg_Data owns.
@@ -360,21 +318,17 @@ impl TextDecoder {
     }
 
     /// The name of the table entry a reference points at, decoded -- see
-    /// `dynapi::table_entry_name_bytes`. The library converts the name itself
-    /// for an R2007+ drawing, so only a pre-R2007 one is left as codepage
-    /// bytes.
+    /// `dynapi::table_entry_name`.
     pub fn table_entry_name(
         &self,
         dwg: *mut libredwg_sys::Dwg_Data,
         handle: *mut libredwg_sys::Dwg_Object_Ref,
         table: &CStr,
     ) -> Option<String> {
-        let bytes = dynapi::table_entry_name_bytes(dwg, handle, table)?;
-        let raw = match self.storage {
-            Storage::WideDwg => RawText::Converted(bytes),
-            Storage::Narrow => RawText::Bytes(bytes),
-        };
+        let raw = dynapi::table_entry_name(dwg, handle, table)?;
         Some(self.decode_raw(raw, || {
+            // SAFETY: handle is non-null (table_entry_name returned) and a
+            // Dwg_Object_Ref the live Dwg_Data owns.
             let value = unsafe { (*handle).absolute_ref };
             format!(
                 "{} entry of handle {value:X}",
@@ -383,10 +337,9 @@ impl TextDecoder {
         }))
     }
 
-    /// A text header variable (`DIMPOST`, ...), decoded. One the library
-    /// hands out unconverted is read as 8-bit bytes.
+    /// A text header variable (`DIMPOST`, ...), decoded.
     pub fn header_text(&self, dwg: *const libredwg_sys::Dwg_Data, name: &str) -> Option<String> {
-        let raw = dynapi::get_header_text(dwg, name, StoredWidth::Bytes)?;
+        let raw = dynapi::get_header_text(dwg, name)?;
         Some(self.decode_raw(raw, || format!("header variable ${name}")))
     }
 
@@ -415,7 +368,7 @@ impl TextDecoder {
                     String::from_utf16_lossy(&units)
                 }
             },
-            RawText::Bytes(bytes) => self.decode(&bytes, what),
+            RawText::Bytes(bytes, codepage) => self.decode_in(&bytes, codepage, what),
         }
     }
 
@@ -434,19 +387,23 @@ impl TextDecoder {
         }
     }
 
-    /// The decoding rule for an 8-bit string. `what` names the string for a
-    /// diagnostic and is only evaluated when one is written.
+    /// The decoding rule for an 8-bit string that is not a `Dwg_String`
+    /// (extended data): it is in the drawing's codepage. `what` names the
+    /// string for a diagnostic and is only evaluated when one is written.
     pub fn decode(&self, bytes: &[u8], what: impl FnOnce() -> String) -> String {
+        self.decode_in(bytes, self.codepage, what)
+    }
+
+    /// The decoding rule for 8-bit bytes in `codepage`.
+    fn decode_in(&self, bytes: &[u8], codepage: u16, what: impl FnOnce() -> String) -> String {
         if bytes.is_ascii() {
             // ASCII is the same in every codepage this crate meets.
             return String::from_utf8_lossy(bytes).into_owned();
         }
-        // An R2007+ drawing's 8-bit strings are UTF-8: the accessors
-        // converted them.
-        if self.storage == Storage::WideDwg || self.codepage == CP_UTF8 {
+        if codepage == CP_UTF8 {
             return self.decode_utf8(bytes, what);
         }
-        if !has_codepage_tables(self.codepage) {
+        if !has_codepage_tables(codepage) {
             return match std::str::from_utf8(bytes) {
                 Ok(text) => text.to_string(),
                 Err(_) => {
@@ -454,19 +411,19 @@ impl TextDecoder {
                         "TEXT_ENCODING: {}: codepage {} cannot be decoded and the bytes are \
                          not UTF-8; invalid sequences replaced with U+FFFD",
                         what(),
-                        codepage_label(self.codepage)
+                        codepage_label(codepage)
                     ));
                     String::from_utf8_lossy(bytes).into_owned()
                 }
             };
         }
-        let (text, unmapped) = decode_codepage(bytes, self.codepage);
+        let (text, unmapped) = decode_codepage(bytes, codepage);
         if unmapped > 0 {
             self.warn(format!(
                 "TEXT_ENCODING: {}: {unmapped} byte(s) have no character in codepage {}; \
                  replaced with U+FFFD",
                 what(),
-                codepage_label(self.codepage)
+                codepage_label(codepage)
             ));
         }
         text
@@ -483,16 +440,15 @@ mod tests {
     const ANSI_950: u16 = 41;
     const ANSI_932: u16 = 38;
 
-    fn decoder(codepage: u16, storage: Storage) -> TextDecoder {
+    fn decoder(codepage: u16) -> TextDecoder {
         TextDecoder {
             codepage,
-            storage,
             warnings: RefCell::new(Vec::new()),
         }
     }
 
     fn narrow(codepage: u16) -> TextDecoder {
-        decoder(codepage, Storage::Narrow)
+        decoder(codepage)
     }
 
     #[test]
@@ -634,36 +590,77 @@ mod tests {
         }
     }
 
+    /// A `Dwg_String` laid out as the library allocates it: the header,
+    /// then `len` characters of `width` bytes and a zero character.
+    fn dwg_string(codepage: u16, width: u8, text: &[u8]) -> Vec<u64> {
+        let header = std::mem::offset_of!(libredwg_sys::Dwg_String, str_);
+        let len = text.len() / width as usize;
+        let mut bytes = vec![0u8; header + text.len() + width as usize];
+        bytes[..4].copy_from_slice(&(len as u32).to_ne_bytes());
+        bytes[4..6].copy_from_slice(&codepage.to_ne_bytes());
+        bytes[6] = width;
+        bytes[header..header + text.len()].copy_from_slice(text);
+        let mut words = vec![0u64; bytes.len().div_ceil(8)];
+        // SAFETY: words has at least bytes.len() bytes.
+        unsafe {
+            std::ptr::copy_nonoverlapping(bytes.as_ptr(), words.as_mut_ptr().cast(), bytes.len())
+        };
+        words
+    }
+
+    fn read(d: &TextDecoder, s: &[u64]) -> Option<String> {
+        // SAFETY: a Dwg_String laid out by dwg_string.
+        unsafe { d.stored_field(s.as_ptr().cast(), "LAYOUT", "layout_name") }
+    }
+
     #[test]
-    fn a_wide_string_drawing_is_utf8_whatever_its_codepage_says() {
-        let d = decoder(ANSI_949, Storage::WideDwg);
+    fn a_string_is_read_in_its_own_codepage_not_the_drawings() {
+        let (as_cp949, _) = decode_codepage(b"\xB5\xB5", ANSI_949);
+        let d = decoder(ANSI_1252);
         assert_eq!(
-            d.decode("\u{B3C4}".as_bytes(), || unreachable!()),
-            "\u{B3C4}"
+            read(&d, &dwg_string(ANSI_949, 1, b"\xB5\xB5")).unwrap(),
+            as_cp949
         );
         assert!(d.into_warnings().is_empty());
+    }
+
+    #[test]
+    fn a_utf8_string_is_utf8_whatever_the_drawings_codepage_says() {
+        let d = decoder(ANSI_949);
+        let s = dwg_string(CP_UTF8, 1, "\u{B3C4}".as_bytes());
+        assert_eq!(read(&d, &s).unwrap(), "\u{B3C4}");
+        assert!(d.into_warnings().is_empty());
         // Bytes that are not UTF-8 are reported, never guessed at.
-        let d = decoder(ANSI_949, Storage::WideDwg);
+        let d = decoder(ANSI_949);
         assert_eq!(
-            d.decode(b"\xB5\xB5", || "MTEXT.text".into()),
+            read(&d, &dwg_string(CP_UTF8, 1, b"\xB5\xB5")).unwrap(),
             "\u{FFFD}\u{FFFD}"
         );
         assert_eq!(d.into_warnings().len(), 1);
     }
 
     #[test]
-    fn a_stored_utf16_string_is_read_to_its_16_bit_nul() {
-        // U+AC00 then "A" and a 16-bit NUL: the first byte of U+AC00 in memory is 0x00,
+    fn a_wide_string_is_read_for_its_length() {
+        // U+AC00 then "A": the first byte of U+AC00 in memory is 0x00,
         // where an 8-bit read would have stopped with nothing.
-        let units: [u16; 3] = [0xAC00, 0x0041, 0];
-        let d = decoder(CP_UTF16, Storage::WideDwg);
-        let got = unsafe { d.stored_field(units.as_ptr().cast(), "LAYOUT", "layout_name") };
-        assert_eq!(got.as_deref(), Some("\u{AC00}A"));
+        let mut text = Vec::new();
+        for unit in [0xAC00u16, 0x0041] {
+            text.extend_from_slice(&unit.to_ne_bytes());
+        }
+        let d = decoder(ANSI_949);
+        assert_eq!(
+            read(&d, &dwg_string(CP_UTF16, 2, &text)).unwrap(),
+            "\u{AC00}A"
+        );
         // An unpaired surrogate is replaced and reported.
-        let units: [u16; 2] = [0xD800, 0];
-        let got = unsafe { d.stored_field(units.as_ptr().cast(), "LAYOUT", "layout_name") };
-        assert_eq!(got.as_deref(), Some("\u{FFFD}"));
+        let s = dwg_string(CP_UTF16, 2, &0xD800u16.to_ne_bytes());
+        assert_eq!(read(&d, &s).unwrap(), "\u{FFFD}");
         assert_eq!(d.into_warnings().len(), 1);
+        // A null string is no string.
+        assert_eq!(
+            unsafe { decoder(0).stored_field(std::ptr::null(), "LAYOUT", "x") },
+            None
+        );
     }
 
     #[test]

@@ -829,7 +829,11 @@ struct TextPlacement {
 /// - The alignment point (DXF 11) exists only for a justified text:
 ///   dwg.h's `alignment_pt` is "optional, when dataflags & 2, i.e. 72/73 !=
 ///   0", and for left/baseline text the field holds whatever the decoder
-///   left in it, which is not a point the file stated.
+///   left in it, which is not a point the file stated. From R2000 a
+///   justified text may leave the point out too (dataflags bit 0x02); the
+///   library then copies the insertion point into the field, but the point
+///   such a record stands for is the origin -- what a DXF of the same drawing writes as
+///   group 11 and what the library read before it began filling the field.
 /// - The width factor (DXF 41) is a ratio whose default is 1; a 0 is no
 ///   width at all, and it is what a hand-written DXF that leaves the group
 ///   out reads as, so it is 1 too.
@@ -873,7 +877,15 @@ fn text_placement(
         horizontal,
         vertical,
         alignment_point: justified
-            .then(|| get_point2d(entity_ptr, dxfname, "alignment_pt"))
+            .then(|| {
+                let left_out = get_field::<u8>(entity_ptr, dxfname, "dataflags")
+                    .is_some_and(|flags| flags & 0x02 != 0);
+                if left_out {
+                    Some(Point2D { x: 0.0, y: 0.0 })
+                } else {
+                    get_point2d(entity_ptr, dxfname, "alignment_pt")
+                }
+            })
             .flatten(),
         width_factor: get_field::<f64>(entity_ptr, dxfname, "width_factor")
             .filter(|w| *w != 0.0)
@@ -971,7 +983,7 @@ fn text_style(
 /// Two independent readers of the format (ezdxf's image boundary and
 /// acadrust's wipeout) agree on this.
 fn wipeout_boundary(entity_ptr: *mut std::ffi::c_void) -> Vec<Point2D> {
-    let Some(pt0) = get_point3d(entity_ptr, "WIPEOUT", "pt0") else {
+    let Some(pt0) = get_point3d(entity_ptr, "WIPEOUT", "origin") else {
         return Vec::new();
     };
     let uvec = get_point3d(entity_ptr, "WIPEOUT", "uvec").unwrap_or(Point3D {
@@ -2337,7 +2349,7 @@ unsafe fn entity_image(
     common: EntityCommon,
 ) -> Option<Entity> {
     let point = |field: &str| get_point3d(entity_ptr, "IMAGE", field).unwrap_or_default();
-    let (insertion_point, u_vector, v_vector) = (point("pt0"), point("uvec"), point("vvec"));
+    let (insertion_point, u_vector, v_vector) = (point("origin"), point("uvec"), point("vvec"));
     let size_pixels = get_point2d(entity_ptr, "IMAGE", "image_size").unwrap_or_default();
     let byte = |field: &str| get_field::<u8>(entity_ptr, "IMAGE", field);
     Some(Entity::Image(ImageEntity {
@@ -3079,7 +3091,7 @@ fn entity_transparency(
     dwg: *mut libredwg_sys::Dwg_Data,
     entity_ptr: *mut std::ffi::c_void,
 ) -> Option<u32> {
-    if !since(dwg, libredwg_sys::DWG_VERSION_TYPE_R_2004a) {
+    if !since(dwg, libredwg_sys::DWG_VERSION_TYPE_R_2004) {
         return None;
     }
     let color = get_common_field::<libredwg_sys::Dwg_Color>(entity_ptr, "color")?;
@@ -3499,7 +3511,7 @@ fn convert_table_grid(
                 2 => Some(TableCellKind::Block),
                 _ => None,
             };
-            let stated = |field: &str, ptr: *const std::os::raw::c_char| {
+            let stated = |field: &str, ptr: *const libredwg_sys::Dwg_String| {
                 // SAFETY: a string field of the cell of a live table, in the
                 // drawing `text` was made for.
                 unsafe { text.stored_field(ptr, "TABLE_Cell", field) }.filter(|s| !s.is_empty())

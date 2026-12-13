@@ -36,7 +36,7 @@
 #    define IF_ENCODE_FROM_EARLIER if (0)
 #    define IF_ENCODE_FROM_EARLIER_OR_DXF if (0)
 #    define IF_ENCODE_FROM_PRE_R13 if (0)
-#    define IF_ENCODE_FROM_PRE_R2000 if (0)
+#    define IF_ENCODE_FROM_PRE_2000 if (0)
 #  endif
 #  ifndef IF_ENCODE_SINCE_R13
 #    define IF_ENCODE_SINCE_R13 if (0)
@@ -87,13 +87,20 @@
 #    define RETURN_VALUEOUTOFBOUNDS return DWG_ERR_VALUEOUTOFBOUNDS
 #  endif
 
+// The decoder resets the count before the array is allocated. With an
+// importer the array exists already, and must be freed with its count.
+#  ifdef IS_DECODER
+#    define _RESET_OUTOFBOUNDS(lvalue) lvalue = 0
+#  else
+#    define _RESET_OUTOFBOUNDS(lvalue)
+#  endif
 #  ifndef IS_FREE
 #    define VALUEOUTOFBOUNDS(field, maxvalue)                                 \
       if (_IN_RANGE (_obj->field, maxvalue) && _obj->field > maxvalue)        \
         {                                                                     \
           LOG_ERROR ("Invalid %s." #field " %lu", obj ? obj->name : "",       \
                      (unsigned long)_obj->field);                             \
-          _obj->field = 0;                                                    \
+          _RESET_OUTOFBOUNDS (_obj->field);                                   \
           RETURN_VALUEOUTOFBOUNDS;                                            \
         }
 #    define SUB_VALUEOUTOFBOUNDS(o, field, maxvalue)                          \
@@ -101,19 +108,18 @@
         {                                                                     \
           LOG_ERROR ("Invalid %s." #field " %lu", obj ? obj->name : "",       \
                      (unsigned long)_obj->o.field);                           \
-          _obj->o.field = 0;                                                  \
+          _RESET_OUTOFBOUNDS (_obj->o.field);                                 \
           RETURN_VALUEOUTOFBOUNDS;                                            \
         }
 #  else
+/* free all, also what the decoder or an importer accepted above a limit */
 #    define VALUEOUTOFBOUNDS(field, maxvalue)                                 \
-      if (_IN_RANGE (_obj->field, maxvalue) && _obj->field > maxvalue)        \
+      if (0)                                                                  \
         {                                                                     \
-          RETURN_VALUEOUTOFBOUNDS;                                            \
         }
 #    define SUB_VALUEOUTOFBOUNDS(o, field, maxvalue)                          \
-      if (_IN_RANGE (_obj->o.field, maxvalue) && _obj->o.field > maxvalue)    \
+      if (0)                                                                  \
         {                                                                     \
-          RETURN_VALUEOUTOFBOUNDS;                                            \
         }
 #  endif
 
@@ -172,6 +178,15 @@
 #endif
 #ifndef KEY
 #  define KEY(nam)
+#endif
+#ifndef HASH
+#  define HASH
+#endif
+#ifndef JSON_CONNECTIONPTS
+#  define JSON_CONNECTIONPTS(conn_pts, upto)
+#endif
+#ifndef ENDHASH
+#  define ENDHASH
 #endif
 #ifndef BLOCK_NAME
 #  define BLOCK_NAME(nam, dxf) FIELD_T (nam, dxf)
@@ -277,7 +292,7 @@
 #endif
 #ifndef SUB_FIELD_2RD_VECTOR
 #  define SUB_FIELD_2RD_VECTOR(o, name, size, dxf)                            \
-    if (_obj->o.size > 0)                                                     \
+    if (_obj->o.size > 0 && _obj->o.name != NULL)                             \
       {                                                                       \
         for (vcount = 0; vcount < (BITCODE_BL)_obj->o.size; vcount++)         \
           {                                                                   \
@@ -287,7 +302,7 @@
 #endif
 #ifndef SUB_FIELD_3BD_VECTOR
 #  define SUB_FIELD_3BD_VECTOR(o, name, size, dxf)                            \
-    if (_obj->o.size > 0)                                                     \
+    if (_obj->o.size > 0 && _obj->o.name != NULL)                             \
       {                                                                       \
         for (vcount = 0; vcount < (BITCODE_BL)_obj->o.size; vcount++)         \
           {                                                                   \
@@ -461,9 +476,10 @@
 #  define FIELD_2RD_1(nam, dxf) FIELD_2RD (nam, dxf)
 #endif
 
-// double to text
+// double stored as a string, in the same stream as FIELD_T (r2007+ text
+// stream).
 #ifndef FIELD_D2T
-#  define FIELD_D2T(name, dxf) FIELD_TV (name, dxf)
+#  define FIELD_D2T(name, dxf) FIELD_T (name, dxf)
 #endif
 #ifndef LOG_TRACE_TF
 #  define LOG_TRACE_TF(var, len)
@@ -545,6 +561,16 @@
 #  define DXF_OR_PRINT if (1)
 #  undef DECODER_OR_ENCODER
 #  define DECODER_OR_ENCODER if (1)
+#else
+#  ifndef RECORD
+#    define RECORD(x)
+#  endif
+#  ifndef RECORDs
+#    define RECORDs(x)
+#  endif
+#  ifndef ENDRECORD
+#    define ENDRECORD()
+#  endif
 #endif
 
 #if defined(IS_FREE)
@@ -566,6 +592,12 @@
 
 #ifndef END_REPEAT_F
 #  define END_REPEAT_F(field)
+#endif
+
+/* A pre-R13 DXF of a r13+ drawing: only with the groups of that time.
+   Defined by the DXF writers only, a pre-R13 DWG has all its fields. */
+#ifndef DXF_PRE_R13_FROM_LATER
+#  define DXF_PRE_R13_FROM_LATER 0
 #endif
 
 #ifndef R11OPTS
@@ -640,7 +672,7 @@
 #ifndef CONTROL_HANDLE_STREAM
 #  define CONTROL_HANDLE_STREAM                                               \
     assert (obj->supertype == DWG_SUPERTYPE_OBJECT);                          \
-    PRE (R_2007a)                                                             \
+    PRE (R_2007)                                                             \
     {                                                                         \
       hdl_dat->byte = dat->byte;                                              \
       hdl_dat->bit = dat->bit;                                                \
@@ -821,25 +853,34 @@
 #  define REPEAT_CN(times, name, type)                                        \
     if (_obj->name != NULL)                                                   \
       for (rcount1 = 0; rcount1 < (BITCODE_BL)times; rcount1++)
-// checked with constant times
+// checked with constant times. The decoder checks the count against the
+// remaining bits of the object, the importers allocate by it. Here only a
+// count which no object can hold is refused, with the same estimate for the
+// size of an item. free does not stop at a count the decoder accepted, it
+// would leak the rest of the object.
+#  ifdef IS_FREE
+#    define _REPEAT_CHKTIMES(times, name, type, idx)
+#  else
+#    define _REPEAT_MAXTIMES(type)                                            \
+      ((uint64_t)DWG_MAX_OBJSIZE * 8                                          \
+       / (sizeof (type) > 32 ? 32 : sizeof (type)))
+#    define _REPEAT_CHKTIMES(times, name, type, idx)                          \
+      if (dat->version >= R_2000                                              \
+          && (uint64_t)(times) > _REPEAT_MAXTIMES (type))                     \
+        {                                                                     \
+          LOG_ERROR ("Invalid %s." #name " rcount" #idx " %ld", SAFEDXFNAME,  \
+                     (long)(times));                                          \
+          RETURN_VALUEOUTOFBOUNDS;                                            \
+        }
+#  endif
 #  define REPEAT_N(times, name, type)                                         \
-    if (dat->version >= R_2000 && (BITCODE_BL)times > 20000)                  \
-      {                                                                       \
-        LOG_ERROR ("Invalid %s." #name " rcount1 %ld", SAFEDXFNAME,           \
-                   (long)times);                                              \
-        RETURN_VALUEOUTOFBOUNDS;                                              \
-      }                                                                       \
+    _REPEAT_CHKTIMES (times, name, type, 1)                                   \
     if (_obj->name != NULL)                                                   \
       for (rcount1 = 0; rcount1 < (BITCODE_BL)times; rcount1++)
 
 // checked with var. times
 #  define _REPEAT(times, name, type, idx)                                     \
-    if (dat->version >= R_2000 && (BITCODE_BL)_obj->times > 20000)            \
-      {                                                                       \
-        LOG_ERROR ("Invalid %s." #name " rcount" #idx " %ld", SAFEDXFNAME,    \
-                   (long)_obj->times);                                        \
-        RETURN_VALUEOUTOFBOUNDS;                                              \
-      }                                                                       \
+    _REPEAT_CHKTIMES (_obj->times, name, type, idx)                           \
     if (_obj->times > 0 && _obj->name != NULL)                                \
       for (rcount##idx = 0; rcount##idx < (BITCODE_BL)_obj->times;            \
            rcount##idx++)
@@ -895,12 +936,18 @@
       Dwg_Entity_##parenttype *restrict _obj, Bit_Chain * dat,                \
       Bit_Chain * hdl_dat, Bit_Chain * str_dat, Dwg_Object *restrict obj)
 
+#ifdef IS_DECODER
+#  define DECL_RCOUNT34 /* the globals */
+#else
+#  define DECL_RCOUNT34 BITCODE_BL rcount3, rcount4;
+#endif
 #define DWG_SUBCLASS(parenttype, subtype)                                     \
   static int DWG_PRIVATE_N (ACTION, parenttype##_##subtype) (                 \
       Dwg_Object_##parenttype *restrict _obj, Bit_Chain * dat,                \
       Bit_Chain * hdl_dat, Bit_Chain * str_dat, Dwg_Object *restrict obj)     \
   {                                                                           \
-    BITCODE_BL vcount, rcount3, rcount4;                                      \
+    BITCODE_BL vcount = 0;                                                    \
+    DECL_RCOUNT34                                                             \
     Dwg_Data *dwg = obj->parent;                                              \
     int error = 0;                                                            \
     subtype##_fields;                                                         \
@@ -912,7 +959,8 @@
       Dwg_Entity_##parenttype *restrict _obj, Bit_Chain * dat,                \
       Bit_Chain * hdl_dat, Bit_Chain * str_dat, Dwg_Object *restrict obj)     \
   {                                                                           \
-    BITCODE_BL vcount, rcount3, rcount4;                                      \
+    BITCODE_BL vcount = 0;                                                    \
+    DECL_RCOUNT34                                                             \
     Dwg_Data *dwg = obj->parent;                                              \
     int error = 0;                                                            \
     subtype##_fields;                                                         \
@@ -926,7 +974,6 @@
 #define CALL_SUBENT(hdl, dxf)
 // error |= DWG_PRIVATE_N (ACTION, xobj->fixedtype) (dat, hdl_dat, str_dat,
 // (Dwg_Object *)xobj)
-#define CALL_SUBCURVE(hdl, curvetype)
 
 #ifndef UNKNOWN_UNTIL
 #  define UNKNOWN_UNTIL(pos)                                                  \

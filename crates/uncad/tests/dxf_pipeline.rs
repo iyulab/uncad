@@ -362,9 +362,10 @@ fn every_r2007_plus_corpus_dxf_reads_like_its_dwg_twin() {
         read.len(),
         object_only.len()
     );
-    // Every one reads: 44 with entities, 28 of them against a DWG twin, and
-    // 35 that state objects only.
-    assert_eq!((read.len(), twins, object_only.len()), (44, 28, 35));
+    // Every one reads: 60 with entities, 29 of them against a DWG twin, and
+    // 61 that state objects only (44, 28 and 35 before the corpus gained 42
+    // R2007+ DXFs, one of them -- `2018/pspace_attrib` -- with a DWG twin).
+    assert_eq!((read.len(), twins, object_only.len()), (60, 29, 61));
 }
 
 /// The corpus R2000 drawing with its `$ACADVER` value line rewritten -- the

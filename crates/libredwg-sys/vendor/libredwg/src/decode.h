@@ -39,8 +39,8 @@ typedef enum ENTITY_SECTION_INDEX_R11
 } EntitySectionIndexR11;
 
 EXPORT int dwg_decode (Bit_Chain *restrict dat, Dwg_Data *restrict dwg);
-int dwg_decode_unknown_bits (Bit_Chain *restrict dat,
-                             Dwg_Object *restrict obj);
+EXPORT int dwg_decode_unknown_bits (Bit_Chain *restrict dat,
+                                    Dwg_Object *restrict obj);
 int dwg_decode_unknown_rest (Bit_Chain *restrict dat,
                              Dwg_Object *restrict obj);
 Dwg_Object_Ref *dwg_find_objectref (const Dwg_Data *restrict dwg,
@@ -70,17 +70,21 @@ int dwg_decode_eed (Bit_Chain *restrict dat, Dwg_Object_Object *restrict obj);
 /*------------------------------------------------------------------------------
  * Functions reused with decode_r2007
  */
-Dwg_Object_Ref *dwg_decode_handleref (Bit_Chain *restrict hdl_dat,
-                                      Dwg_Object *restrict obj,
-                                      Dwg_Data *restrict dwg);
-Dwg_Object_Ref *dwg_decode_handleref_with_code (Bit_Chain *restrict hdl_dat,
-                                                Dwg_Object *restrict obj,
-                                                Dwg_Data *restrict dwg,
-                                                unsigned int code);
+EXPORT Dwg_Object_Ref *dwg_decode_handleref (Bit_Chain *restrict hdl_dat,
+                                             Dwg_Object *restrict obj,
+                                             Dwg_Data *restrict dwg);
+EXPORT Dwg_Object_Ref *
+dwg_decode_handleref_with_code (Bit_Chain *restrict hdl_dat,
+                                Dwg_Object *restrict obj,
+                                Dwg_Data *restrict dwg, unsigned int code);
 int dwg_decode_header_variables (Bit_Chain *dat, Bit_Chain *hdl_dat,
                                  Bit_Chain *str_dat, Dwg_Data *restrict dwg);
+BITCODE_BL dwg_find_index_from_address (Dwg_Data *restrict dwg,
+                                        size_t address);
 int dwg_decode_add_object (Dwg_Data *restrict dwg, Bit_Chain *dat,
-                           Bit_Chain *hdl_dat, size_t address);
+                           Bit_Chain *hdl_dat, size_t address, BITCODE_BL num,
+                           const int prescan_objects,
+                           const BITCODE_RLL prescan_handle);
 int obj_handle_stream (Bit_Chain *restrict dat, Dwg_Object *restrict obj,
                        Bit_Chain *restrict hdl_dat);
 void bfr_read (void *restrict dst, BITCODE_RC *restrict *restrict src,
@@ -91,10 +95,12 @@ void bfr_read_64 (void *restrict dst, BITCODE_RC *restrict *restrict src,
                   size_t size);
 
 /* reused with decode2.c */
-int dwg_decode_entity (Bit_Chain *restrict dat, Bit_Chain *restrict hdl_dat,
-                       Bit_Chain *str_dat, Dwg_Object_Entity *restrict ent);
-int dwg_decode_object (Bit_Chain *dat, Bit_Chain *hdl_dat, Bit_Chain *str_dat,
-                       Dwg_Object_Object *restrict obj);
+EXPORT int dwg_decode_entity (Bit_Chain *restrict dat,
+                              Bit_Chain *restrict hdl_dat, Bit_Chain *str_dat,
+                              Dwg_Object_Entity *restrict ent);
+EXPORT int dwg_decode_object (Bit_Chain *dat, Bit_Chain *hdl_dat,
+                              Bit_Chain *str_dat,
+                              Dwg_Object_Object *restrict obj);
 
 /* reused with decode2.c */
 Dwg_Resbuf *dwg_decode_xdata (Bit_Chain *restrict dat,
@@ -102,7 +108,7 @@ Dwg_Resbuf *dwg_decode_xdata (Bit_Chain *restrict dat,
                               BITCODE_BL xdata_size);
 
 /* reused with free */
-void dwg_free_xdata_resbuf (Dwg_Resbuf *restrict rbuf);
+EXPORT void dwg_free_xdata_resbuf (Dwg_Resbuf *restrict rbuf);
 
 /* reused with encode */
 int decompress_R2004_section (Bit_Chain *restrict src,
@@ -172,9 +178,9 @@ typedef struct _r2007_section
 /* from decode_r2007.c */
 int obj_string_stream (Bit_Chain *dat, Dwg_Object *restrict obj,
                        Bit_Chain *str_dat);
-size_t obj_stream_position (Bit_Chain *restrict dat,
-                            Bit_Chain *restrict hdl_dat,
-                            Bit_Chain *restrict str_dat);
+EXPORT size_t obj_stream_position (Bit_Chain *restrict dat,
+                                   Bit_Chain *restrict hdl_dat,
+                                   Bit_Chain *restrict str_dat);
 int decompress_r2007 (BITCODE_RC *restrict dst, unsigned dst_size,
                       BITCODE_RC *restrict src, unsigned src_size,
                       const BITCODE_RC *restrict dst_end);
@@ -202,9 +208,17 @@ int decode_preR13_entities (BITCODE_RL start, BITCODE_RL end,
 
 /* from dwg.c */
 // from dat.fh
+EXPORT int dat_mmap_file (Bit_Chain *restrict dat, int prot);
+// Prefered fast bulk-read when we known the size. does mmap if avail
 EXPORT int dat_read_size (Bit_Chain *restrict dat);
+// does mmap if avail
 EXPORT int dat_read_file (Bit_Chain *restrict dat, FILE *restrict fp,
                           const char *restrict filename);
+// does no mmap yet, reads blockwise
 EXPORT int dat_read_stream (Bit_Chain *restrict dat, FILE *restrict fp);
+/* flose fh, and sync the map */
+EXPORT int dat_close_file (Bit_Chain *restrict dat);
+/* flose fh, sync and unmap the eventual chain, free the chain */
+EXPORT int dat_unmap_file (Bit_Chain *restrict dat);
 
 #endif

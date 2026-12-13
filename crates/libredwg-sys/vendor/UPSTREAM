@@ -2,5 +2,5 @@
 # lib/libredwg submodule's commit at the last scripts/sync-libredwg-vendor.sh
 # run. The files that differ from it carry an "uncad local patch" comment
 # (docs/CAVEATS.md, "Local patches to the vendored LibreDWG").
-commit b2a8b7ff1dcc6558acea290d54c90e0c3236e219
-date 2026-11-05T08:34:38Z
+commit 0a3b155a0b05aa55d58187079ed3dcd9904d8b7c
+date 2026-12-13T04:05:24+01:00

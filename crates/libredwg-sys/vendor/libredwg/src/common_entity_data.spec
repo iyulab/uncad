@@ -19,12 +19,12 @@
   #include "spec.h"
   //Dwg_Object_Entity* _obj = _ent;
 
-  PRE (R_2_0b) {
+  PRE (R_2_20b) {
     FIELD_HANDLE (layer, 2, 8);
   }
   LATER_VERSIONS {
     PRE (R_13b1) {
-      SINCE (R_2_0b) {
+      SINCE (R_2_20b) {
         FIELD_RC (flag_r11, 0);
 #ifdef IS_DECODER
         if (_obj->flag_r11)
@@ -309,6 +309,22 @@
         if (obj->klass && obj->klass->is_zombie)
           _ent->preview_is_proxy = 1;
 #endif
+#ifdef IS_ENCODER
+        // no preview buffer to write: do not pad billions of zeros
+        if (!_ent->preview && _ent->preview_size)
+          {
+            LOG_ERROR ("Invalid preview_size " FORMAT_BLL " without preview",
+                       _ent->preview_size);
+            _ent->preview_size = 0;
+          }
+#endif
+#ifdef IS_DXF
+        // the PROXY_ENTITY and unknown entities written as proxy write their
+        // graphics (92/310) in the AcDbProxyEntity subclass
+        if (obj->fixedtype != DWG_TYPE_PROXY_ENTITY
+            && obj->fixedtype != DWG_TYPE_UNKNOWN_ENT)
+          {
+#endif
 #if defined(IS_JSON)
         FIELD_B (preview_is_proxy, 0);
         FIELD_BLL (preview_size, 0);
@@ -322,8 +338,11 @@
             FIELD_BLL (preview_size, 160);
           }
 #endif
-        if ((int64_t)_ent->preview_size >= 0 &&
-            _ent->preview_size < (obj->size ? obj->size : dat->size))
+        if ((int64_t)_ent->preview_size >= 0
+#ifdef IS_DECODER // the objects in memory have no size yet
+            && _ent->preview_size < (obj->size ? obj->size : dat->size)
+#endif
+            )
           {
             FIELD_BINARY (preview, _ent->preview_size, 310);
           }
@@ -334,6 +353,9 @@
                        _ent->preview_size,
                        (unsigned long)(obj->size ? obj->size : dat->size));
             error |= DWG_ERR_VALUEOUTOFBOUNDS;
+          }
+#endif
+#ifdef IS_DXF
           }
 #endif
       }
@@ -386,30 +408,28 @@
       FIELD_VALUE (ltype_flags) = FIELD_VALUE (isbylayerlt) ? 0 : 3;
 #endif
     }
-  SINCE (R_2004a) //ODA bug
+  SINCE (R_2004) //ODA bug
     {
       FIELD_B (is_xdic_missing, 0);
     }
-  VERSIONS (R_13b1, R_2002) //ODA bug
+  VERSIONS (R_13b1, R_2000i) //ODA bug
     {
       FIELD_B (nolinks, 0)
     }
   SINCE (R_2013)
     {
-      FIELD_B (has_ds_data, 0);
-#ifdef IS_DECODER
-      if (_obj->has_ds_data && dwg_obj_is_3dsolid (obj))
-        {
-          // not global, needs to be freed individually. (SHIFT_HV)
-          BITCODE_H ref = dwg_add_handleref_free (5, obj->handle.value);
-          PUSH_HV (obj->parent, num_acis_sab_hdl, acis_sab_hdl, ref);
-        }
+#ifdef IS_ENCODER
+      // the SAB data of ACIS entities is in the AcDs section, written from
+      // the entities, see encode_acds
+      if (dwg_obj_is_3dsolid (obj))
+        _obj->has_ds_data = dwg_obj_get_sab (obj, NULL, NULL);
 #endif
+      FIELD_B (has_ds_data, 0);
     }
 
   // no ENC type as it's only used once, here, and we would need to write
   // handlers for all 3 importers, and 3 exporters.
-  SINCE (R_2004a) // ENC (entity color encoding)
+  SINCE (R_2004) // ENC (entity color encoding)
     {
       BITCODE_BS flags;
 #ifdef IS_JSON
@@ -438,7 +458,23 @@
       flags = _ent->color.flag;
       if (flags & 0x40)
         {
-#ifndef IS_ENCODER
+          // in the DWG it follows the xdic handle, see
+          // common_entity_handle_data.spec
+#if defined(IS_DXF)
+          {
+            // a color book entry: AutoCAD writes its RGB and "BOOK$NAME",
+            // not the handle of the DBCOLOR object
+            BITCODE_BL book_rgb;
+            char book_name[256];
+            if (dxf_book_color (dat, dwg, _ent->color.handle, &book_rgb,
+                                book_name, sizeof (book_name)))
+              {
+                VALUE_BL (book_rgb, 420);
+                if (*book_name)
+                  VALUE_TEXT_U8 (book_name, 430);
+              }
+          }
+#elif !defined(IS_ENCODER) && !defined(IS_DECODER)
           FIELD_HANDLE (color.handle, 0, 430); // DBCOLOR 1E9F74 => 1F05B9 lgtm[cpp/use-after-free] codeql[cpp/use-after-free]
 #endif
         }
@@ -461,7 +497,7 @@
           FIELD_BLx (color.alpha_raw, 0);
 #endif
 #ifdef IS_DECODER
-          /* 0 BYLAYER, 1 BYBLOCK, 3 alpha */
+          /* The high byte is the transparency method. */
           _ent->color.alpha_type = _ent->color.alpha_raw >> 24;
           LOG_TRACE (" color.alpha_type: %d [ENC]\n", _ent->color.alpha_type);
           _ent->color.alpha = _ent->color.alpha_raw & 0xFF;
@@ -482,8 +518,8 @@
           FIELD_TV (color.book_name, 430);
         }
       DXF {
-        if (flags & 0x20 && _ent->color.alpha_type == 3) {
-          FIELD_BL (color.alpha, 440);
+        if (flags & 0x20) {
+          FIELD_BL (color.alpha_raw, 440);
         }
       }
 #endif
@@ -507,20 +543,29 @@
     {
       // 00 BYLAYER, 01 BYBLOCK, 10 CONTINUOUS, 11 ltype handle
       FIELD_BB (ltype_flags, 0);
-      PRE (R_2007a)
+      PRE (R_2007)
         {
           // 00 BYLAYER, 01 BYBLOCK, 10 CONTINUOUS, 11 plotstyle handle
           FIELD_BB (plotstyle_flags, 0);
         }
     }
-  SINCE (R_2007a)
+  SINCE (R_2007)
     {
 #ifndef DEBUG_CLASSES
 #ifdef IS_ENCODER
+      // Keep a material that is written (as LAYER): the material of every
+      // entity of a DWG was lost (R2018 to R2018). Only disable a reference
+      // that does not resolve to a MATERIAL.
       if (FIELD_VALUE (material_flags) == 3)
         {
-          LOG_WARN ("Disabling MATERIAL handle\n");
-            FIELD_VALUE (material_flags) = 0;
+          Dwg_Object *_mat = _ent->material
+                                 ? dwg_ref_object (dwg, _ent->material)
+                                 : NULL;
+          if (!_mat || _mat->fixedtype != DWG_TYPE_MATERIAL)
+            {
+              LOG_WARN ("Disabling MATERIAL handle\n");
+              FIELD_VALUE (material_flags) = 0;
+            }
         }
 #endif
 #endif
@@ -541,7 +586,8 @@
     }
 
   DXF {
-    if (FIELD_VALUE (invisible) & 1) { // skip bit 1
+    // skip bit 1. came with r13
+    if (FIELD_VALUE (invisible) & 1 && !DXF_PRE_R13_FROM_LATER) {
       VALUE_BS (1, 60)
     }
   } else {
@@ -551,6 +597,14 @@
   }
 
   SINCE (R_2000b) {
+    // R13/R14 have no lineweight. 0 would be 0.00 mm, AutoCAD writes ByLayer.
+#ifdef IS_ENCODER
+    IF_ENCODE_FROM_PRE_2000
+    {
+      if (!_ent->linewt)
+        _ent->linewt = 29; // ByLayer
+    }
+#endif
     // DXF later after 6, see common_entity_handle_data.spec
     // Ideally CMC 60 should be deferred after layer 8, before linewt 370 also
 #ifndef IS_DXF

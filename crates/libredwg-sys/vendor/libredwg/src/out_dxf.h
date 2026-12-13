@@ -31,15 +31,19 @@
 #define DXF_FORMAT_FLT "%0." _XSTR (DXF_PRECISION) "G"
 #define DXF_FLT_MAXLEN 18
 
-const char *dxf_format (int code) RETURNS_NONNULL;
+EXPORT const char *dxf_format (int code) RETURNS_NONNULL;
 const char *dxf_codepage (BITCODE_RS code, Dwg_Data *dwg) RETURNS_NONNULL;
 int dxf_is_sorted_INSERT (const Dwg_Object *restrict obj);
 int dxf_is_sorted_POLYLINE (const Dwg_Object *restrict obj);
 int dxf_validate_DICTIONARY (Dwg_Object *obj);
+int dxf_is_paperspace (const Dwg_Object *restrict obj);
 bool dxf_has_STYLE_eed (Bit_Chain *restrict dat,
                         const Dwg_Object_Object *restrict obj);
-bool dxf_has_xrefdep_vertbar (Bit_Chain *restrict dat, const char *name);
-bool dxf_is_xrefdep_name (Bit_Chain *restrict dat, const char *name);
+bool dxf_book_color (Bit_Chain *restrict dat, const Dwg_Data *restrict dwg,
+                     const BITCODE_H ref, BITCODE_BL *restrict rgb,
+                     char *restrict name, const size_t size);
+bool dxf_has_xrefdep_vertbar (Bit_Chain *restrict dat, const BITCODE_T name);
+bool dxf_is_xrefdep_name (Bit_Chain *restrict dat, const BITCODE_T name);
 
 EXPORT int dwg_write_dxf (Bit_Chain *dat, Dwg_Data *dwg) __nonnull_all;
 EXPORT int dwg_write_dxfb (Bit_Chain *dat, Dwg_Data *dwg) __nonnull_all;

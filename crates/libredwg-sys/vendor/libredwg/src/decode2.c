@@ -48,7 +48,7 @@
 
 /* the current version per spec block */
 static int cur_ver = 0;
-static BITCODE_BL rcount1 = 0, rcount2 = 0;
+static BITCODE_BL rcount1 = 0, rcount2 = 0, rcount3 = 0, rcount4 = 0;
 
 #ifdef DWG_ABORT
 static unsigned int errors = 0;
@@ -72,6 +72,10 @@ GCC46_DIAG_IGNORE (-Wredundant-decls)
                           Dwg_Object *restrict obj);
 #define DWG_OBJECT_END
 #include "objects.inc"
+#include "aec.inc"
+#include "aecc.inc"
+#include "am.inc"
+#include "acid.inc"
 GCC46_DIAG_RESTORE
 #undef DWG_ENTITY
 #undef DWG_ENTITY_END
@@ -80,4 +84,8 @@ GCC46_DIAG_RESTORE
 
 #include "dec_macros.h"
 
-#include "dwg2.spec"
+#ifdef DWG_PLUGIN_SPEC
+#  include DWG_PLUGIN_SPEC
+#else
+#  include "dwg2.spec"
+#endif

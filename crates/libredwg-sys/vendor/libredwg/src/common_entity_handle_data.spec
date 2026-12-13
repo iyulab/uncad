@@ -34,7 +34,7 @@
         //assert(_ent->entmode == 3); /* does not exist */
         VALUE_HANDLE (_ent->ownerhandle, ownerhandle, 5, 330);
       } else if (_ent->entmode == 1) {
-        VALUE_HANDLE (dwg->header_vars.BLOCK_RECORD_PSPACE, BLOCK_RECORD_PSPACE, 5, 330);
+        VALUE_HANDLE (dwg_paper_space_ref ((Dwg_Data *)dwg), BLOCK_RECORD_PSPACE, 5, 330);
       } else {
         //assert(_ent->entmode == 2);
         VALUE_HANDLE (dwg->header_vars.BLOCK_RECORD_MSPACE, BLOCK_RECORD_MSPACE, 5, 330);
@@ -55,10 +55,15 @@
 #endif
   SUBCLASS (AcDbEntity)
 #ifdef IS_DXF
-  // PaperSpace0 BLOCK may have entmode 0
-  if (_ent->entmode == 1 ||
-      (_ent->entmode == 0 && _ent->ownerhandle == obj->parent->header_vars.BLOCK_RECORD_PSPACE))
-    FIELD_BB (entmode, 67); // is paperspace
+  // the PaperSpace0 BLOCK, and ATTRIB, VERTEX, SEQEND have entmode 0
+  if (_ent->entmode == 1)
+    {
+      FIELD_BB (entmode, 67); // is paperspace
+    }
+  else if (dxf_is_paperspace (obj))
+    {
+      VALUE_BB (1, 67);
+    }
 #endif
 
   VERSIONS (R_13b1, R_14)
@@ -106,12 +111,24 @@
 
   VERSIONS (R_13b1, R_2000)
     {
-      if (!FIELD_VALUE (nolinks))
+      // freed also with nolinks, which is set later when the next entity
+      // is added right after this one
+      if (!FIELD_VALUE (nolinks) || IF_IS_FREE)
         {
           FIELD_HANDLE (prev_entity, 4, 0);
           FIELD_HANDLE (next_entity, 4, 0);
         }
     }
+
+#if defined(IS_DECODER) || defined(IS_ENCODER)
+  // the color book handle follows the owner, reactors and xdic handles and
+  // precedes the layer (ODA 20.4.2)
+  SINCE (R_2004)
+    {
+      if (_ent->color.flag & 0x40)
+        FIELD_HANDLE (color.handle, 0, 430);
+    }
+#endif
 
   SINCE (R_2000b)
     {
@@ -139,7 +156,7 @@
 #endif
     }
 
-  SINCE (R_2007a)
+  SINCE (R_2007)
     {
       if (FIELD_VALUE (material_flags) == 3)
         FIELD_HANDLE (material, 5, 347);

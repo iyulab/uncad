@@ -43,6 +43,15 @@
 #undef USE_TRACING
 #undef ENABLE_MIMALLOC
 #undef ENABLE_SHARED
+#undef USE_PLUGINS          /* the vertical classes (AEC, AECC, AM, ACID) are
+                               compiled in through dwg2.spec, as without
+                               --enable-plugins; nothing is loaded at run time */
+#undef HAVE_DLADDR          /* only the plugin loader uses it */
+#undef HAVE_PLOT_H          /* only the dwgplot program uses it */
+#undef HAVE_SYS_MMAN_H      /* left undefined on every platform: without it the
+                               library reads files without mmap (and maps them
+                               through its own mman.c on Windows); this crate
+                               hands it bytes in memory anyway */
 #define IS_RELEASE 1
 #define DXF_PRECISION 16
 #define GEOJSON_PRECISION 6
@@ -192,16 +201,19 @@
 #undef ICONV_CONST
 #undef STACK_DIRECTION
 #undef LT_OBJDIR
-#define LIBREDWG_SO_VERSION "0.14"
+#define LIBREDWG_SO_VERSION "0.15"
 #undef _UINT32_T
 #undef _UINT64_T
 #undef __XSI_VISIBLE
 
 /* --- package metadata (only used for --version-style strings) --------- */
+/* The release the vendored commit (vendor/UPSTREAM) descends from. Upstream
+   keeps the version out of config.h and generates src/version.c from
+   src/version.c.in instead; vendor-config/version.c is that file here. */
 #define PACKAGE_NAME "LibreDWG"
 #define PACKAGE_TARNAME "libredwg"
-#define PACKAGE_VERSION "0.14"
-#define PACKAGE_STRING "LibreDWG 0.14"
+#define PACKAGE_VERSION "0.15"
+#define PACKAGE_STRING "LibreDWG 0.15"
 #define PACKAGE_BUGREPORT "https://github.com/iyulab/uncad/issues"
 #define PACKAGE_URL "https://www.gnu.org/software/libredwg/"
 
