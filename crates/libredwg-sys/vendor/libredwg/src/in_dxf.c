@@ -1243,6 +1243,138 @@ dxf_find_tablehandle_silent (Dwg_Data *restrict dwg, const char *restrict name,
   return ref;
 }
 
+/* The table names found for the layer, linetype, style... of each entity.
+   dwg_find_tablehandle reads the name of every table entry for each lookup,
+   which made the import quadratic (GH #1701). Only exact matches are kept,
+   which a later entry of the import cannot change. Cleared for each import
+   in dxf_free_hdls. */
+typedef struct
+{
+  const char *table;
+  char *name;
+  BITCODE_RLL absref;
+  BITCODE_RS r11_idx;
+} Dxf_Tblcache;
+static Dxf_Tblcache *tblcache;
+static uint32_t tblcache_size; // a power of 2, or 0
+static uint32_t tblcache_num;
+
+static void
+tblcache_free (void)
+{
+  for (uint32_t i = 0; i < tblcache_size; i++)
+    free (tblcache[i].name);
+  free (tblcache);
+  tblcache = NULL;
+  tblcache_size = tblcache_num = 0;
+}
+
+static uint32_t
+tblcache_hash (const char *restrict table, const char *restrict name)
+{
+  uint32_t h = 2166136261u; // FNV-1a
+  for (; *table; table++)
+    h = (h ^ (unsigned char)*table) * 16777619u;
+  for (; *name; name++)
+    h = (h ^ (unsigned char)*name) * 16777619u;
+  return h;
+}
+
+static Dxf_Tblcache *
+tblcache_find (const char *restrict table, const char *restrict name)
+{
+  uint32_t i;
+  if (!tblcache_size)
+    return NULL;
+  for (i = tblcache_hash (table, name) & (tblcache_size - 1); tblcache[i].name;
+       i = (i + 1) & (tblcache_size - 1))
+    if (strEQ (tblcache[i].name, name) && strEQ (tblcache[i].table, table))
+      return &tblcache[i];
+  return NULL;
+}
+
+static void
+tblcache_add (const char *restrict table, const char *restrict name,
+              const BITCODE_RLL absref, const BITCODE_RS r11_idx)
+{
+  uint32_t i;
+  if (2 * (tblcache_num + 1) > tblcache_size)
+    {
+      const uint32_t old_size = tblcache_size;
+      Dxf_Tblcache *old = tblcache;
+      const uint32_t size = old_size ? 2 * old_size : 256;
+      Dxf_Tblcache *new_cache
+          = (Dxf_Tblcache *)calloc (size, sizeof (Dxf_Tblcache));
+      if (!new_cache)
+        return;
+      tblcache = new_cache;
+      tblcache_size = size;
+      for (uint32_t j = 0; j < old_size; j++)
+        if (old[j].name)
+          {
+            for (i = tblcache_hash (old[j].table, old[j].name) & (size - 1);
+                 tblcache[i].name; i = (i + 1) & (size - 1))
+              ;
+            tblcache[i] = old[j];
+          }
+      free (old);
+    }
+  for (i = tblcache_hash (table, name) & (tblcache_size - 1); tblcache[i].name;
+       i = (i + 1) & (tblcache_size - 1))
+    ;
+  tblcache[i].name = strdup (name);
+  if (!tblcache[i].name)
+    return;
+  tblcache[i].table = table;
+  tblcache[i].absref = absref;
+  tblcache[i].r11_idx = r11_idx;
+  tblcache_num++;
+}
+
+/* dxf_find_tablehandle_silent with the cache, for the absolute ref and
+   r11_idx of the found entry only. */
+static int
+dxf_find_tablehandle_cached (Dwg_Data *restrict dwg, const char *restrict name,
+                             const char *restrict table,
+                             BITCODE_RLL *restrict absrefp,
+                             BITCODE_RS *restrict r11_idxp)
+{
+  BITCODE_H ref;
+  Dwg_Object *o;
+  Dxf_Tblcache *c;
+  if (!name)
+    return 0;
+  c = tblcache_find (table, name);
+  if (c)
+    {
+      *absrefp = c->absref;
+      *r11_idxp = c->r11_idx;
+      return 1;
+    }
+  ref = dxf_find_tablehandle_silent (dwg, name, table);
+  if (!ref)
+    return 0;
+  *absrefp = ref->absolute_ref;
+  *r11_idxp = ref->r11_idx;
+  // cache only the exact match, the one of the DXF name
+  o = dwg_resolve_handle_silent (dwg, ref->absolute_ref);
+  if (o && o->supertype == DWG_SUPERTYPE_OBJECT && o->tio.object
+      && o->tio.object->tio.APPID)
+    {
+      char *hdlname = NULL;
+      int isnew = 0;
+      char *u8 = dxf_to_utf8 (dwg, name);
+      if (dwg_dynapi_entity_utf8text (o->tio.object->tio.APPID, o->name,
+                                      "name", &hdlname, &isnew, NULL)
+          && hdlname && u8 && strEQ (hdlname, u8))
+        tblcache_add (table, name, ref->absolute_ref, ref->r11_idx);
+      if (isnew)
+        free (hdlname);
+      dxf_free_utf8 (u8, name);
+    }
+  return 1;
+}
+
 /* Compares a text field case-insensitive to an ASCII name */
 static int
 dxf_caseeq_T (const BITCODE_T restrict s, const char *restrict ascii)
@@ -1365,6 +1497,7 @@ dxf_free_hdls (void)
   free_array_hdls (eed_hdls);
   free_array_hdls (obj_hdls);
   header_hdls = eed_hdls = obj_hdls = NULL;
+  tblcache_free ();
 }
 
 /* Forgets the postponed names of a dropped object, the last one: its index
@@ -6478,6 +6611,7 @@ add_AcDbTableCells (Dwg_Object *restrict obj, Bit_Chain *restrict dat,
   Dwg_Data *dwg = obj->parent;
   unsigned long i = 0;
   unsigned long num_cells = 0;
+  int in_value = 0; // in the R2007+ CELL_VALUE block
 
   if (o->num_rows && o->num_cols)
     num_cells = (unsigned long)o->num_rows * o->num_cols;
@@ -6508,16 +6642,107 @@ add_AcDbTableCells (Dwg_Object *restrict obj, Bit_Chain *restrict dat,
           LOG_TRACE ("%s.cells[%lu].type = %d [BS %d]\n", obj->name, i,
                      o->cells[i].type, pair->code);
           i++;
+          in_value = 0;
           dxf_free_pair (pair);
           pair = dxf_read_pair (dat);
           continue;
         }
       if (i == 0)
         break;
+      if (pair->code == 301 && pair->value.s.ptr
+          && strEQc (pair->value.s.ptr, "CELL_VALUE"))
+        in_value = 1;
+      else if (pair->code == 304)
+        in_value = 0;
+      else if (in_value)
+        {
+          // the cell value: only its numbers and its text
+          Dwg_TABLE_Cell *c = &o->cells[i - 1];
+          switch (pair->code)
+            {
+            case 90:
+              c->value.data_type = pair->value.u;
+              break;
+            case 91:
+              c->value.data_long = pair->value.u;
+              break;
+            case 93:
+              c->value.format_flags = pair->value.u;
+              break;
+            case 140:
+              c->value.data_double = pair->value.d;
+              break;
+            case 1:
+              free (c->text_value); // a repeated 1
+              c->text_value = dxf_add_T (dwg, pair->value.s.ptr);
+              break;
+            case 302: // the formatted value
+              if (bit_empty_T (c->text_value) && pair->value.s.ptr
+                  && *pair->value.s.ptr)
+                {
+                  free (c->text_value);
+                  c->text_value = dxf_add_T (dwg, pair->value.s.ptr);
+                }
+              break;
+            default:
+              break;
+            }
+          dxf_free_pair (pair);
+          pair = dxf_read_pair (dat);
+          continue;
+        }
       {
         Dwg_TABLE_Cell *c = &o->cells[i - 1];
         switch (pair->code)
           {
+          case 63:
+          case 64:
+          case 65:
+          case 66:
+          case 68:
+          case 69:
+            {
+              // the cell override colors, by ACI
+              Dwg_Color *color = pair->code == 63   ? &c->bg_color
+                                 : pair->code == 64 ? &c->content_color
+                                 : pair->code == 65 ? &c->right_grid_color
+                                 : pair->code == 66 ? &c->bottom_grid_color
+                                 : pair->code == 68 ? &c->left_grid_color
+                                                    : &c->top_grid_color;
+              const int index = pair->value.i;
+              color->index = (BITCODE_BSd)index;
+              color->method = index == 256   ? 0xc0
+                              : index == 0   ? 0xc1
+                              : index == 257 ? 0xc8
+                                             : 0xc3;
+              color->rgb = ((BITCODE_BL)color->method << 24)
+                           | (color->method == 0xc3 ? (index & 0xff) : 0);
+            }
+            break;
+          case 421:
+          case 422:
+          case 423:
+          case 424:
+            {
+              // the truecolor of the 63, 64, 65, 66 colors
+              Dwg_Color *color = pair->code == 421   ? &c->bg_color
+                                 : pair->code == 422 ? &c->content_color
+                                 : pair->code == 423 ? &c->right_grid_color
+                                                     : &c->bottom_grid_color;
+              color->method = 0xc2;
+              color->rgb = 0xc2000000 | (pair->value.u & 0xffffff);
+            }
+            break;
+          case 7:
+            if (pair->value.s.ptr && *pair->value.s.ptr)
+              {
+                BITCODE_H ref = dxf_find_tablehandle_silent (
+                    dwg, pair->value.s.ptr, "STYLE");
+                if (ref)
+                  c->text_style
+                      = dwg_add_handleref (dwg, 5, ref->absolute_ref, NULL);
+              }
+            break;
           case 172:
             c->flags = pair->value.u;
             break;
@@ -6540,6 +6765,8 @@ add_AcDbTableCells (Dwg_Object *restrict obj, Bit_Chain *restrict dat,
             break;
           case 178:
             c->virtual_edge_flag = pair->value.u;
+            if (c->virtual_edge_flag)
+              c->additional_data_flag = 1;
             break;
           case 91: // R2007+: 32 bit
             c->cell_flag_override = pair->value.u;
@@ -12308,50 +12535,42 @@ BITCODE_H
 find_tablehandle (Dwg_Data *restrict dwg, Dxf_Pair *restrict pair)
 {
   BITCODE_H ref = NULL;
+  const char *table = NULL;
+  BITCODE_RLL absref = 0;
+  BITCODE_RS r11_idx = 0;
   if (pair->code == 8)
-    ref = dxf_find_tablehandle_silent (dwg, pair->value.s.ptr, "LAYER");
+    table = "LAYER";
   else if (pair->code == 1) // $DIMBLK
-    ref = dxf_find_tablehandle_silent (dwg, pair->value.s.ptr, "BLOCK");
+    table = "BLOCK";
   // some name: $DIMSTYLE, $UCSBASE, $UCSORTHOREF, $CMLSTYLE
   // not enough info, decide later
   else if (pair->code == 2)
     ;
   else if (pair->code == 3)
-    ref = dxf_find_tablehandle_silent (dwg, pair->value.s.ptr, "DIMSTYLE");
+    table = "DIMSTYLE";
   // what is/was 4 and 5? VIEW? VX?
   else if (pair->code == 6)
-    ref = dxf_find_tablehandle_silent (dwg, pair->value.s.ptr, "LTYPE");
+    table = "LTYPE";
   else if (pair->code == 7)
-    ref = dxf_find_tablehandle_silent (dwg, pair->value.s.ptr, "STYLE");
+    table = "STYLE";
   // a UCS name, but a hex handle in the DIMSTYLE.DIMLTYPE 345 and VPORT
   else if ((pair->code == 345 || pair->code == 346)
            && pair->type == DWG_VT_STRING)
-    ref = dxf_find_tablehandle_silent (dwg, pair->value.s.ptr, "UCS");
+    table = "UCS";
 
-  if (ref) // turn a 2 (hardowner) into a 5 (softref)
-    {
-      BITCODE_H newref = dwg_add_handleref (dwg, 5, ref->absolute_ref, NULL);
-      newref->r11_idx = ref->r11_idx; // preserve table index for pre-R13
-      return newref;
+  if (table
+      && dxf_find_tablehandle_cached (dwg, pair->value.s.ptr, table, &absref,
+                                      &r11_idx))
+    { // turn a 2 (hardowner) into a 5 (softref)
+      ref = dwg_add_handleref (dwg, 5, absref, NULL);
+      ref->r11_idx = r11_idx; // preserve table index for pre-R13
+      return ref;
     }
   /* I think all these >300 are given by hex value, not by name */
-  if (!ref && pair->code > 300)
+  if (pair->code > 300)
     {
-      for (BITCODE_BL i = 0; i < dwg->num_object_refs; i++)
-        {
-          Dwg_Object_Ref *refi = dwg->object_ref[i];
-          if (refi->absolute_ref == pair->value.h)
-            {
-              // no relative offset
-              ref = dwg_add_handleref (dwg, 5, pair->value.h, NULL);
-              break;
-            }
-        }
-      if (!ref)
-        {
-          // no relative offset
-          ref = dwg_add_handleref (dwg, 5, pair->value.h, NULL);
-        }
+      // no relative offset
+      ref = dwg_add_handleref (dwg, 5, pair->value.h, NULL);
     }
 #  if 0
   else if (pair->code == 331)
@@ -12377,10 +12596,11 @@ find_tablehandle (Dwg_Data *restrict dwg, Dxf_Pair *restrict pair)
   return ref;
 }
 
-// add pair to XRECORD
+// add pair to XRECORD. *lastp is the last rbuf of its xdata list, kept by
+// the caller, to append without walking the list (GH #1701).
 static Dxf_Pair *
 add_xdata (Bit_Chain *restrict dat, Dwg_Object *restrict obj,
-           Dxf_Pair *restrict pair)
+           Dxf_Pair *restrict pair, Dwg_Resbuf **restrict lastp)
 {
   BITCODE_BL num_xdata, xdata_size;
   // add pairs to xdata linked list
@@ -12397,18 +12617,22 @@ add_xdata (Bit_Chain *restrict dat, Dwg_Object *restrict obj,
     }
   if (num_xdata && _obj->xdata)
     {
-      Dwg_Resbuf *xdata, *prev;
+      Dwg_Resbuf *prev = *lastp;
       // add to end, not front
-      prev = xdata = _obj->xdata;
-      while (xdata)
+      if (!prev)
         {
-          prev = xdata;
-          xdata = xdata->nextrb;
+          Dwg_Resbuf *xdata = prev = _obj->xdata;
+          while (xdata)
+            {
+              prev = xdata;
+              xdata = xdata->nextrb;
+            }
         }
       prev->nextrb = rbuf;
     }
   else
     _obj->xdata = rbuf;
+  *lastp = rbuf;
 
   xdata_size += 2; // RS
   rbuf->type = pair->code;
@@ -14702,8 +14926,8 @@ add_AcDbBlockParamValueSet (Dwg_Object *restrict obj,
     { 96, 141, 175, 307 }, // 2 BLOCKROTATIONPARAMETER.angle_value_set
     { 97, 146, 176, 309 }, // 3 BLOCKXYPARAMETER.y_value_set
     { 96, 142, 175, 410 }, // 4 BLOCKXYPARAMETER.x_value_set
-    { 96, 142, 175, 410 }, // 5 BLOCKPOLARPARAMETER.angle_value_set
-    { 97, 146, 176, 309 }, // 6 BLOCKPOLARPARAMETER.distance_value_set
+    { 97, 145, 176, 410 }, // 5 BLOCKPOLARPARAMETER.angle_value_set
+    { 96, 141, 175, 309 }, // 6 BLOCKPOLARPARAMETER.distance_value_set
   };
   const t_codes *code
       = &codes
@@ -16117,6 +16341,95 @@ dxf_set_context_70 (Dwg_Object *restrict obj, Dxf_Pair *restrict pair)
   return 1;
 }
 
+/* The groups of the context data of the embedded MTEXT of a
+   MTEXTATTRIBUTEOBJECTCONTEXTDATA, after its 101 Embedded Object (GH #1685).
+   Returns 1 if consumed.
+ */
+static int
+dxf_set_mtextattr_context (Dwg_Object *restrict obj, Dxf_Pair *restrict pair,
+                           const char *restrict subclass,
+                           BITCODE_BL *restrict column_idx)
+{
+  Dwg_Object_MTEXTATTRIBUTEOBJECTCONTEXTDATA *_o
+      = obj->tio.object->tio.MTEXTATTRIBUTEOBJECTCONTEXTDATA;
+  Dwg_Object_MTEXTOBJECTCONTEXTDATA *c = &_o->context;
+  switch (pair->code)
+    {
+    case 70:
+      if (strEQc (subclass, "AcDbObjectContextData"))
+        c->class_version = pair->value.i;
+      else
+        c->attachment = pair->value.l;
+      break;
+    case 290:
+      c->is_default = pair->value.i;
+      break;
+    case 340:
+      c->scale = dwg_add_handleref (obj->parent, 5, pair->value.h, obj);
+      break;
+    case 10:
+      c->x_axis_dir.x = pair->value.d;
+      break;
+    case 20:
+      c->x_axis_dir.y = pair->value.d;
+      break;
+    case 30:
+      c->x_axis_dir.z = pair->value.d;
+      break;
+    case 11:
+      c->ins_pt.x = pair->value.d;
+      break;
+    case 21:
+      c->ins_pt.y = pair->value.d;
+      break;
+    case 31:
+      c->ins_pt.z = pair->value.d;
+      break;
+    case 40:
+      c->rect_width = pair->value.d;
+      break;
+    case 41:
+      c->rect_height = pair->value.d;
+      break;
+    case 42:
+      c->extents_width = pair->value.d;
+      break;
+    case 43:
+      c->extents_height = pair->value.d;
+      break;
+    case 71:
+      c->column_type = pair->value.l;
+      break;
+    case 72:
+      c->num_column_heights = pair->value.l;
+      break;
+    case 44:
+      c->column_width = pair->value.d;
+      break;
+    case 45:
+      c->gutter = pair->value.d;
+      break;
+    case 73:
+      c->auto_height = pair->value.i;
+      break;
+    case 74:
+      c->flow_reversed = pair->value.i;
+      break;
+    case 46:
+      // the 72 count precedes the 46 column heights
+      if (c->num_column_heights > 0 && !c->column_heights)
+        c->column_heights = (BITCODE_BD *)xcalloc (c->num_column_heights,
+                                                   sizeof (BITCODE_BD));
+      if (c->column_heights && *column_idx < c->num_column_heights)
+        c->column_heights[(*column_idx)++] = pair->value.d;
+      break;
+    default:
+      return 0;
+    }
+  LOG_TRACE ("%s.context %d [Embedded Object]\n", obj->name, pair->code);
+  return 1;
+}
+
 /* LEADER context body: 70 num_points, num_points x (10,20,30) points,
    11/21/31 x_direction, 290 hookline_dir, 12/22/32 inspt_offset, 13/23/33
    endptproj. No subclass marker of its own in DXF, all under
@@ -16929,8 +17242,9 @@ static __nonnull ((1, 3, 4)) Dxf_Pair *new_object (
   // BITCODE_BL rcount1, rcount2, rcount3, vcount;
   // Bit_Chain *hdl_dat, *str_dat;
   int j = 0, k = 0, l = 0, error = 0;
-  int last_field_offset = -1; // with dxf_fields_in_order
-  int drawingview_40 = 0;     // the reals of its two vectors
+  int last_field_offset = -1;    // with dxf_fields_in_order
+  int drawingview_40 = 0;        // the reals of its two vectors
+  Dwg_Resbuf *xdata_last = NULL; // the last of the XRECORD xdata
   BITCODE_BL spline_weight_idx = 0;
   int es_idx[5]
       = { 0, 0, 0, 0, 0 };      // sweep surface matrices 40, 46, 47, 41, 42
@@ -17507,6 +17821,11 @@ static __nonnull ((1, 3, 4)) Dxf_Pair *new_object (
             }
           goto next_pair;
         }
+      // the context data of the embedded MTEXT, after its 101
+      if (in_embedobj
+          && obj->fixedtype == DWG_TYPE_MTEXTATTRIBUTEOBJECTCONTEXTDATA
+          && dxf_set_mtextattr_context (obj, pair, subclass, &column_idx))
+        goto next_pair;
       // start_switch:
       switch (pair->code)
         {       // common flags: name, xref
@@ -18325,7 +18644,7 @@ static __nonnull ((1, 3, 4)) Dxf_Pair *new_object (
           else if (pair->value.s.ptr && strEQc (pair->value.s.ptr, "}"))
             in_reactors = in_xdict = in_blkrefs = 0;
           else if (pair->value.s.ptr && strEQc (name, "XRECORD"))
-            pair = add_xdata (dat, obj, pair);
+            pair = add_xdata (dat, obj, pair, &xdata_last);
           else
             LOG_WARN ("Unknown DXF code 102 %s in %s", pair->value.s.ptr,
                       name);
@@ -18450,7 +18769,7 @@ static __nonnull ((1, 3, 4)) Dxf_Pair *new_object (
             }
           else if (obj->fixedtype == DWG_TYPE_XRECORD
                    && strEQc (subclass, "AcDbXrecord"))
-            pair = add_xdata (dat, obj, pair);
+            pair = add_xdata (dat, obj, pair, &xdata_last);
           else if (pair->code == 330
                    && obj->fixedtype == DWG_TYPE_SORTENTSTABLE
                    && obj->tio.object->ownerhandle)
@@ -18479,6 +18798,15 @@ static __nonnull ((1, 3, 4)) Dxf_Pair *new_object (
               o->dimensionobj = dwg_add_handleref (dwg, 4, pair->value.h, obj);
               LOG_TRACE ("DIMASSOC.dimensionobj = " FORMAT_REF " [H 330]\n",
                          ARGS_REF (o->dimensionobj));
+            }
+          else if (pair->code == 330 && obj->fixedtype == DWG_TYPE_GEODATA
+                   && strEQc (subclass, "AcDbGeoData"))
+            {
+              // the host block after the owner
+              Dwg_Object_GEODATA *o = obj->tio.object->tio.GEODATA;
+              o->host_block = dwg_add_handleref (dwg, 4, pair->value.h, NULL);
+              LOG_TRACE ("GEODATA.host_block = " FORMAT_REF " [H 330]\n",
+                         ARGS_REF (o->host_block));
             }
           else if (pair->code == 330
                    && obj->fixedtype == DWG_TYPE_ARCALIGNEDTEXT
@@ -18638,6 +18966,18 @@ static __nonnull ((1, 3, 4)) Dxf_Pair *new_object (
               break;
             }
           // fall through
+        case 343:
+          // the first 343 is the block, not the title_text_style override
+          if (pair->code == 343 && obj->fixedtype == DWG_TYPE_TABLE
+              && !obj->tio.entity->tio.TABLE->block_header)
+            {
+              Dwg_Entity_TABLE *o = obj->tio.entity->tio.TABLE;
+              o->block_header = dwg_add_handleref (dwg, 5, pair->value.h, obj);
+              LOG_TRACE ("TABLE.block_header = " FORMAT_REF " [H 343]\n",
+                         ARGS_REF (o->block_header));
+              break;
+            }
+          // fall through
         case 2:
           if (ctrl_id && pair->code == 2)
             {
@@ -18717,6 +19057,12 @@ static __nonnull ((1, 3, 4)) Dxf_Pair *new_object (
           if (pair->code == 2 && strEQc (name, "MLINE"))
             {
               // ignore name of mlinestyle, already set by ->mlinestyle
+              break;
+            }
+          if (pair->code == 2 && obj->fixedtype == DWG_TYPE_TABLE)
+            {
+              // the name of its anonymous block, the block_header handle
+              // follows as 343
               break;
             }
           if (pair->code == 2 && dwg_obj_is_3dsolid (obj))
@@ -19178,7 +19524,7 @@ static __nonnull ((1, 3, 4)) Dxf_Pair *new_object (
               if (pair->code != 280 || xrecord_has_cloning
                   || obj->tio.object->tio.XRECORD->num_xdata)
                 {
-                  pair = add_xdata (dat, obj, pair);
+                  pair = add_xdata (dat, obj, pair, &xdata_last);
                   break;
                 }
               xrecord_has_cloning = true;
@@ -24455,6 +24801,7 @@ dwg_read_dxf (Bit_Chain *restrict dat, Dwg_Data *restrict dwg)
   // cannot rely on ref->obj during realloc's
   dwg->dirty_refs = 1;
 
+  tblcache_free (); // not the names of the previous DXF
   header_hdls = new_array_hdls (16);
   eed_hdls = new_array_hdls (16);
   obj_hdls = new_array_hdls (16);

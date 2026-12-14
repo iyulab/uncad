@@ -716,6 +716,19 @@ DWG_ENTITY (TABLE)
 
         if (FIELD_VALUE (cell.type) == 1)
           { /* text cell */
+            // 344 is the FIELD of the text. The decoder keeps the text style
+            // override (0x10) in the same field, then the FIELD is lost.
+#if defined(IS_ENCODER) || defined(IS_DXF)
+            if (FIELD_VALUE (cell.additional_data_flag)
+                && (FIELD_VALUE (cell.cell_flag_override) & 0x10))
+              {
+                ENCODER {
+                  Dwg_Object_Ref *_field = NULL;
+                  VALUE_HANDLE (_field, field, 3, 344);
+                }
+              }
+            else
+#endif
             SUB_FIELD_HANDLE0 (cell,text_style, 3, 344);
             // TODO: <r2007 and empty style and shorter than 250, single dxf 1 line
             // else split into mult. text lines
@@ -1029,7 +1042,8 @@ DWG_ENTITY (TABLE)
 
     COMMON_ENTITY_HANDLE_DATA;
   }
-  SINCE (R_2010b)
+  // not in the DXF, as AutoCAD
+  TABLE_R2010
   {
     //... p237
     FIELD_BS (unknown_bs, 0); //default 38
@@ -4106,7 +4120,7 @@ DWG_ENTITY_END
 //    FIELD_HANDLE_NAME (block, 2, BLOCK_HEADER);
 #define AcDbDimensionObjectContextData_fields           \
   SUBCLASS (AcDbDimensionObjectContextData);            \
-  DXF { FIELD_HANDLE (dimension.block, 5, 2); }         \
+  DXF { FIELD_HANDLE0 (dimension.block, 5, 2); }        \
   DXF { FIELD_B (dimension.b293, 293); }                \
   FIELD_2RD (dimension.def_pt, 10); /* text location */ \
   FIELD_B (dimension.is_def_textloc, 294); /* 1 */      \
@@ -4400,23 +4414,52 @@ DWG_OBJECT (MTEXTATTRIBUTEOBJECTCONTEXTDATA)
   SUBCLASS (AcDbMTextAttributeObjectContextData);
 #endif
   FIELD_B (enable_context, 290);
-  // if scale is not 1:1
   if (FIELD_VALUE (enable_context))
     {
-      /*
-      DECODER {
-        dwg_add_object (dwg);
-        _obj->context = &dwg->object[dwg->num_objects - 1];
-        dwg_setup_SCALE (_obj->context);
-      } */
-      DXF { VALUE_TFF ( "Embedded Object", 101 ); }
-      //CALL_SUBCLASS (_obj->context, SCALE, AcDbScale);
-      SUBCLASS (AcDbScale);
-      SUB_FIELD_BS (context, flag, 70); // always 0
-      SUB_FIELD_T (context, name, 300);
-      SUB_FIELD_BD (context, paper_units, 140);
-      SUB_FIELD_BD (context, drawing_units, 141);
-      SUB_FIELD_B (context, is_unit_scale, 290);
+      // The context data of the embedded MTEXT, an MTEXTOBJECTCONTEXTDATA
+      // after two 0, with a null owner (GH #1685). Verified with
+      // acadrust issue177/annotative_2018.dwg and ODA's DXF of it.
+      DXF { VALUE_TFF ("Embedded Object", 101); }
+#ifndef IS_DXF
+      FIELD_BS (unknown_bs1, 0);
+      FIELD_BS (unknown_bs2, 0);
+#endif
+      // after the scale of the object in the handle stream
+      FIELD_HANDLE (context_owner, 4, 0);
+#ifdef IS_JSON
+      KEY (context);
+      HASH;
+#endif
+      DXF { SUBCLASS (AcDbObjectContextData); }
+      SUB_FIELD_BS (context, class_version, 70);
+      SUB_FIELD_B (context, is_default, 290);
+      DXF { SUBCLASS (AcDbAnnotScaleObjectContextData); }
+      SUB_FIELD_HANDLE (context, scale, 5, 340);
+      SUB_FIELD_BL (context, attachment, 70);
+      SUB_FIELD_3BD (context, x_axis_dir, 10);
+      SUB_FIELD_3BD (context, ins_pt, 11);
+      SUB_FIELD_BD (context, rect_width, 40);
+      SUB_FIELD_BD (context, rect_height, 41);
+      SUB_FIELD_BD (context, extents_width, 42);
+      SUB_FIELD_BD (context, extents_height, 43);
+      SUB_FIELD_BL (context, column_type, 71);
+      SUB_VALUEOUTOFBOUNDS (context, column_type, 2);
+      if (_obj->context.column_type)
+        {
+          SUB_FIELD_BL (context, num_column_heights, 72);
+          SUB_FIELD_BD (context, column_width, 44);
+          SUB_FIELD_BD (context, gutter, 45);
+          SUB_FIELD_B (context, auto_height, 73);
+          SUB_FIELD_B (context, flow_reversed, 74);
+          if (!_obj->context.auto_height && _obj->context.column_type == 2)
+            {
+              SUB_FIELD_VECTOR (context, column_heights, BD,
+                                num_column_heights, 46);
+            }
+        }
+#ifdef IS_JSON
+      ENDHASH;
+#endif
     }
   START_OBJECT_HANDLE_STREAM;
 DWG_OBJECT_END
@@ -5625,19 +5668,19 @@ DWG_OBJECT (RADIMOBJECTCONTEXTDATA)
   START_OBJECT_HANDLE_STREAM;
 DWG_OBJECT_END
 
-#if defined (DEBUG_CLASSES) || defined (IS_FREE)
-
+// UNSTABLE: verified with an ODA r2018 DWG of a synthetic DXF
 DWG_OBJECT (RADIMLGOBJECTCONTEXTDATA)
   HANDLE_UNKNOWN_BITS;
   AcDbAnnotScaleObjectContextData_fields;
   AcDbDimensionObjectContextData_fields;
+  // derived from the RADIMOBJECTCONTEXTDATA, as ODA writes it
+  SUBCLASS (AcDbRadialDimensionObjectContextData);
+  FIELD_3BD (first_arc_pt, 11);
   SUBCLASS (AcDbRadialDimensionLargeObjectContextData);
   FIELD_3BD (ovr_center, 12);
   FIELD_3BD (jog_point, 13);
   START_OBJECT_HANDLE_STREAM;
 DWG_OBJECT_END
-
-#endif /* DEBUG_CLASS || IS_FREE */
 
 DWG_OBJECT (DATALINK)
   HANDLE_UNKNOWN_BITS;
@@ -7361,13 +7404,13 @@ DWG_OBJECT_END
 DWG_OBJECT (BLOCKPOLARPARAMETER)
   AcDbBlock2PtParameter_fields; // lgtm[cpp/use-after-free] codeql[cpp/use-after-free]
   SUBCLASS (AcDbBlockPolarParameter);
-  FIELD_T (angle_name, 305);
-  FIELD_T (angle_desc, 306);
-  FIELD_T (distance_name, 307);
-  FIELD_T (distance_desc, 308);
+  FIELD_T (distance_name, 305);
+  FIELD_T (distance_desc, 306);
+  FIELD_T (angle_name, 307);
+  FIELD_T (angle_desc, 308);
   FIELD_BD (offset, 140);
-  AcDbBlockParamValueSet_fields (angle_value_set,96,142,175,410);
-  AcDbBlockParamValueSet_fields (distance_value_set,97,146,176,309);
+  AcDbBlockParamValueSet_fields (distance_value_set,96,141,175,309);
+  AcDbBlockParamValueSet_fields (angle_value_set,97,145,176,410);
   //FIELD_3BD (base_angle_pt, 0);
   START_OBJECT_HANDLE_STREAM;
 DWG_OBJECT_END

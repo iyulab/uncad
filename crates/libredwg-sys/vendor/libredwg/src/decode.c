@@ -6933,44 +6933,21 @@ dwg_fixup_BLOCKS_entities (Dwg_Data *restrict dwg)
                   changes++;
                   continue;
                 }
-              // only log changes
-              if (prev_ref == 0L && next_ref == 0L)
-                {
-                  // The only entity of a completed pre-r13 block has no
-                  // links. With nolinks the next handle is taken as next
-                  // entity, which may be any object added thereafter.
-                  if (dwg->header.from_version < R_13b1)
-                    {
-                      if (ent->nolinks)
-                        {
-                          LOG_TRACE ("nolinks: 0\n");
-                          ent->nolinks = 0;
-                          changes++;
-                        }
-                    }
-                  else if (!ent->nolinks)
-                    {
-                      LOG_TRACE ("nolinks: 1\n");
-                      ent->nolinks = 1;
-                      changes++;
-                    }
-                }
-              else if (prev_ref && prev_ref == cur_ref - 1 && next_ref
-                       && next_ref == cur_ref + 1)
-                {
-                  if (!ent->nolinks)
-                    {
-                      LOG_TRACE ("nolinks: 1\n");
-                      ent->nolinks = 1;
-                      changes++;
-                    }
-                }
-              else if (prev_ref && next_ref && ent->nolinks)
-                {
-                  LOG_TRACE ("nolinks: 0\n");
-                  ent->nolinks = 0;
-                  changes++;
-                }
+              // With nolinks the readers take handle - 1 and handle + 1 as
+              // prev and next entity, so only with both adjacent. The only,
+              // first or last entity has explicit links, as AutoCAD writes
+              // them. Only log changes.
+              {
+                const BITCODE_B nolinks = prev_ref && prev_ref == cur_ref - 1
+                                          && next_ref
+                                          && next_ref == cur_ref + 1;
+                if (ent->nolinks != nolinks)
+                  {
+                    LOG_TRACE ("nolinks: %d\n", nolinks);
+                    ent->nolinks = nolinks;
+                    changes++;
+                  }
+              }
               if (j == 0) // first: prev_entity must be NULL
                 {
                   if (!_obj->first_entity)
@@ -7953,10 +7930,17 @@ decode_preR13_entities (BITCODE_RL start, BITCODE_RL end,
                 LOG_TRACE (" opts_r11: 0x%x", opts_r11);
                 if (opts_r11 & OPTS_R11_POLYLINE_HAS_FLAG)
                   {
+                    // same order as in common_entity_data.spec
                     if (flag_r11 & FLAG_R11_HAS_PSPACE)
                       {
                         extra_r11 = bit_read_RC (dat);
                         LOG_TRACE (", extra_r11: 0x%x", extra_r11);
+                      }
+                    if (extra_r11 & EXTRA_R11_HAS_EED)
+                      {
+                        eed_size = bit_read_RS (dat);
+                        LOG_TRACE (", eed_size: %d", eed_size);
+                        dat->byte += eed_size;
                       }
                     if (flag_r11 & FLAG_R11_HAS_COLOR)
                       dat->byte += 1;
@@ -7972,12 +7956,6 @@ decode_preR13_entities (BITCODE_RL start, BITCODE_RL end,
                       dat->byte += 8;
                     if (flag_r11 & FLAG_R11_HAS_ELEVATION)
                       dat->byte += 8;
-                    if (extra_r11 & EXTRA_R11_HAS_EED)
-                      {
-                        eed_size = bit_read_RS (dat);
-                        LOG_TRACE (", eed_size: %d", eed_size);
-                        dat->byte += eed_size;
-                      }
                     if (flag_r11 & FLAG_R11_HAS_HANDLING)
                       {
                         handling_len = bit_read_RC (dat);
@@ -8024,6 +8002,18 @@ decode_preR13_entities (BITCODE_RL start, BITCODE_RL end,
                 dat->byte += 4;
                 opts_r11 = bit_read_RS (dat);
                 LOG_TRACE (" opts_r11: 0x%x", opts_r11);
+                // same order as in common_entity_data.spec
+                if (flag_r11 & FLAG_R11_HAS_PSPACE)
+                  {
+                    extra_r11 = bit_read_RC (dat);
+                    LOG_TRACE (", extra_r11: 0x%x", extra_r11);
+                  }
+                if (extra_r11 & EXTRA_R11_HAS_EED)
+                  {
+                    eed_size = bit_read_RS (dat);
+                    LOG_TRACE (", eed_size: %d", eed_size);
+                    dat->byte += eed_size;
+                  }
                 if (flag_r11 & FLAG_R11_HAS_COLOR)
                   dat->byte += 1;
                 if (flag_r11 & FLAG_R11_HAS_LTYPE)
@@ -8038,24 +8028,13 @@ decode_preR13_entities (BITCODE_RL start, BITCODE_RL end,
                   dat->byte += 8;
                 if (flag_r11 & FLAG_R11_HAS_ELEVATION)
                   dat->byte += 8;
-                if (flag_r11 & FLAG_R11_HAS_PSPACE)
-                  {
-                    extra_r11 = bit_read_RC (dat);
-                    LOG_TRACE (", extra_r11: 0x%x", extra_r11);
-                  }
-                if (extra_r11 && extra_r11 & EXTRA_R11_HAS_EED)
-                  {
-                    eed_size = bit_read_RS (dat);
-                    LOG_TRACE (", eed_size: %d", eed_size);
-                    dat->byte += eed_size;
-                  }
                 if (flag_r11 & FLAG_R11_HAS_HANDLING)
                   {
                     handling_len = bit_read_RC (dat);
                     LOG_TRACE (", handling_len: %d", handling_len);
                     dat->byte += handling_len;
                   }
-                if (extra_r11 && extra_r11 & EXTRA_R11_HAS_VIEWPORT)
+                if (extra_r11 & EXTRA_R11_HAS_VIEWPORT)
                   dat->byte += 2;
                 if (!(opts_r11 & OPTS_R11_VERTEX_HAS_NOT_X_Y))
                   dat->byte += 16;

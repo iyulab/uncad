@@ -203,10 +203,10 @@ fn the_corpus_distribution_is_what_it_was_when_last_measured() {
     }
 
     // --- how the files read ---
-    // Every DWG reads; of the 167 DXFs, 166 read and one is refused by the DXF
+    // Every DWG reads; of the 172 DXFs, 171 read and one is refused by the DXF
     // reader -- `r1.4/entities.dxf`, a pre-R10 file not in group-code form.
-    assert_eq!((s.files, s.dwg_parsed), (311, 144));
-    assert_eq!((s.dxf_parsed, s.dxf_refused, s.critical), (166, 1, 0));
+    assert_eq!((s.files, s.dwg_parsed), (316, 144));
+    assert_eq!((s.dxf_parsed, s.dxf_refused, s.critical), (171, 1, 0));
 
     // --- LibreDWG's non-fatal error bits, over the DWGs ---
     assert_eq!(s.clean_dwg, 135);
@@ -253,8 +253,11 @@ fn the_corpus_distribution_is_what_it_was_when_last_measured() {
         );
     }
     // `2018/Dynblocks`: 18 dimensions inside its dynamic blocks name no
-    // block, read the same from the DWG and from its DXF twin.
-    assert_eq!(s.refs[&("2018".to_string(), "block", "absent")], 36);
+    // block, read the same from the DWG and from its DXF twin. And the five
+    // `2018/*dimobjectcontextdata.dxf` files hold four dimensions each with
+    // no block name (group 2) in the file, each counted in the entity list
+    // and again in `*Model_Space`.
+    assert_eq!(s.refs[&("2018".to_string(), "block", "absent")], 76);
     // And they are the only absent blocks: a pre-R13 dimension names its
     // block too.
     let absent_blocks: usize = s
@@ -263,7 +266,7 @@ fn the_corpus_distribution_is_what_it_was_when_last_measured() {
         .filter(|((_, field, state), _)| *field == "block" && *state == "absent")
         .map(|(_, n)| n)
         .sum();
-    assert_eq!(absent_blocks, 36);
+    assert_eq!(absent_blocks, 76);
     let layers: usize = s
         .refs
         .iter()
@@ -277,7 +280,9 @@ fn the_corpus_distribution_is_what_it_was_when_last_measured() {
     // INSERT, are not its own (116,528 while they were). 116,522 until the
     // library read `r11/ACEB10.dwg`, of which it had read no entity at all
     // (2,007 now, in 35 block records), and the corpus gained 56 files (266).
-    assert_eq!(layers, 118_795);
+    // 118,795 until it gained five DXFs of dimensions (311): 21 entities,
+    // each counted in the entity list and again in `*Model_Space`.
+    assert_eq!(layers, 118_837);
 
     // --- reference IDs: the handle-derived scheme yields no duplicate in any
     // file, and the index fallback is measured, not assumed ---

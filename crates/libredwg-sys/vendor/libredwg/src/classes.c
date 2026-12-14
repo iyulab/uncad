@@ -4277,6 +4277,9 @@ in_postprocess_SEQEND (Dwg_Object *restrict obj, BITCODE_BL num_owned,
       if (owned[0])
         {
           hdl = dwg_add_handleref (dwg, 4, owned[0]->absolute_ref, NULL);
+          // the writers need its obj (GH #1700: not dirty_refs, which
+          // resolved all refs for each added polyline)
+          hdl->obj = dwg_resolve_handle_silent (dwg, hdl->absolute_ref);
           dwg_dynapi_entity_set_value (ow, owner->name, firstfield, &hdl, 0);
           LOG_TRACE ("%s[0].%s = " FORMAT_REF "[H 0]\n", owner->name,
                      firstfield, ARGS_REF (hdl));
@@ -4285,11 +4288,11 @@ in_postprocess_SEQEND (Dwg_Object *restrict obj, BITCODE_BL num_owned,
         {
           hdl = dwg_add_handleref (dwg, 4, owned[num_owned - 1]->absolute_ref,
                                    NULL);
+          hdl->obj = dwg_resolve_handle_silent (dwg, hdl->absolute_ref);
           dwg_dynapi_entity_set_value (ow, owner->name, lastfield, &hdl, 0);
           LOG_TRACE ("%s[%u].%s = " FORMAT_REF "[H 0]\n", owner->name,
                      num_owned - 1, lastfield, ARGS_REF (hdl));
         }
-      dwg->dirty_refs = 1; // the new refs have no obj yet
       // link the list, because the children have entmode, different to the
       // owner.
       owned_obj = dwg_ref_object (dwg, owned[0]);
@@ -4460,9 +4463,15 @@ in_postprocess_handles (Dwg_Object *restrict obj)
                 }
               else
                 {
-                  LOG_TRACE ("%s.prev_entity = NULL HANDLE 4\n", name);
-                  ent->prev_entity = NULL;
-                  ent->nolinks = 1;
+                  /* the adjacent next entity, but this one may stay the
+                     last: explicit links. dwg_insert_entity and
+                     dwg_fixup_BLOCKS_entities set nolinks when the next
+                     entity follows. */
+                  ent->nolinks = 0;
+                  ent->prev_entity
+                      = dwg_add_handleref (dwg, 4, prev->handle.value, obj);
+                  LOG_TRACE ("%s.prev_entity = " FORMAT_REF "\n", name,
+                             ARGS_REF (ent->prev_entity));
                 }
             }
           else if (obj->type == DWG_TYPE_BLOCK)
@@ -4475,9 +4484,13 @@ in_postprocess_handles (Dwg_Object *restrict obj)
             }
           else
             {
-              LOG_TRACE ("%s.prev_entity = NULL HANDLE 4\n", name);
-              ent->prev_entity = NULL;
-              ent->nolinks = 1;
+              // the first entity: no implicit links, with nolinks the
+              // handle - 1 would be the previous entity
+              ent->nolinks = 0;
+              ent->prev_entity = dwg_add_handleref (dwg, 4, 0, NULL);
+              ent->next_entity = dwg_add_handleref (dwg, 4, 0, NULL);
+              LOG_TRACE ("%s.prev_entity = next_entity = " FORMAT_REF "\n",
+                         name, ARGS_REF (ent->prev_entity));
             }
         }
       else if (obj->type != DWG_TYPE_SEQEND && obj->type != DWG_TYPE_ENDBLK)

@@ -1834,6 +1834,7 @@ extern "C"
   typedef struct _dwg_object_POINTCLOUDDEF_REACTOR		dwg_obj_pointclouddef_reactor;
   typedef struct _dwg_object_POINTCLOUDDEF_REACTOR_EX		dwg_obj_pointclouddef_reactor_ex;
   typedef struct _dwg_object_PROXY_OBJECT		dwg_obj_proxy_object;
+  typedef struct _dwg_object_RADIMLGOBJECTCONTEXTDATA		dwg_obj_radimlgobjectcontextdata;
   typedef struct _dwg_object_RADIMOBJECTCONTEXTDATA		dwg_obj_radimobjectcontextdata;
   typedef struct _dwg_object_RAPIDRTRENDERSETTINGS		dwg_obj_rapidrtrendersettings;
   typedef struct _dwg_object_REDIRECTIONSSTREAM		dwg_obj_redirectionsstream;
@@ -2218,7 +2219,6 @@ extern "C"
   typedef struct _dwg_object_MOTIONPATH		dwg_obj_motionpath;
   typedef struct _dwg_object_NAVISWORKSMODELDEF		dwg_obj_navisworksmodeldef;
   typedef struct _dwg_object_POINTPATH		dwg_obj_pointpath;
-  typedef struct _dwg_object_RADIMLGOBJECTCONTEXTDATA		dwg_obj_radimlgobjectcontextdata;
   typedef struct _dwg_object_SMARTCENTERACTIONBODY		dwg_obj_smartcenteractionbody;
   typedef struct _dwg_object_SMARTCENTERACTIONBODYBASE		dwg_obj_smartcenteractionbodybase;
   typedef struct _dwg_object_SUNSTUDY		dwg_obj_sunstudy;
@@ -3647,6 +3647,7 @@ extern "C"
   dwg_get_OBJECT_DECL (obj_pointclouddef_reactor, POINTCLOUDDEF_REACTOR);
   dwg_get_OBJECT_DECL (obj_pointclouddef_reactor_ex, POINTCLOUDDEF_REACTOR_EX);
   dwg_get_OBJECT_DECL (obj_proxy_object, PROXY_OBJECT);
+  dwg_get_OBJECT_DECL (obj_radimlgobjectcontextdata, RADIMLGOBJECTCONTEXTDATA);
   dwg_get_OBJECT_DECL (obj_radimobjectcontextdata, RADIMOBJECTCONTEXTDATA);
   dwg_get_OBJECT_DECL (obj_rapidrtrendersettings, RAPIDRTRENDERSETTINGS);
   dwg_get_OBJECT_DECL (obj_redirectionsstream, REDIRECTIONSSTREAM);
@@ -4031,7 +4032,6 @@ extern "C"
     dwg_get_OBJECT_DECL (obj_motionpath, MOTIONPATH);
     dwg_get_OBJECT_DECL (obj_navisworksmodeldef, NAVISWORKSMODELDEF);
     dwg_get_OBJECT_DECL (obj_pointpath, POINTPATH);
-    dwg_get_OBJECT_DECL (obj_radimlgobjectcontextdata, RADIMLGOBJECTCONTEXTDATA);
     dwg_get_OBJECT_DECL (obj_smartcenteractionbody, SMARTCENTERACTIONBODY);
     dwg_get_OBJECT_DECL (obj_smartcenteractionbodybase, SMARTCENTERACTIONBODYBASE);
     dwg_get_OBJECT_DECL (obj_sunstudy, SUNSTUDY);
@@ -5479,6 +5479,7 @@ extern "C"
   DWG_GETALL_OBJECT_DECL (POINTCLOUDDEF_REACTOR);
   DWG_GETALL_OBJECT_DECL (POINTCLOUDDEF_REACTOR_EX);
   DWG_GETALL_OBJECT_DECL (PROXY_OBJECT);
+  DWG_GETALL_OBJECT_DECL (RADIMLGOBJECTCONTEXTDATA);
   DWG_GETALL_OBJECT_DECL (RADIMOBJECTCONTEXTDATA);
   DWG_GETALL_OBJECT_DECL (RAPIDRTRENDERSETTINGS);
   DWG_GETALL_OBJECT_DECL (REDIRECTIONSSTREAM);
@@ -5863,7 +5864,6 @@ extern "C"
     DWG_GETALL_OBJECT_DECL (MOTIONPATH);
     DWG_GETALL_OBJECT_DECL (NAVISWORKSMODELDEF);
     DWG_GETALL_OBJECT_DECL (POINTPATH);
-    DWG_GETALL_OBJECT_DECL (RADIMLGOBJECTCONTEXTDATA);
     DWG_GETALL_OBJECT_DECL (SMARTCENTERACTIONBODY);
     DWG_GETALL_OBJECT_DECL (SMARTCENTERACTIONBODYBASE);
     DWG_GETALL_OBJECT_DECL (SUNSTUDY);
@@ -7317,6 +7317,7 @@ extern "C"
   CAST_DWG_OBJECT_TO_OBJECT_DECL (POINTCLOUDDEF_REACTOR);
   CAST_DWG_OBJECT_TO_OBJECT_DECL (POINTCLOUDDEF_REACTOR_EX);
   CAST_DWG_OBJECT_TO_OBJECT_DECL (PROXY_OBJECT);
+  CAST_DWG_OBJECT_TO_OBJECT_DECL (RADIMLGOBJECTCONTEXTDATA);
   CAST_DWG_OBJECT_TO_OBJECT_DECL (RADIMOBJECTCONTEXTDATA);
   CAST_DWG_OBJECT_TO_OBJECT_DECL (RAPIDRTRENDERSETTINGS);
   CAST_DWG_OBJECT_TO_OBJECT_DECL (REDIRECTIONSSTREAM);
@@ -7701,7 +7702,6 @@ extern "C"
     CAST_DWG_OBJECT_TO_OBJECT_DECL (MOTIONPATH);
     CAST_DWG_OBJECT_TO_OBJECT_DECL (NAVISWORKSMODELDEF);
     CAST_DWG_OBJECT_TO_OBJECT_DECL (POINTPATH);
-    CAST_DWG_OBJECT_TO_OBJECT_DECL (RADIMLGOBJECTCONTEXTDATA);
     CAST_DWG_OBJECT_TO_OBJECT_DECL (SMARTCENTERACTIONBODY);
     CAST_DWG_OBJECT_TO_OBJECT_DECL (SMARTCENTERACTIONBODYBASE);
     CAST_DWG_OBJECT_TO_OBJECT_DECL (SUNSTUDY);
@@ -11809,6 +11809,280 @@ extern "C"
 
 #  endif /* USE_DEPRECATED_API */
 
+  /* TABLE cells, after the ActiveX Table methods. Return 0 or a DWG_ERR_*
+     code. row and col are 0-based. Valid for all versions: the pre-r2010
+     cells and the r2010+ table content are kept in sync, and the setters
+     regenerate the anonymous *T block with the grid lines and the MTEXT of
+     the cell texts. Strings are UTF-8, returned strings are malloced. */
+
+  /* VBA: RecomputeTableBlock (bForceUpdate), GenerateLayout () */
+  EXPORT int dwg_ent_table_recompute_block (dwg_ent_table *restrict table)
+      __nonnull_all;
+  /* VBA: GetText (row, col) */
+  EXPORT int dwg_ent_table_get_text (const dwg_ent_table *restrict table,
+                                     const BITCODE_BL row,
+                                     const BITCODE_BL col,
+                                     char **restrict textp) __nonnull_all;
+  /* VBA: SetText (row, col, pStr) */
+  EXPORT int dwg_ent_table_set_text (dwg_ent_table *restrict table,
+                                     const BITCODE_BL row,
+                                     const BITCODE_BL col,
+                                     const char *restrict text) __nonnull_all;
+  /* VBA: GetCellValue (row, col)
+     data_type: 0 empty, 1 long, 2 double, 4 string. value and textp are
+     optional. Before r2007 only the texts are stored in the DWG. */
+  EXPORT int dwg_ent_table_get_cell_value (
+      const dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, BITCODE_BL *restrict data_type,
+      double *restrict value, char **restrict textp) __nonnull ((1, 4));
+  /* VBA: SetCellValue (row, col, val) */
+  EXPORT int dwg_ent_table_set_cell_value_string (
+      dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, const char *restrict value) __nonnull_all;
+  EXPORT int dwg_ent_table_set_cell_value_long (dwg_ent_table *restrict table,
+                                                const BITCODE_BL row,
+                                                const BITCODE_BL col,
+                                                const int32_t value)
+      __nonnull_all;
+  EXPORT int dwg_ent_table_set_cell_value_double (
+      dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, const double value) __nonnull_all;
+  /* VBA: GetRowHeight (row) */
+  EXPORT int dwg_ent_table_get_row_height (const dwg_ent_table *restrict table,
+                                           const BITCODE_BL row,
+                                           double *restrict height)
+      __nonnull_all;
+  /* VBA: SetRowHeight (row, Height) */
+  EXPORT int dwg_ent_table_set_row_height (dwg_ent_table *restrict table,
+                                           const BITCODE_BL row,
+                                           const double height) __nonnull_all;
+  /* VBA: GetColumnWidth (col) */
+  EXPORT int dwg_ent_table_get_column_width (
+      const dwg_ent_table *restrict table, const BITCODE_BL col,
+      double *restrict width) __nonnull_all;
+  /* VBA: SetColumnWidth (col, Width) */
+  EXPORT int dwg_ent_table_set_column_width (dwg_ent_table *restrict table,
+                                             const BITCODE_BL col,
+                                             const double width)
+      __nonnull_all;
+  /* VBA: RowHeight property, of all rows. The getter fails with
+     DWG_ERR_VALUEOUTOFBOUNDS if they differ. */
+  EXPORT int dwg_ent_table_get_uniform_row_height (
+      const dwg_ent_table *restrict table, double *restrict height)
+      __nonnull_all;
+  EXPORT int
+  dwg_ent_table_set_uniform_row_height (dwg_ent_table *restrict table,
+                                        const double height) __nonnull_all;
+  /* VBA: ColumnWidth property, of all columns. The getter fails with
+     DWG_ERR_VALUEOUTOFBOUNDS if they differ. */
+  EXPORT int dwg_ent_table_get_uniform_column_width (
+      const dwg_ent_table *restrict table, double *restrict width)
+      __nonnull_all;
+  EXPORT int
+  dwg_ent_table_set_uniform_column_width (dwg_ent_table *restrict table,
+                                          const double width) __nonnull_all;
+  /* VBA: Height property */
+  EXPORT int dwg_ent_table_get_height (const dwg_ent_table *restrict table,
+                                       double *restrict height) __nonnull_all;
+  /* VBA: Width property */
+  EXPORT int dwg_ent_table_get_width (const dwg_ent_table *restrict table,
+                                      double *restrict width) __nonnull_all;
+  /* VBA: GetCellTextHeight (row, col) */
+  EXPORT int dwg_ent_table_get_cell_text_height (
+      const dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, double *restrict height) __nonnull_all;
+  /* VBA: SetCellTextHeight (row, col, TextHeight) */
+  EXPORT int
+  dwg_ent_table_set_cell_text_height (dwg_ent_table *restrict table,
+                                      const BITCODE_BL row,
+                                      const BITCODE_BL col,
+                                      const double height) __nonnull_all;
+  /* VBA: GetCellAlignment (row, col). AcCellAlignment: 1 TopLeft,
+     2 TopCenter, 3 TopRight, 4 MiddleLeft, 5 MiddleCenter, 6 MiddleRight,
+     7 BottomLeft, 8 BottomCenter, 9 BottomRight */
+  EXPORT int dwg_ent_table_get_cell_alignment (
+      const dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, BITCODE_BS *restrict alignment) __nonnull_all;
+  /* VBA: SetCellAlignment (row, col, cellAlignment) */
+  EXPORT int
+  dwg_ent_table_set_cell_alignment (dwg_ent_table *restrict table,
+                                    const BITCODE_BL row, const BITCODE_BL col,
+                                    const BITCODE_BS alignment) __nonnull_all;
+  /* VBA: GetCellTextStyle (row, col). The STYLE name */
+  EXPORT int dwg_ent_table_get_cell_text_style (
+      const dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, char **restrict namep) __nonnull_all;
+  /* VBA: SetCellTextStyle (row, col, bstrName). By the STYLE name */
+  EXPORT int dwg_ent_table_set_cell_text_style (
+      dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, const char *restrict name) __nonnull_all;
+  /* VBA: GetCellContentColor (row, col) */
+  EXPORT int dwg_ent_table_get_cell_content_color (
+      const dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, Dwg_Color *restrict color) __nonnull_all;
+  /* VBA: SetCellContentColor (row, col, pColor). Without the color names */
+  EXPORT int dwg_ent_table_set_cell_content_color (
+      dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, const Dwg_Color *restrict color) __nonnull_all;
+  /* VBA: GetCellBackgroundColor (row, col) */
+  EXPORT int dwg_ent_table_get_cell_background_color (
+      const dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, Dwg_Color *restrict color) __nonnull_all;
+  /* VBA: SetCellBackgroundColor (row, col, pColor). Enables the fill. */
+  EXPORT int dwg_ent_table_set_cell_background_color (
+      dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, const Dwg_Color *restrict color) __nonnull_all;
+  /* VBA: GetCellBackgroundColorNone (row, col). 1 without fill */
+  EXPORT int dwg_ent_table_get_cell_background_color_none (
+      const dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, int *restrict none) __nonnull_all;
+  /* VBA: SetCellBackgroundColorNone (row, col, bValue). 1 without fill */
+  EXPORT int dwg_ent_table_set_cell_background_color_none (
+      dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, const int none) __nonnull_all;
+  /* VBA: GetCellGridVisibility (row, col, edge). edge: one AcCellEdgeMask
+     1 top, 2 right, 4 bottom, 8 left */
+  EXPORT int dwg_ent_table_get_cell_grid_visibility (
+      const dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, const BITCODE_BS edge, int *restrict visible)
+      __nonnull_all;
+  /* VBA: SetCellGridVisibility (row, col, edges, bValue). edges: combined
+     AcCellEdgeMask */
+  EXPORT int dwg_ent_table_set_cell_grid_visibility (
+      dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, const BITCODE_BS edges, const int visible)
+      __nonnull_all;
+  /* VBA: GetCellGridColor (row, col, edge) */
+  EXPORT int dwg_ent_table_get_cell_grid_color (
+      const dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, const BITCODE_BS edge, Dwg_Color *restrict color)
+      __nonnull_all;
+  /* VBA: SetCellGridColor (row, col, edges, pColor) */
+  EXPORT int dwg_ent_table_set_cell_grid_color (
+      dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, const BITCODE_BS edges,
+      const Dwg_Color *restrict color) __nonnull_all;
+  /* VBA: GetCellGridLineWeight (row, col, edge). ACAD_LWEIGHT in 1/100 mm,
+     -1 ByLayer, -2 ByBlock, -3 Default */
+  EXPORT int dwg_ent_table_get_cell_grid_lineweight (
+      const dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, const BITCODE_BS edge,
+      BITCODE_BSd *restrict linewt) __nonnull_all;
+  /* VBA: SetCellGridLineWeight (row, col, edges, Lineweight) */
+  EXPORT int dwg_ent_table_set_cell_grid_lineweight (
+      dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, const BITCODE_BS edges, const BITCODE_BSd linewt)
+      __nonnull_all;
+  /* VBA: GetCellType (row, col). AcCellType: 1 text, 2 block */
+  EXPORT int dwg_ent_table_get_cell_type (const dwg_ent_table *restrict table,
+                                          const BITCODE_BL row,
+                                          const BITCODE_BL col,
+                                          BITCODE_BS *restrict type)
+      __nonnull_all;
+  /* VBA: SetCellType (row, col, CellType) */
+  EXPORT int dwg_ent_table_set_cell_type (dwg_ent_table *restrict table,
+                                          const BITCODE_BL row,
+                                          const BITCODE_BL col,
+                                          const BITCODE_BS type) __nonnull_all;
+  /* VBA: GetCellState (row, col). AcCellState: 0 none, 1 content locked,
+     2 content read-only, 4 format locked, 8 format read-only, 0x10 linked,
+     0x20 content modified, 0x40 format modified. Only r2010+ tables have
+     it, the setter fails with DWG_ERR_NOTYETSUPPORTED before. */
+  EXPORT int dwg_ent_table_get_cell_state (const dwg_ent_table *restrict table,
+                                           const BITCODE_BL row,
+                                           const BITCODE_BL col,
+                                           BITCODE_BL *restrict state)
+      __nonnull_all;
+  /* VBA: SetCellState (nRow, nCol, nLock) */
+  EXPORT int dwg_ent_table_set_cell_state (dwg_ent_table *restrict table,
+                                           const BITCODE_BL row,
+                                           const BITCODE_BL col,
+                                           const BITCODE_BL state)
+      __nonnull_all;
+  /* VBA: MergeCells (minRow, maxRow, minCol, maxCol) */
+  EXPORT int dwg_ent_table_merge_cells (dwg_ent_table *restrict table,
+                                        const BITCODE_BL min_row,
+                                        const BITCODE_BL max_row,
+                                        const BITCODE_BL min_col,
+                                        const BITCODE_BL max_col)
+      __nonnull_all;
+  /* VBA: UnmergeCells (minRow, maxRow, minCol, maxCol) */
+  EXPORT int dwg_ent_table_unmerge_cells (dwg_ent_table *restrict table,
+                                          const BITCODE_BL min_row,
+                                          const BITCODE_BL max_row,
+                                          const BITCODE_BL min_col,
+                                          const BITCODE_BL max_col)
+      __nonnull_all;
+  /* VBA: IsMergedCell (row, col, minRow, maxRow, minCol, maxCol)
+     merged: 1 if merged, with the range of the merged region */
+  EXPORT int dwg_ent_table_is_merged_cell (
+      const dwg_ent_table *restrict table, const BITCODE_BL row,
+      const BITCODE_BL col, BITCODE_BL *restrict min_row,
+      BITCODE_BL *restrict max_row, BITCODE_BL *restrict min_col,
+      BITCODE_BL *restrict max_col, int *restrict merged) __nonnull_all;
+  /* VBA: InsertRows (row, Height, Rows). row = the number of rows appends */
+  EXPORT int dwg_ent_table_insert_rows (dwg_ent_table *restrict table,
+                                        const BITCODE_BL row,
+                                        const double height,
+                                        const BITCODE_BL rows) __nonnull_all;
+  /* VBA: DeleteRows (row, Rows) */
+  EXPORT int dwg_ent_table_delete_rows (dwg_ent_table *restrict table,
+                                        const BITCODE_BL row,
+                                        const BITCODE_BL rows) __nonnull_all;
+  /* VBA: InsertColumns (col, Width, cols). col = the number of columns
+     appends */
+  EXPORT int dwg_ent_table_insert_columns (dwg_ent_table *restrict table,
+                                           const BITCODE_BL col,
+                                           const double width,
+                                           const BITCODE_BL cols)
+      __nonnull_all;
+  /* VBA: DeleteColumns (col, cols) */
+  EXPORT int dwg_ent_table_delete_columns (dwg_ent_table *restrict table,
+                                           const BITCODE_BL col,
+                                           const BITCODE_BL cols)
+      __nonnull_all;
+  /* VBA: StyleName property: the TABLESTYLE name */
+  EXPORT int dwg_ent_table_get_style_name (const dwg_ent_table *restrict table,
+                                           char **restrict namep)
+      __nonnull_all;
+  /* VBA: StyleName property. By its name in the ACAD_TABLESTYLE
+     dictionary */
+  EXPORT int dwg_ent_table_set_style_name (dwg_ent_table *restrict table,
+                                           const char *restrict name)
+      __nonnull_all;
+  /* The table properties named as in VBA, unlike the deprecated accessors
+     of the fields. */
+  /* VBA: HorzCellMargin property */
+  EXPORT int
+  dwg_ent_table_get_horzcellmargin (const dwg_ent_table *restrict table,
+                                    double *restrict margin) __nonnull_all;
+  EXPORT int dwg_ent_table_set_horzcellmargin (dwg_ent_table *restrict table,
+                                               const double margin)
+      __nonnull_all;
+  /* VBA: VertCellMargin property */
+  EXPORT int
+  dwg_ent_table_get_vertcellmargin (const dwg_ent_table *restrict table,
+                                    double *restrict margin) __nonnull_all;
+  EXPORT int dwg_ent_table_set_vertcellmargin (dwg_ent_table *restrict table,
+                                               const double margin)
+      __nonnull_all;
+  /* VBA: TitleSuppressed property */
+  EXPORT int
+  dwg_ent_table_get_titlesuppressed (const dwg_ent_table *restrict table,
+                                     int *restrict suppressed) __nonnull_all;
+  EXPORT int
+  dwg_ent_table_set_titlesuppressed (dwg_ent_table *restrict table,
+                                     const int suppressed) __nonnull_all;
+  /* VBA: HeaderSuppressed property. Before r2010 it is only stored in the
+     table style. */
+  EXPORT int
+  dwg_ent_table_get_headersuppressed (const dwg_ent_table *restrict table,
+                                      int *restrict suppressed) __nonnull_all;
+  EXPORT int
+  dwg_ent_table_set_headersuppressed (dwg_ent_table *restrict table,
+                                      const int suppressed) __nonnull_all;
+
+
   /* ************************************************************** */
 
   EXPORT BITCODE_BL dwg_object_polyline_2d_get_numpoints (
@@ -12328,6 +12602,18 @@ extern "C"
                   const char *restrict name, const double xscale,
                   const double yscale, const double zscale,
                   const double rotation) __nonnull_all;
+  /* VBA: AttachExternalReference (PathName, Name, InsertionPoint, XScale,
+                                   YScale, ZScale, Rotation, bOverlay,
+                                   [Password])
+     Creates the xref BLOCK_HEADER and returns its INSERT.
+     password is ignored and may be NULL. */
+  EXPORT Dwg_Entity_INSERT *
+  dwg_add_XREF (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
+                const char *restrict pathname, const char *restrict name,
+                const dwg_point_3d *restrict ins_pt, const double xscale,
+                const double yscale, const double zscale,
+                const double rotation, const int overlay,
+                const char *restrict password) __nonnull ((1, 2, 3, 4));
   /* Experimental. Does not work yet properly */
   EXPORT Dwg_Entity_MINSERT *dwg_add_MINSERT (
       Dwg_Object_BLOCK_HEADER *restrict blkhdr,
@@ -12529,6 +12815,17 @@ extern "C"
   dwg_add_MLINE (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
                  const unsigned num_verts,
                  const dwg_point_3d *restrict verts) __nonnull_all;
+  /* VBA: AddMLeader (PointsArray, LeaderLineIndex)
+     Needs num_points >= 2. The last point is the landing connection point.
+     Uses the Standard MLEADERSTYLE, which is created when missing.
+     leader_line_index is an output parameter as in VBA (the index of the
+     new leader line), maybe NULL. r2000+ */
+  EXPORT Dwg_Entity_MULTILEADER *
+  dwg_add_MULTILEADER (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
+                       const unsigned num_points,
+                       const dwg_point_3d *restrict points,
+                       int *restrict leader_line_index /* out, maybe NULL */)
+      __nonnull ((1, 3));
 
   EXPORT Dwg_Entity_LWPOLYLINE *
   dwg_add_LWPOLYLINE (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
@@ -12599,6 +12896,14 @@ extern "C"
       const dwg_point_3d *restrict ins_pt, const double scale_factor,
       const double rotation_angle) __nonnull_all;
 
+  /* VBA: AddDimArc (ArcCenter, FirstEndPoint, SecondEndPoint, ArcPoint) */
+  EXPORT Dwg_Entity_ARC_DIMENSION *
+  dwg_add_ARC_DIMENSION (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
+                         const dwg_point_3d *restrict center_pt,
+                         const dwg_point_3d *restrict xline1_pt,
+                         const dwg_point_3d *restrict xline2_pt,
+                         const dwg_point_3d *restrict arc_pt) __nonnull_all;
+
   EXPORT Dwg_Entity_LARGE_RADIAL_DIMENSION *
   dwg_add_LARGE_RADIAL_DIMENSION (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
                                   const dwg_point_3d *restrict center_pt,
@@ -12607,11 +12912,68 @@ extern "C"
                                   const dwg_point_3d *restrict jog_point,
                                   const double leader_len) __nonnull_all;
 
-  /* Experimental. Does not work yet properly. */
+  /* AttachExternalReference-like: attaches the underlay file at ins_pt.
+     Re-uses the definition of the same filename in the NOD
+     ACAD_{PDF,DGN,DWF}DEFINITIONS dictionary, or creates one for the
+     PDF page 1, the DGN Default model or the DWF Model sheet. r2000+ */
   EXPORT Dwg_Entity_PDFUNDERLAY *dwg_add_PDFUNDERLAY (
       Dwg_Object_BLOCK_HEADER *restrict blkhdr, const char *restrict filename,
       const dwg_point_3d *restrict ins_pt, const double scale_factor,
       const double rotation_angle) __nonnull_all;
+  EXPORT Dwg_Entity_DGNUNDERLAY *dwg_add_DGNUNDERLAY (
+      Dwg_Object_BLOCK_HEADER *restrict blkhdr, const char *restrict filename,
+      const dwg_point_3d *restrict ins_pt, const double scale_factor,
+      const double rotation_angle) __nonnull_all;
+  EXPORT Dwg_Entity_DWFUNDERLAY *dwg_add_DWFUNDERLAY (
+      Dwg_Object_BLOCK_HEADER *restrict blkhdr, const char *restrict filename,
+      const dwg_point_3d *restrict ins_pt, const double scale_factor,
+      const double rotation_angle) __nonnull_all;
+  /* ObjectARX: AcDb{Pdf,Dgn,Dwf}Definition::setSourceFileName (filename),
+     setItemName (page/model/sheet). The definition of this filename and item
+     name in the NOD ACAD_{PDF,DGN,DWF}DEFINITIONS dictionary, or a new one.
+     r2000+ */
+  EXPORT Dwg_Object_PDFDEFINITION *
+  dwg_add_PDFDEFINITION (Dwg_Data *restrict dwg, const char *restrict filename,
+                         const char *restrict page) __nonnull_all;
+  EXPORT Dwg_Object_DGNDEFINITION *
+  dwg_add_DGNDEFINITION (Dwg_Data *restrict dwg, const char *restrict filename,
+                         const char *restrict model) __nonnull_all;
+  EXPORT Dwg_Object_DWFDEFINITION *
+  dwg_add_DWFDEFINITION (Dwg_Data *restrict dwg, const char *restrict filename,
+                         const char *restrict sheet) __nonnull_all;
+
+  /* VBA: Block.GetExtensionDictionary.AddObject ("ACAD_SORTENTS",
+     "AcDbSortentsTable"). ObjectARX: AcDbBlockTableRecord::getSortentsTable.
+     The draw order table of the block, created if missing. r2000+ */
+  EXPORT Dwg_Object_SORTENTSTABLE *dwg_add_SORTENTSTABLE (
+      Dwg_Object_BLOCK_HEADER *restrict blkhdr) __nonnull_all;
+  /* VBA: SortentsTable.MoveToTop/MoveToBottom (Objects)
+     ObjectARX: AcDbSortentsTable::moveToTop/moveToBottom.
+     Draws the num entities of the table's block last (top) or first
+     (bottom), keeping their relative order. Returns 0 or an error. */
+  EXPORT int
+  dwg_SORTENTSTABLE_moveToTop (Dwg_Object_SORTENTSTABLE *restrict table,
+                               const BITCODE_BL num,
+                               const Dwg_Object **entities) __nonnull ((1));
+  EXPORT int
+  dwg_SORTENTSTABLE_moveToBottom (Dwg_Object_SORTENTSTABLE *restrict table,
+                                  const BITCODE_BL num,
+                                  const Dwg_Object **entities) __nonnull ((1));
+  /* ObjectARX: AcDbAnnotationScale name, paper and drawing units, added to
+     the NOD ACAD_SCALELIST. An existing scale of that name is returned.
+     r2000+ */
+  EXPORT Dwg_Object_SCALE *
+  dwg_add_SCALE (Dwg_Data *restrict dwg, const char *restrict name,
+                 const double paper_units,
+                 const double drawing_units) __nonnull_all;
+  /* VBA: Dictionaries("ACAD_VISUALSTYLE").AddObject (Name,
+     "AcDbVisualStyle"). ObjectARX: AcDbVisualStyle::setDescription (name),
+     setType (type), with the properties of the Flat style.
+     type: AcGiVisualStyle::Type 0-32, kCustom 10.
+     An existing style of that name is returned. r2000+ */
+  EXPORT Dwg_Object_VISUALSTYLE *
+  dwg_add_VISUALSTYLE (Dwg_Data *restrict dwg, const char *restrict name,
+                       const int type) __nonnull_all;
 
   /* All the ACSH methods and 3d primitives are still experimental.
      They do not work yet properly */
@@ -12641,6 +13003,31 @@ extern "C"
                                const double height, const double major_radius,
                                const double minor_radius,
                                const double x_radius) __nonnull_all;
+  /* The history of AddExtrudedSolid: the REGION profile, the extrusion
+     vector and the taper angle */
+  EXPORT Dwg_Object_ACSH_EXTRUSION_CLASS *dwg_add_ACSH_EXTRUSION_CLASS (
+      Dwg_Object_EVALUATION_GRAPH *restrict evalgraph,
+      const dwg_point_3d *restrict origin_pt,
+      const dwg_point_3d *restrict normal,
+      const Dwg_Entity_REGION *restrict profile,
+      const dwg_point_3d *restrict direction,
+      const double taper_angle) __nonnull_all;
+  /* The history of AddRevolvedSolid */
+  EXPORT Dwg_Object_ACSH_REVOLVE_CLASS *dwg_add_ACSH_REVOLVE_CLASS (
+      Dwg_Object_EVALUATION_GRAPH *restrict evalgraph,
+      const dwg_point_3d *restrict origin_pt,
+      const dwg_point_3d *restrict normal,
+      const Dwg_Entity_REGION *restrict profile,
+      const dwg_point_3d *restrict axis_pt,
+      const dwg_point_3d *restrict axis_dir, const double angle) __nonnull_all;
+  /* The history of AddExtrudedSolidAlongPath: the REGION profile and the
+     path, a LINE or LWPOLYLINE */
+  EXPORT Dwg_Object_ACSH_SWEEP_CLASS *dwg_add_ACSH_SWEEP_CLASS (
+      Dwg_Object_EVALUATION_GRAPH *restrict evalgraph,
+      const dwg_point_3d *restrict origin_pt,
+      const dwg_point_3d *restrict normal,
+      const Dwg_Entity_REGION *restrict profile,
+      const Dwg_Object_Entity *restrict path) __nonnull_all;
   EXPORT Dwg_Object_ACSH_PYRAMID_CLASS *
   dwg_add_ACSH_PYRAMID_CLASS (Dwg_Object_EVALUATION_GRAPH *restrict evalgraph,
                               const dwg_point_3d *restrict origin_pt,
@@ -12681,6 +13068,7 @@ extern "C"
                const double length, const double width, const double height)
       __nonnull ((1, 2));
 
+  /* VBA: AddCone (Center, BaseRadius, Height). x_radius: the top radius */
   EXPORT Dwg_Entity_3DSOLID *
   dwg_add_CONE (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
                 const dwg_point_3d *restrict origin_pt,
@@ -12688,6 +13076,7 @@ extern "C"
                 const double height, const double major_radius,
                 const double minor_radius, const double x_radius)
       __nonnull ((1, 2));
+  /* VBA: AddCylinder (Center, Radius, Height) */
   EXPORT Dwg_Entity_3DSOLID *
   dwg_add_CYLINDER (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
                     const dwg_point_3d *restrict origin_pt,
@@ -12695,43 +13084,54 @@ extern "C"
                     const double height, const double major_radius,
                     const double minor_radius, const double x_radius)
       __nonnull ((1, 2));
-  // EXPORT Dwg_Entity_3DSOLID*
-  // dwg_add_CHAMFER (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
-  //                  const dwg_point_3d *restrict origin_pt,
-  //                  const dwg_point_3d *restrict normal, /* maybe NULL */
-  //                  const int method, const double base_dist,
-  //                  const double other_dist, const int num_edges,
-  //                  const int32_t* edges, const int bl95)  __nonnull ((1,2));
-  // EXPORT Dwg_Entity_3DSOLID*
-  // dwg_add_ELLIPTICAL_CONE (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
-  //                          const dwg_point_3d *restrict origin_pt,
-  //                          const dwg_point_3d *restrict normal, /* maybe
-  //                          NULL */ const double major_radius, const double
-  //                          minor_radius, const double height) __nonnull
-  //                          ((1,2));
-  // EXPORT Dwg_Entity_3DSOLID*
-  // dwg_add_ELLIPTICAL_CYLINDER (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
-  //                              const dwg_point_3d *restrict origin_pt,
-  //                              const dwg_point_3d *restrict normal, /* maybe
-  //                              NULL */ const double major_radius, const
-  //                              double minor_radius, const double height)
-  //                              __nonnull ((1,2));
+  /* Not a VBA method, and not implemented: CHAMFER modifies an existing
+     3DSOLID.
+  EXPORT Dwg_Entity_3DSOLID*
+  dwg_add_CHAMFER (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
+                   const dwg_point_3d *restrict origin_pt,
+                   const dwg_point_3d *restrict normal,
+                   const int method, const double base_dist,
+                   const double other_dist, const int num_edges,
+                   const int32_t* edges, const int bl95)  __nonnull ((1,2));
+  */
+  /* VBA: AddEllipticalCone (Center, MajorRadius, MinorRadius, Height) */
+  EXPORT Dwg_Entity_3DSOLID *dwg_add_ELLIPTICAL_CONE (
+      Dwg_Object_BLOCK_HEADER *restrict blkhdr,
+      const dwg_point_3d *restrict origin_pt,
+      const dwg_point_3d *restrict normal, /* maybe NULL */
+      const double major_radius, const double minor_radius,
+      const double height) __nonnull ((1, 2));
+  /* VBA: AddEllipticalCylinder (Center, MajorRadius, MinorRadius, Height) */
+  EXPORT Dwg_Entity_3DSOLID *dwg_add_ELLIPTICAL_CYLINDER (
+      Dwg_Object_BLOCK_HEADER *restrict blkhdr,
+      const dwg_point_3d *restrict origin_pt,
+      const dwg_point_3d *restrict normal, /* maybe NULL */
+      const double major_radius, const double minor_radius,
+      const double height) __nonnull ((1, 2));
+  /* VBA: AddExtrudedSolid (Profile, Height, TaperAngle)
+     The profile is a planar REGION of lines, arcs, circles and ellipses.
+     A taper only with lines or circles. */
   EXPORT Dwg_Entity_3DSOLID *
   dwg_add_EXTRUDED_SOLID (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
                           const Dwg_Object *restrict profile,
                           const double height,
                           const double taper_angle) __nonnull_all;
+  /* VBA: AddExtrudedSolidAlongPath (Profile, Path)
+     The REGION profile is moved along the path, a LINE or a LWPOLYLINE
+     without arcs, which may not be parallel to the profile plane. */
   EXPORT Dwg_Entity_3DSOLID *
   dwg_add_EXTRUDED_PATH (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
                          const Dwg_Object *restrict profile,
-                         const double height,
-                         const double taper_angle) __nonnull_all;
+                         const Dwg_Object *restrict path) __nonnull_all;
   EXPORT Dwg_Entity_3DSOLID *
   dwg_add_PYRAMID (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
                    const dwg_point_3d *restrict origin_pt,
                    const dwg_point_3d *restrict normal, /* maybe NULL */
                    const double height, const int sides, const double radius,
                    const double topradius) __nonnull ((1, 2));
+  /* VBA: AddRevolvedSolid (Profile, AxisPoint, AxisDir, Angle)
+     The axis in the plane of the REGION profile of lines and circular arcs,
+     the profile on one side of it. */
   EXPORT Dwg_Entity_3DSOLID *dwg_add_REVOLVED_SOLID (
       Dwg_Object_BLOCK_HEADER *restrict blkhdr,
       const Dwg_Object *restrict profile, const dwg_point_3d *restrict axis_pt,
@@ -12753,15 +13153,15 @@ extern "C"
                  const dwg_point_3d *restrict normal, /* maybe NULL */
                  const double length, const double width, const double height)
       __nonnull ((1, 2));
-  /*
-  EXPORT Dwg_Entity_TABLE*
+  /* VBA: AddTable (InsertionPoint, NumRows, NumColumns, RowHeight, ColWidth)
+     With the current table style (CTABLESTYLE or Standard, added if
+     missing), empty cells, a merged title row, and the grid lines in an
+     anonymous *T block. r2000+ */
+  EXPORT Dwg_Entity_TABLE *
   dwg_add_TABLE (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
-                 const dwg_point_3d *restrict ins_pt,
-                 const int num_rows,
-                 const int num_cols,
-                 const double row_height,
+                 const dwg_point_3d *restrict ins_pt, const int num_rows,
+                 const int num_cols, const double row_height,
                  const double col_width) __nonnull_all;
-  */
 
   /* Tables:
      The names are all accepted as UTF-8 only.
@@ -12812,6 +13212,19 @@ extern "C"
   EXPORT Dwg_Object_MLINESTYLE *
   dwg_add_MLINESTYLE (Dwg_Data *restrict dwg,
                       const char *restrict name) __nonnull_all;
+  /* VBA: Dictionaries("ACAD_TABLESTYLE").AddObject (Name, "AcDbTableStyle")
+     Adds it to the NOD ACAD_TABLESTYLE dictionary, with the defaults of the
+     Standard style. The first becomes the current CTABLESTYLE. r2000+ */
+  EXPORT Dwg_Object_TABLESTYLE *
+  dwg_add_TABLESTYLE (Dwg_Data *restrict dwg,
+                      const char *restrict name) __nonnull_all;
+  /* VBA: Dictionaries("ACAD_MLEADERSTYLE").AddObject (Name,
+     "AcDbMLeaderStyle")
+     Adds it to the NOD ACAD_MLEADERSTYLE dictionary, with the defaults of
+     the Standard style. The first becomes the current CMLEADERSTYLE. r2000+ */
+  EXPORT Dwg_Object_MLEADERSTYLE *
+  dwg_add_MLEADERSTYLE (Dwg_Data *restrict dwg,
+                        const char *restrict name) __nonnull_all;
 
   /* Experimental API's. Will change. */
   EXPORT Dwg_Object_PROXY_OBJECT *
@@ -12828,8 +13241,79 @@ extern "C"
   EXPORT Dwg_Object_SPATIAL_INDEX *
   dwg_add_SPATIAL_INDEX (Dwg_Data *restrict dwg /* ... */) __nonnull_all;
 
+  /* The NOD ACAD_WIPEOUT_VARS: the existing one or a new one */
   EXPORT Dwg_Object_WIPEOUTVARIABLES *
-  dwg_add_WIPEOUTVARIABLES (Dwg_Data *dwg /* ... */) __nonnull_all;
+  dwg_add_WIPEOUTVARIABLES (Dwg_Data *dwg) __nonnull_all;
+  /* ObjectARX: AcDbWipeout::setFrom (points, normal), with normal Z.
+     A closed polygonal boundary in the XY plane, at least 3 points. */
+  EXPORT Dwg_Entity_WIPEOUT *
+  dwg_add_WIPEOUT (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
+                   const unsigned num_pts,
+                   const dwg_point_2d *restrict pts) __nonnull_all;
+  /* ObjectARX: AcDbSubDMesh::setSubDMesh (vertexArray, faceArray,
+     subDLevel). faces: num_faces numbers, each face its vertex count and
+     its vertex indices. */
+  EXPORT Dwg_Entity_MESH *
+  dwg_add_MESH (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
+                const unsigned num_vertex, const dwg_point_3d *restrict vertex,
+                const unsigned num_faces, const BITCODE_BL *restrict faces,
+                const unsigned subdiv_level) __nonnull_all;
+  /* ObjectARX: AcDbHelix setAxisPoint, setStartPoint, setBaseRadius,
+     setTopRadius, setTurns, setTurnHeight, setTwist, setConstrain.
+     The axis is Z. handedness 1: counter-clockwise. constraint_type 0: turn
+     height, 1: turns, 2: height. */
+  EXPORT Dwg_Entity_HELIX *
+  dwg_add_HELIX (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
+                 const dwg_point_3d *restrict axis_base_pt,
+                 const dwg_point_3d *restrict start_pt,
+                 const double base_radius, const double top_radius,
+                 const double turns, const double turn_height,
+                 const int handedness, const int constraint_type) __nonnull_all;
+
+  /* VBA: AddSection (FromPoint, ToPoint, planeVector) */
+  EXPORT Dwg_Entity_SECTIONOBJECT *
+  dwg_add_SECTIONOBJECT (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
+                         const dwg_point_3d *restrict from_pt,
+                         const dwg_point_3d *restrict to_pt,
+                         const dwg_point_3d *restrict plane_vector)
+      __nonnull_all;
+  /* VBA: Materials.Add (Name) */
+  EXPORT Dwg_Object_MATERIAL *
+  dwg_add_MATERIAL (Dwg_Data *restrict dwg,
+                    const char *restrict name) __nonnull_all;
+  /* VBA: PlotConfigurations.Add (Name, ModelType) */
+  EXPORT Dwg_Object_PLOTSETTINGS *
+  dwg_add_PLOTSETTINGS (Dwg_Data *restrict dwg, const char *restrict name,
+                        const int model_type) __nonnull_all;
+  /* ObjectARX: AcDbLight: setName, setLightType, setPosition,
+     setTargetLocation, setIntensity, setHotspotAndFalloff.
+     light_type: 1 distant, 2 point, 3 spot, 10 web. Angles in radians. */
+  EXPORT Dwg_Entity_LIGHT *dwg_add_LIGHT (
+      Dwg_Object_BLOCK_HEADER *restrict blkhdr, const char *restrict name,
+      const BITCODE_BL light_type, const dwg_point_3d *restrict position,
+      const dwg_point_3d *restrict target, const double intensity,
+      const double hotspot_angle, const double falloff_angle) __nonnull_all;
+  /* ObjectARX: AcDbSun: setOn, setDateTime, setIntensity; and setSun of the
+     VPORT, VIEW or VIEWPORT vp. vp NULL: the *Active VPORT. */
+  EXPORT Dwg_Object_SUN *dwg_add_SUN (Dwg_Data *restrict dwg,
+                                      Dwg_Object *restrict vp, const int is_on,
+                                      const BITCODE_BL julian_day,
+                                      const BITCODE_BL msecs,
+                                      const double intensity) __nonnull ((1));
+  /* ObjectARX: AcDbCamera: setView (view) */
+  EXPORT Dwg_Entity_CAMERA *
+  dwg_add_CAMERA (Dwg_Object_BLOCK_HEADER *restrict blkhdr,
+                  const Dwg_Object_VIEW *restrict view) __nonnull_all;
+  /* ObjectARX: AcDbGeoData: setBlockTableRecordId (blkhdr),
+     setCoordinateType, setCoordinateSystem, setDesignPoint,
+     setReferencePoint, setHorizontalUnitScale, setHorizontalUnits, postToDb.
+     coord_system_def maybe NULL. */
+  EXPORT Dwg_Object_GEODATA *dwg_add_GEODATA (
+      Dwg_Object_BLOCK_HEADER *restrict blkhdr, const BITCODE_BS coord_type,
+      const char *restrict coord_system_def,
+      const dwg_point_3d *restrict design_pt,
+      const dwg_point_3d *restrict ref_pt, const double unit_scale_horiz,
+      const BITCODE_BL units_value_horiz) __nonnull ((1, 4, 5));
 
 /* List of yet supported and unsupported add entity and object API from
    objects.inc, so we can auto-generate API's, i.e. for gambas.
@@ -12843,18 +13327,14 @@ extern "C"
 #define HAVE_NO_DWG_ADD_ACMESTATEMGR
 #define HAVE_NO_DWG_ADD_ACSH_BOOLEAN_CLASS
 #define HAVE_NO_DWG_ADD_ACSH_BREP_CLASS
-#define HAVE_NO_DWG_ADD_ACSH_EXTRUSION_CLASS
 #define HAVE_NO_DWG_ADD_ACSH_FILLET_CLASS
 #define HAVE_NO_DWG_ADD_ACSH_LOFT_CLASS
-#define HAVE_NO_DWG_ADD_ACSH_REVOLVE_CLASS
-#define HAVE_NO_DWG_ADD_ACSH_SWEEP_CLASS
 #define HAVE_NO_DWG_ADD_ALDIMOBJECTCONTEXTDATA
 #define HAVE_NO_DWG_ADD_ALIGNMENTPARAMETERENTITY
 #define HAVE_NO_DWG_ADD_ANGDIMOBJECTCONTEXTDATA
 #define HAVE_NO_DWG_ADD_ANNOTSCALEOBJECTCONTEXTDATA
 #define HAVE_NO_DWG_ADD_APPID_CONTROL
 #define HAVE_NO_DWG_ADD_ARCALIGNEDTEXT
-#define HAVE_NO_DWG_ADD_ARC_DIMENSION
 #define HAVE_NO_DWG_ADD_ASSOC2DCONSTRAINTGROUP
 #define HAVE_NO_DWG_ADD_ASSOC3POINTANGULARDIMACTIONBODY
 #define HAVE_NO_DWG_ADD_ASSOCACTION
@@ -12944,7 +13424,7 @@ extern "C"
 #define HAVE_NO_DWG_ADD_BLOCKVISIBILITYPARAMETER
 #define HAVE_NO_DWG_ADD_BLOCKXYGRIP
 #define HAVE_NO_DWG_ADD_BLOCKXYPARAMETER
-#define HAVE_NO_DWG_ADD_CAMERA
+#define HAVE_DWG_ADD_CAMERA
 #define HAVE_NO_DWG_ADD_CELLSTYLEMAP
 #define HAVE_NO_DWG_ADD_CONTEXTDATAMANAGER
 #define HAVE_NO_DWG_ADD_CSACDOCUMENTOPTIONS
@@ -12965,7 +13445,7 @@ extern "C"
 #define HAVE_NO_DWG_ADD_FIELD
 #define HAVE_NO_DWG_ADD_FIELDLIST
 #define HAVE_NO_DWG_ADD_FLIPPARAMETERENTITY
-#define HAVE_NO_DWG_ADD_GEODATA
+#define HAVE_DWG_ADD_GEODATA
 #define HAVE_NO_DWG_ADD_GEOMAPIMAGE
 #define HAVE_NO_DWG_ADD_GEOPOSITIONMARKER
 #define HAVE_NO_DWG_ADD_HELIX
@@ -12976,22 +13456,20 @@ extern "C"
 #define HAVE_NO_DWG_ADD_LAYER_CONTROL
 #define HAVE_NO_DWG_ADD_LAYOUTPRINTCONFIG
 #define HAVE_NO_DWG_ADD_LEADEROBJECTCONTEXTDATA
-#define HAVE_NO_DWG_ADD_LIGHT
+#define HAVE_DWG_ADD_LIGHT
 #define HAVE_NO_DWG_ADD_LIGHTLIST
 #define HAVE_NO_DWG_ADD_LINEARPARAMETERENTITY
 #define HAVE_NO_DWG_ADD_LOFTEDSURFACE
 #define HAVE_NO_DWG_ADD_LONG_TRANSACTION
 #define HAVE_NO_DWG_ADD_LTYPE_CONTROL
-#define HAVE_NO_DWG_ADD_MATERIAL
+#define HAVE_DWG_ADD_MATERIAL
 #define HAVE_NO_DWG_ADD_MENTALRAYRENDERSETTINGS
 #define HAVE_NO_DWG_ADD_MESH
 #define HAVE_NO_DWG_ADD_MLEADEROBJECTCONTEXTDATA
-#define HAVE_NO_DWG_ADD_MLEADERSTYLE
 #define HAVE_NO_DWG_ADD_MOTIONPATH
 #define HAVE_NO_DWG_ADD_MPOLYGON
 #define HAVE_NO_DWG_ADD_MTEXTATTRIBUTEOBJECTCONTEXTDATA
 #define HAVE_NO_DWG_ADD_MTEXTOBJECTCONTEXTDATA
-#define HAVE_NO_DWG_ADD_MULTILEADER
 #define HAVE_NO_DWG_ADD_NAVISWORKSMODEL
 #define HAVE_NO_DWG_ADD_NAVISWORKSMODELDEF
 #define HAVE_NO_DWG_ADD_NURBSURFACE
@@ -13000,7 +13478,7 @@ extern "C"
 #define HAVE_NO_DWG_ADD_ORDDIMOBJECTCONTEXTDATA
 #define HAVE_NO_DWG_ADD_PERSUBENTMGR
 #define HAVE_NO_DWG_ADD_PLANESURFACE
-#define HAVE_NO_DWG_ADD_PLOTSETTINGS
+#define HAVE_DWG_ADD_PLOTSETTINGS
 #define HAVE_NO_DWG_ADD_POINTCLOUD
 #define HAVE_NO_DWG_ADD_POINTCLOUDCOLORMAP
 #define HAVE_NO_DWG_ADD_POINTCLOUDDEF
@@ -13021,29 +13499,27 @@ extern "C"
 #define HAVE_NO_DWG_ADD_REVOLVEDSURFACE
 #define HAVE_NO_DWG_ADD_ROTATIONPARAMETERENTITY
 #define HAVE_NO_DWG_ADD_RTEXT
-#define HAVE_NO_DWG_ADD_SCALE
-#define HAVE_NO_DWG_ADD_SECTIONOBJECT
+#define HAVE_DWG_ADD_SCALE
+#define HAVE_DWG_ADD_SECTIONOBJECT
 #define HAVE_NO_DWG_ADD_SECTIONVIEWSTYLE
 #define HAVE_NO_DWG_ADD_SECTION_MANAGER
 #define HAVE_NO_DWG_ADD_SECTION_SETTINGS
 #define HAVE_NO_DWG_ADD_SEQEND
-#define HAVE_NO_DWG_ADD_SORTENTSTABLE
+#define HAVE_DWG_ADD_SORTENTSTABLE
 #define HAVE_NO_DWG_ADD_STYLE_CONTROL
-#define HAVE_NO_DWG_ADD_SUN
+#define HAVE_DWG_ADD_SUN
 #define HAVE_NO_DWG_ADD_SUNSTUDY
 #define HAVE_NO_DWG_ADD_SWEPTSURFACE
-#define HAVE_NO_DWG_ADD_TABLE
 #define HAVE_NO_DWG_ADD_TABLECONTENT
 #define HAVE_NO_DWG_ADD_TABLEGEOMETRY
-#define HAVE_NO_DWG_ADD_TABLESTYLE
 #define HAVE_NO_DWG_ADD_TEXTOBJECTCONTEXTDATA
 #define HAVE_NO_DWG_ADD_TVDEVICEPROPERTIES
 #define HAVE_NO_DWG_ADD_UCS_CONTROL
-#define HAVE_NO_DWG_ADD_DGNUNDERLAY
-#define HAVE_NO_DWG_ADD_DWFPDFUNDERLAY
-#define HAVE_NO_DWG_ADD_PDFDEFINITION
-#define HAVE_NO_DWG_ADD_DGNDEFINITION
-#define HAVE_NO_DWG_ADD_DWFDEFINITION
+#define HAVE_DWG_ADD_DGNUNDERLAY
+#define HAVE_DWG_ADD_DWFUNDERLAY
+#define HAVE_DWG_ADD_PDFDEFINITION
+#define HAVE_DWG_ADD_DGNDEFINITION
+#define HAVE_DWG_ADD_DWFDEFINITION
 #define HAVE_NO_DWG_ADD_UNKNOWN_ENT
 #define HAVE_NO_DWG_ADD_UNKNOWN_OBJ
 #define HAVE_NO_DWG_ADD_VERTEX_2D
@@ -13054,7 +13530,7 @@ extern "C"
 #define HAVE_NO_DWG_ADD_VIEW_CONTROL
 #define HAVE_NO_DWG_ADD_VISIBILITYGRIPENTITY
 #define HAVE_NO_DWG_ADD_VISIBILITYPARAMETERENTITY
-#define HAVE_NO_DWG_ADD_VISUALSTYLE
+#define HAVE_DWG_ADD_VISUALSTYLE
 #define HAVE_NO_DWG_ADD_VPORT_CONTROL
 #define HAVE_NO_DWG_ADD_VX_CONTROL
 #define HAVE_NO_DWG_ADD_VX_TABLE_RECORD
@@ -13074,13 +13550,12 @@ extern "C"
 #define HAVE_DWG_ADD_TORUS
 #define HAVE_DWG_ADD_WEDGE
 #define HAVE_NO_DWG_ADD_CHAMFER
-#define HAVE_NO_DWG_ADD_ELLIPTICAL_CONE
-#define HAVE_NO_DWG_ADD_ELLIPTICAL_CYLINDER
-#define HAVE_NO_DWG_ADD_EXTRUDED_SOLID
-#define HAVE_NO_DWG_ADD_EXTRUDED_PATH
-#define HAVE_NO_DWG_ADD_REVOLVED_SOLID
-#define HAVE_NO_DWG_ADD_CHAMFER
-#define HAVE_NO_DWG_ADD_PYRAMID
+#define HAVE_DWG_ADD_ELLIPTICAL_CONE
+#define HAVE_DWG_ADD_ELLIPTICAL_CYLINDER
+#define HAVE_DWG_ADD_EXTRUDED_SOLID
+#define HAVE_DWG_ADD_EXTRUDED_PATH
+#define HAVE_DWG_ADD_REVOLVED_SOLID
+#define HAVE_DWG_ADD_PYRAMID
 
 #define HAVE_DWG_ADD_3DFACE
 #define HAVE_DWG_ADD_3DSOLID
@@ -13088,12 +13563,16 @@ extern "C"
 #define HAVE_DWG_ADD_ACSH_CHAMFER_CLASS
 #define HAVE_DWG_ADD_ACSH_CONE_CLASS
 #define HAVE_DWG_ADD_ACSH_CYLINDER_CLASS
+#define HAVE_DWG_ADD_ACSH_EXTRUSION_CLASS
 #define HAVE_DWG_ADD_ACSH_HISTORY_CLASS
 #define HAVE_DWG_ADD_ACSH_PYRAMID_CLASS
+#define HAVE_DWG_ADD_ACSH_REVOLVE_CLASS
 #define HAVE_DWG_ADD_ACSH_SPHERE_CLASS
+#define HAVE_DWG_ADD_ACSH_SWEEP_CLASS
 #define HAVE_DWG_ADD_ACSH_TORUS_CLASS
 #define HAVE_DWG_ADD_ACSH_WEDGE_CLASS
 #define HAVE_DWG_ADD_APPID
+#define HAVE_DWG_ADD_ARC_DIMENSION
 #define HAVE_DWG_ADD_ARC
 #define HAVE_DWG_ADD_BLOCK
 #define HAVE_DWG_ADD_BLOCK_CONTROL
@@ -13117,6 +13596,7 @@ extern "C"
 #define HAVE_DWG_ADD_HATCH
 #define HAVE_DWG_ADD_IMAGE
 #define HAVE_DWG_ADD_INSERT
+#define HAVE_DWG_ADD_XREF
 #define HAVE_DWG_ADD_LARGE_RADIAL_DIMENSION
 #define HAVE_DWG_ADD_LAYER
 #define HAVE_DWG_ADD_LAYOUT
@@ -13125,9 +13605,11 @@ extern "C"
 #define HAVE_DWG_ADD_LTYPE
 #define HAVE_DWG_ADD_LWPOLYLINE
 #define HAVE_DWG_ADD_MINSERT
+#define HAVE_DWG_ADD_MLEADERSTYLE
 #define HAVE_DWG_ADD_MLINE
 #define HAVE_DWG_ADD_MLINESTYLE
 #define HAVE_DWG_ADD_MTEXT
+#define HAVE_DWG_ADD_MULTILEADER
 #define HAVE_DWG_ADD_OLE2FRAME
 #define HAVE_DWG_ADD_PDFUNDERLAY
 #define HAVE_DWG_ADD_PLACEHOLDER
@@ -13144,6 +13626,8 @@ extern "C"
 #define HAVE_DWG_ADD_SOLID
 #define HAVE_DWG_ADD_SPLINE
 #define HAVE_DWG_ADD_STYLE
+#define HAVE_DWG_ADD_TABLE
+#define HAVE_DWG_ADD_TABLESTYLE
 #define HAVE_DWG_ADD_TEXT
 #define HAVE_DWG_ADD_TOLERANCE
 #define HAVE_DWG_ADD_TRACE

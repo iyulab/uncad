@@ -9759,6 +9759,8 @@ typedef struct _dwg_object_RADIMLGOBJECTCONTEXTDATA
 {
   ANNOTSCALEOBJECTCONTEXTDATA_fields;
   Dwg_OCD_Dimension dimension;
+  // AcDbRadialDimensionObjectContextData
+  BITCODE_3BD first_arc_pt; /*!< DXF 11-31 */
   // AcDbRadialDimensionLargeObjectContextData
   BITCODE_3BD ovr_center;   /*!< DXF 12-32 */
   BITCODE_3BD jog_point;    /*!< DXF 13-33 */
@@ -9769,8 +9771,12 @@ typedef struct _dwg_object_MTEXTATTRIBUTEOBJECTCONTEXTDATA
   ANNOTSCALEOBJECTCONTEXTDATA_fields;
   TEXTOBJECTCONTEXTDATA_fields;
   // MTEXTATTR
-  BITCODE_B enable_context;
-  Dwg_Object_SCALE context;
+  BITCODE_B enable_context;		/*!< DXF 290 */
+  // with enable_context, the context data of the embedded MTEXT (DXF 101)
+  BITCODE_BS unknown_bs1;		/*!< 0, DWG only */
+  BITCODE_BS unknown_bs2;		/*!< 0, DWG only */
+  BITCODE_H context_owner;		/*!< null, DWG only */
+  Dwg_Object_MTEXTOBJECTCONTEXTDATA context;
 } Dwg_Object_MTEXTATTRIBUTEOBJECTCONTEXTDATA;
 
 typedef struct _dwg_object_MLEADEROBJECTCONTEXTDATA
@@ -10808,13 +10814,13 @@ typedef struct _dwg_object_BLOCKPOLARPARAMETER
 {
   struct _dwg_object_object *parent;
   BLOCK2PTPARAMETER_fields;
-  BITCODE_T  angle_name;	/*!< DXF 305 */
-  BITCODE_T  angle_desc;	/*!< DXF 306 */
-  BITCODE_T  distance_name;	/*!< DXF 307 */
-  BITCODE_T  distance_desc;	/*!< DXF 308 */
+  BITCODE_T  distance_name;	/*!< DXF 305 */
+  BITCODE_T  distance_desc;	/*!< DXF 306 */
+  BITCODE_T  angle_name;	/*!< DXF 307 */
+  BITCODE_T  angle_desc;	/*!< DXF 308 */
   BITCODE_BD  offset;		/*!< DXF 140 */
-  Dwg_BLOCKPARAMVALUESET angle_value_set;
-  Dwg_BLOCKPARAMVALUESET distance_value_set;
+  Dwg_BLOCKPARAMVALUESET distance_value_set; /*!< DXF 309,96,141-144,175 */
+  Dwg_BLOCKPARAMVALUESET angle_value_set;    /*!< DXF 410,97,145-148,176 */
   //BITCODE_3BD base_angle_pt;
 } Dwg_Object_BLOCKPOLARPARAMETER;
 
@@ -13058,6 +13064,7 @@ typedef struct _dwg_object_object
     Dwg_Object_POINTCLOUDDEF_REACTOR *POINTCLOUDDEF_REACTOR;
     Dwg_Object_POINTCLOUDDEF_REACTOR_EX *POINTCLOUDDEF_REACTOR_EX;
     Dwg_Object_PROXY_OBJECT *PROXY_OBJECT;
+    Dwg_Object_RADIMLGOBJECTCONTEXTDATA *RADIMLGOBJECTCONTEXTDATA;
     Dwg_Object_RADIMOBJECTCONTEXTDATA *RADIMOBJECTCONTEXTDATA;
     Dwg_Object_RAPIDRTRENDERSETTINGS *RAPIDRTRENDERSETTINGS;
     Dwg_Object_REDIRECTIONSSTREAM *REDIRECTIONSSTREAM;
@@ -13442,7 +13449,6 @@ typedef struct _dwg_object_object
     Dwg_Object_MOTIONPATH *MOTIONPATH;
     Dwg_Object_NAVISWORKSMODELDEF *NAVISWORKSMODELDEF;
     Dwg_Object_POINTPATH *POINTPATH;
-    Dwg_Object_RADIMLGOBJECTCONTEXTDATA *RADIMLGOBJECTCONTEXTDATA;
     Dwg_Object_SMARTCENTERACTIONBODY *SMARTCENTERACTIONBODY;
     Dwg_Object_SMARTCENTERACTIONBODYBASE *SMARTCENTERACTIONBODYBASE;
     Dwg_Object_SUNSTUDY *SUNSTUDY;
@@ -14364,7 +14370,9 @@ typedef struct _dwg_struct
   Dwg_Object_Ref **object_ref;   /*!< array of most handles */
   struct _inthash *object_map;   /*!< map of all handles */
   int dirty_refs;                /* 1 if we added an object, and invalidated all
-                                    the internal ref->obj's */
+                                    the internal ref->obj's. 2 if only new refs
+                                    have no ref->obj yet: the writers resolve
+                                    them, the lookups only the one they need */
   unsigned int opts;             /* See DWG_OPTS_* below */
 
   Dwg_Header_Variables header_vars;
@@ -14724,6 +14732,17 @@ EXPORT char *dwg_encrypt_SAT1 (BITCODE_BL blocksize,
    Sets _obj->_dxf_sab_converted to 1, denoting that encr_sat_data is NOT the
    encrypted acis_data anymore, rather the converted from SAB for DXF */
 EXPORT int dwg_convert_SAB_to_SAT1 (Dwg_Entity_3DSOLID *restrict _obj);
+/* Converts a SAT text of the geometry the add API creates to the ASM SAB of
+   r2013+ (the AcDs data). Returns 0 on success, with the malloced data. */
+EXPORT int dwg_convert_SAT_to_SAB (const char *restrict sat,
+                                   BITCODE_RC **restrict sabp,
+                                   BITCODE_BL *restrict sizep);
+/* The SAB of an ACIS entity for the r2013+ AcDs section: its SAB, or its SAT
+   v1 converted into the malloced *owned (free it), the entity unchanged. */
+EXPORT int dwg_obj_acds_sab (const Dwg_Object *restrict obj,
+                             const unsigned char **restrict data,
+                             BITCODE_BL *restrict size,
+                             unsigned char **restrict owned);
 
 
 /* The old color.index 0-256 */
@@ -15061,6 +15080,7 @@ EXPORT int dwg_setup_POINTCLOUDDEFEX (Dwg_Object *obj);
 EXPORT int dwg_setup_POINTCLOUDDEF_REACTOR (Dwg_Object *obj);
 EXPORT int dwg_setup_POINTCLOUDDEF_REACTOR_EX (Dwg_Object *obj);
 EXPORT int dwg_setup_PROXY_OBJECT (Dwg_Object *obj);
+EXPORT int dwg_setup_RADIMLGOBJECTCONTEXTDATA (Dwg_Object *obj);
 EXPORT int dwg_setup_RADIMOBJECTCONTEXTDATA (Dwg_Object *obj);
 EXPORT int dwg_setup_RAPIDRTRENDERSETTINGS (Dwg_Object *obj);
 EXPORT int dwg_setup_REDIRECTIONSSTREAM (Dwg_Object *obj);
@@ -16433,7 +16453,6 @@ EXPORT int dwg_setup_SYSTEM_VAR_BASE (Dwg_Object *obj);
   EXPORT int dwg_setup_MOTIONPATH (Dwg_Object *obj);
   EXPORT int dwg_setup_NAVISWORKSMODELDEF (Dwg_Object *obj);
   EXPORT int dwg_setup_POINTPATH (Dwg_Object *obj);
-  EXPORT int dwg_setup_RADIMLGOBJECTCONTEXTDATA (Dwg_Object *obj);
   EXPORT int dwg_setup_SMARTCENTERACTIONBODY (Dwg_Object *obj);
   EXPORT int dwg_setup_SMARTCENTERACTIONBODYBASE (Dwg_Object *obj);
   EXPORT int dwg_setup_SUNSTUDY (Dwg_Object *obj);

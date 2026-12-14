@@ -13,6 +13,11 @@ Notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- The vendored LibreDWG is updated to upstream commit `15eea79ba` (2026-12-14; 21 commits after `0a3b155a0`): among
+  them the BLOCKPOLARPARAMETER distance/angle names and value sets, the BLOCKS entity-link fixup, the R11/R12
+  POLYLINE/VERTEX lookahead and paper-space rules, the embedded MTEXT context of MTEXTATTRIBUTEOBJECTCONTEXTDATA, and
+  the nearest ACI of a true color stored without an index. The local patch applies unchanged. The corpus gained five
+  R2018 DXFs of dimension context data; every one reads.
 - A PDF page past a read limit is an error that names the limit and the count (`unpdf-cad`'s `TooManyPages` and
   `PageTooLarge`, in place of `TooLarge`), and lines, curves and text read from a PDF carry the colour the file
   paints them with (`true_color`).

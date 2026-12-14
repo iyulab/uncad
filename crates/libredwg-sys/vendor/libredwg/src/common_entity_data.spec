@@ -222,12 +222,21 @@
             }
 #endif
         }
-      if (R11FLAG (FLAG_R11_HAS_PSPACE)) { // 16
-#ifdef IS_DECODER
-        _ent->entmode = 1;
-#endif
-        DXF { VALUE_RC (1, 67); }
+      // also the BLOCK and ENDBLK of $PAPER_SPACE, which have no flag 0x40
+      DXF {
+        if (_ent->entmode == 1)
+          {
+            VALUE_RC (1, 67);
+          }
+      }
+      if (R11FLAG (FLAG_R11_HAS_PSPACE)) { // 0x40
         FIELD_RC (extra_r11, 0);
+#ifdef IS_DECODER
+        // 0x40 only says that the extra byte follows. In paper space is an
+        // entity with a viewport number, outside of a block (GH #1702).
+        if (R11EXTRA (EXTRA_R11_HAS_VIEWPORT) && _ent->entmode == 2)
+          _ent->entmode = 1;
+#endif
 #ifdef IS_DECODER
         if (_obj->extra_r11)
           {
@@ -422,7 +431,14 @@
       // the SAB data of ACIS entities is in the AcDs section, written from
       // the entities, see encode_acds
       if (dwg_obj_is_3dsolid (obj))
-        _obj->has_ds_data = dwg_obj_get_sab (obj, NULL, NULL);
+        {
+          const unsigned char *_sab;
+          BITCODE_BL _sab_size;
+          unsigned char *_owned;
+          _obj->has_ds_data
+              = dwg_obj_acds_sab (obj, &_sab, &_sab_size, &_owned);
+          free (_owned);
+        }
 #endif
       FIELD_B (has_ds_data, 0);
     }
