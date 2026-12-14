@@ -1,6 +1,6 @@
 [package]
 name = "uncad"
-version = "0.19.0"
+version = "0.20.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -22,7 +22,7 @@ undwg-reader = ["dep:undwg"]
 workspace = true
 
 [dependencies]
-libredwg-sys = { path = "../libredwg-sys", version = "0.19.0" }
+libredwg-sys = { path = "../libredwg-sys", version = "0.20.0" }
 # The entity model this crate fills. A version dependency, never a path:
 # this crate must build from a standalone checkout.
 uncad-model = "0.13.0"

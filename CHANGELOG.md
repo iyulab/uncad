@@ -6,6 +6,8 @@ Notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-14
+
 ### Changed
 
 - The vendored LibreDWG is updated to upstream `0a3b155a0` (from `b2a8b7ff`). Every text the library holds is now a
