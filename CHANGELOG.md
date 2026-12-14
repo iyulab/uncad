@@ -6,6 +6,22 @@ Notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `parse_pdf_page_with(bytes, page, PdfReadOptions)`: a PDF page within limits the caller sets (pages in the file,
+  entities on the page); `PdfReadOptions` and `PdfReadError` are the PDF reader's own, re-exported.
+
+### Changed
+
+- A PDF page past a read limit is an error that names the limit and the count (`unpdf-cad`'s `TooManyPages` and
+  `PageTooLarge`, in place of `TooLarge`), and lines, curves and text read from a PDF carry the colour the file
+  paints them with (`true_color`).
+
+### Fixed
+
+- The command line asks whether the input is a valid PDF only when the PDF reader could not parse it, not when the
+  file names its own trouble (encrypted, no such page, past a read limit).
+
 ## [0.20.0] - 2026-12-14
 
 ### Changed

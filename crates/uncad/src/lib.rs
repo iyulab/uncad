@@ -28,6 +28,8 @@ pub use uncad_model::{
 };
 
 pub use header::{Header, Units};
+/// The PDF reader's error and the limits a PDF read stays within (`unpdf-cad`).
+pub use unpdf_cad::{ReadError as PdfReadError, ReadOptions as PdfReadOptions};
 
 /// LibreDWG's C code has non-reentrant global state (the `loglevel` global
 /// read and written throughout `decode.c`/`bits.c`, and likely more).
@@ -245,7 +247,7 @@ pub fn parse_bytes_with_header(
     match format {
         Format::Dwg => parse_dwg(bytes),
         Format::Dxf => parse_dxf(bytes),
-        Format::Pdf => parse_pdf(bytes, 1),
+        Format::Pdf => parse_pdf(bytes, 1, PdfReadOptions::default()),
     }
 }
 
@@ -255,12 +257,27 @@ pub fn parse_bytes_with_header(
 /// drawing's diagnostics as `PDF_PAGE` lines (see `unpdf-cad`). The command line
 /// names a page as `file.pdf#page=N`.
 pub fn parse_pdf_page(bytes: &[u8], page: usize) -> Result<CadDatabase, ParseError> {
-    parse_pdf(bytes, page).map(|(db, _)| db)
+    parse_pdf_page_with(bytes, page, PdfReadOptions::default())
+}
+
+/// [`parse_pdf_page`] within the limits `options` sets: a page past them is
+/// [`ParseError::Pdf`] naming the limit, and a caller with the memory for a
+/// larger page raises it.
+pub fn parse_pdf_page_with(
+    bytes: &[u8],
+    page: usize,
+    options: PdfReadOptions,
+) -> Result<CadDatabase, ParseError> {
+    parse_pdf(bytes, page, options).map(|(db, _)| db)
 }
 
 /// A PDF page, through `unpdf-cad`: no C code, so no lock.
-fn parse_pdf(bytes: &[u8], page: usize) -> Result<(CadDatabase, Header), ParseError> {
-    let reading = unpdf_cad::read(bytes, page).map_err(ParseError::Pdf)?;
+fn parse_pdf(
+    bytes: &[u8],
+    page: usize,
+    options: PdfReadOptions,
+) -> Result<(CadDatabase, Header), ParseError> {
+    let reading = unpdf_cad::read_with(bytes, page, options).map_err(ParseError::Pdf)?;
     Ok((reading.drawing, header::from_pdf()))
 }
 

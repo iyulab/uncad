@@ -110,14 +110,13 @@ fn a_pdf_is_read_as_its_first_page_and_a_page_fragment_names_another() {
         "{warnings:?}"
     );
 
-    // A page the file does not have is an error that says so.
+    // A page the file does not have is an error that says so -- and the file, which is a valid PDF, is not
+    // called into question.
     let out = run(&["summarize", &format!("{file}#page=3")]);
     assert!(!out.status.success());
-    assert!(
-        String::from_utf8_lossy(&out.stderr).contains("page 3"),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("page 3"), "{stderr}");
+    assert!(!stderr.contains("is it a valid PDF"), "{stderr}");
     let _ = std::fs::remove_file(path);
 }
 

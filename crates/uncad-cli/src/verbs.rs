@@ -1406,11 +1406,23 @@ fn decode(input: &str, reading: Reading, bytes: &[u8]) -> Result<CadDatabase, St
             } else {
                 "DWG/DXF"
             };
-            format!("could not parse '{input}' ({e}) -- is it a valid {what} file?")
+            format!("could not parse '{input}' ({e}){}", validity_hint(&e, what))
         }),
         Reading::PdfPage(page) => uncad::parse_pdf_page(bytes, page).map_err(|e| {
-            format!("could not parse '{input}' page {page} ({e}) -- is it a valid PDF file?")
+            format!(
+                "could not parse '{input}' page {page} ({e}){}",
+                validity_hint(&e, "PDF")
+            )
         }),
+    }
+}
+
+/// The question a failed read ends with, when the file itself may be at fault. A PDF that names its own
+/// trouble (encrypted, no such page, past a read limit) is a valid file, and asking whether it is one misleads.
+fn validity_hint(e: &uncad::ParseError, what: &str) -> String {
+    match e {
+        uncad::ParseError::Pdf(inner) if *inner != uncad::PdfReadError::Corrupt => String::new(),
+        _ => format!(" -- is it a valid {what} file?"),
     }
 }
 
