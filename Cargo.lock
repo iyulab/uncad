@@ -831,7 +831,7 @@ dependencies = [
 
 [[package]]
 name = "libredwg-sys"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "bindgen",
  "cc",
@@ -1694,7 +1694,7 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
 name = "uncad"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "acadrust",
  "iron-render-cad",
@@ -1710,7 +1710,7 @@ dependencies = [
 
 [[package]]
 name = "uncad-cli"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "iron-diff-cad",
  "iron-hand-cad",
@@ -1796,9 +1796,9 @@ checksum = "b1d386ff53b415b7fe27b50bb44679e2cc4660272694b7b6f3326d8480823a94"
 
 [[package]]
 name = "unpdf-cad"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8166e087f5521208fb98b13d132c7a352c4f411a1cb9c9b48913e31f3fc7a016"
+checksum = "18125f7331b63f2f3f89c006b58ce42bf50c8aa6383e5b0a8daf4fad032624be"
 dependencies = [
  "hayro-interpret",
  "hayro-syntax",

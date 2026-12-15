@@ -6,6 +6,8 @@ Notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-15
+
 ### Added
 
 - `parse_pdf_page_with(bytes, page, PdfReadOptions)`: a PDF page within limits the caller sets (pages in the file,
@@ -21,6 +23,8 @@ Notable changes to this project are recorded here. The format follows
 - A PDF page past a read limit is an error that names the limit and the count (`unpdf-cad`'s `TooManyPages` and
   `PageTooLarge`, in place of `TooLarge`), and lines, curves and text read from a PDF carry the colour the file
   paints them with (`true_color`).
+
+- Built on `unpdf-cad` 0.2.0.
 
 ### Fixed
 
