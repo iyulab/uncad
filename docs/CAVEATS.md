@@ -163,12 +163,12 @@ reader by `Format`, and `parse` picks the `Format` by file extension. LibreDWG's
 importer is not used for reading. Both readers fill the same model, and name an entity by
 the same handle.
 
-**What reads.** Of the 67 DXFs in the LibreDWG test corpus, 66 read. The one refused is
+**What reads.** Of the 172 DXFs in the LibreDWG test corpus, 171 read. The one refused is
 `r1.4/entities.dxf`, a pre-R10 file not written in group-code form: a file the reader
 cannot read is `ParseError::Dxf`, which carries undxf's `ReadError` -- where in the file,
-and why. All 32 R2007-and-later DXFs read; 28 of them have a DWG twin, and each reads to
-the same entities, layers and blocks as its twin, apart from anonymous block numbers
-(which are assigned at save time) and one file, `2018/Leader.dxf`, whose DXF itself names
+and why. All 126 R2007-and-later DXFs read, 61 of which state objects only; 29 of the others
+have a DWG twin, and each reads to the same entities, layers and blocks as its twin,
+apart from anonymous block numbers (which are assigned at save time) and one file, `2018/Leader.dxf`, whose DXF itself names
 a layer the DWG does not have. A drawing's DXF and DWG twins read to the same model except
 where the two formats state different things; the sections below name those places.
 `tests/corpus_sweep.rs` and `tests/dxf_pipeline.rs` pin these counts.
@@ -290,11 +290,12 @@ with clean diagnostics.
 LibreDWG's DWG reader returns a bit set. Bits at or above `DWG_ERR_CLASSESNOTFOUND` make
 `parse()` fail with `ParseError::Critical`; the bits below it are carried in
 `CadDatabase::read_diagnostics` (by their dwg.h names), and the CLI prints them as a
-warning. Every example DWG in the LibreDWG corpus comes back with `UNHANDLEDCLASS` set.
-Across the corpus's 141 DWGs, 103 read clean, 17 with `UNHANDLEDCLASS` and 21 with
-`VALUEOUTOFBOUNDS` (none with both);
+warning.
+Across the corpus's 144 DWGs, 135 read clean, 3 with `UNHANDLEDCLASS` and 3 with
+`VALUEOUTOFBOUNDS`; two pre-R11 drawings report a polyline whose vertices
+were not found, and one drawing a table whose cells were not read;
 none fails critically. A DXF is not read by LibreDWG and carries none of these bits (see
-"DXF" for how its 67 read). What the bits mean for the result is
+"DXF" for how its 172 read). What the bits mean for the result is
 LibreDWG's to say -- `UNHANDLEDCLASS` in particular means objects of a class it did not know
 were skipped, and nothing else in the model shows that they existed.
 
@@ -369,12 +370,15 @@ collapsed into one record and every dimension pointed at the last. The vendored 
 such a block itself, from the drawing's BLOCK entity (`*D12`); that number is dropped and the
 table index used, so the name does not depend on whether the decoder numbered it.
 
-Measured across the corpus (the 207 files that read, 116,528 entity layer references
-including those inside block definitions): every layer resolves except 22 in the single R1.4
-DWG, whose LAYER table LibreDWG does not read at all (`idx:1`, table empty); the R11 drawing
-names the same layers as its R2000 twin. Every block reference resolves or is absent (36
-absent, none unresolved): 18 DIMENSIONs inside the dynamic-block definitions of
-`2018/Dynblocks`, which name no block, read from the DWG and from its DXF twin alike. Every MLINE style resolves.
+Measured across the corpus (the 315 files that read, 118,837 entity layer references
+including those inside block definitions): every layer resolves except 22 -- 20 in the single
+R1.4 DWG, whose LAYER table LibreDWG does not read at all (`idx:1`, table empty), and one
+entity of `2000/PlotViewports.dxf`, counted twice, on a layer its LAYER table does not define;
+the R11 drawing names the same layers as its R2000 twin. Every block reference resolves or is
+absent (76 absent, none unresolved): 18 DIMENSIONs inside the dynamic-block definitions of
+`2018/Dynblocks`, which name no block, read from the DWG and from its DXF twin alike, and the
+four in each of the five `2018/*dimobjectcontextdata.dxf` files, which state none, each counted
+twice. Every MLINE style resolves.
 
 ## Dimensions: points by group, and values that are not stated
 

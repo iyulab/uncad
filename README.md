@@ -209,6 +209,21 @@ here as `uncad::model` / `uncad::tables` / `uncad::json`. This crate is one back
 that fills it; anything that only needs to *read* a drawing depends on the model
 crate alone and inherits nothing from this crate's license.
 
+## What reads
+
+Counted over the LibreDWG test corpus and pinned by the test suite, so a change in any of
+them fails the build:
+
+| | Files | Read | |
+|---|---|---|---|
+| DWG | 144 | 144 | 135 without a warning; each of the others says why it has one |
+| DXF | 172 | 171 | the one refused is a pre-R10 file not written in group-code form |
+
+An entity type outside the supported list is never dropped: it stays in the model as
+`Unknown` under its own name, and a summary counts it.
+[`docs/CAVEATS.md`](./docs/CAVEATS.md) says what each warning means and where the two
+formats differ.
+
 ## Platform
 
 Pure Rust plus native FFI. WebAssembly and the browser are not targets — the
